@@ -21,6 +21,8 @@ const PLACE_TO_TRANSITION = {
 export default class RequestForPublishToolbarAction extends AbstractFormToolbarAction {
     @observable open: boolean = false;
     @observable pendingTransition: ?string = undefined;
+    @observable sending: boolean = false;
+    @observable errorMessage: ?string = undefined;
     @observable requestFormStore = MemoryFormStoreFactory.createFromFormKey(REQUEST_FORM_KEY);
 
     getToolbarItemConfig() {
@@ -36,7 +38,7 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
             return;
         }
 
-        const {data, dirty, id} = this.resourceFormStore;
+        const {data, dirty, id, saving} = this.resourceFormStore;
 
         if (!id) {
             // Nothing is saved yet, so the picked template answers, against the list the action carries.
@@ -45,7 +47,7 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
             }
 
             // What the create form will save is unpublished.
-            return this.buildItemConfig('unpublished', dirty, disabledCondition);
+            return this.buildItemConfig('unpublished', dirty, disabledCondition, saving);
         }
 
         // Saved content carries the answer, normalized off the template it was saved with.
@@ -53,10 +55,10 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
             return;
         }
 
-        return this.buildItemConfig(data.workflowPlace, dirty, disabledCondition);
+        return this.buildItemConfig(data.workflowPlace, dirty, disabledCondition, saving);
     }
 
-    buildItemConfig(place: mixed, dirty: boolean, disabledCondition: mixed) {
+    buildItemConfig(place: mixed, dirty: boolean, disabledCondition: mixed, saving: boolean) {
         const transition = typeof place === 'string' ? PLACE_TO_TRANSITION[place] : undefined;
 
         if (!transition) {
@@ -69,6 +71,7 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
             label: translate('sulu_content.workflow_transition_request.request_for_publish'),
             // A published page without changes has nothing to send to review.
             disabled: (place === 'published' && !dirty) || extraDisabled,
+            loading: saving,
             onClick: () => {
                 this.handleClick(transition);
             },
@@ -79,9 +82,18 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
     // The save doubles as the check of the pre-validators, so the overlay only opens for content that
     // passes. The continuation runs after a successful save only, also after a forced one.
     handleClick(transition: string) {
+        // Every click starts a save, so a second one while the first runs would create the content twice.
+        if (this.resourceFormStore.saving) {
+            return;
+        }
+
         when(
             () => !this.requestFormStore.loading,
             action(() => {
+                if (this.resourceFormStore.saving) {
+                    return;
+                }
+
                 this.form.submitAndContinue({action: transition, preValidate: true}, () => {
                     if (Object.keys(this.requestFormStore.schema).length === 0) {
                         return this.send(transition, {});
@@ -95,37 +107,55 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
 
     @action openOverlay(transition: string) {
         this.pendingTransition = transition;
+        this.errorMessage = undefined;
         this.open = true;
     }
 
-    // The values are dropped on success only. A refused trigger leaves them for the next attempt.
-    send(transition: string, data: Object) {
-        return Promise.resolve(this.form.trigger(transition, {[REQUEST_DATA_KEY]: data})).then((response) => {
+    // The overlay closes and the values are dropped on success only. A refused trigger keeps the overlay open
+    // with its values, so the author can fix the cause and confirm again. A refusal by the pre-validators
+    // shows its own overlay on top.
+    @action send(transition: string, data: Object) {
+        this.sending = true;
+        this.errorMessage = undefined;
+
+        return Promise.resolve(this.form.trigger(transition, {[REQUEST_DATA_KEY]: data})).then(action((response) => {
+            this.sending = false;
+
             if (response) {
+                this.open = false;
+                this.pendingTransition = undefined;
                 this.resetRequestFormStore();
+
+                return;
             }
-        });
+
+            const {errors, preValidationResults} = this.form;
+
+            if (!preValidationResults || preValidationResults.length === 0) {
+                const lastError = errors && errors.length > 0 ? errors[errors.length - 1] : undefined;
+                this.errorMessage = typeof lastError === 'string' ? lastError : undefined;
+            }
+        }));
     }
 
     @action resetRequestFormStore() {
         this.requestFormStore = MemoryFormStoreFactory.createFromFormKey(REQUEST_FORM_KEY);
     }
 
-    @action handleConfirm = () => {
+    handleConfirm = () => {
         const transition = this.pendingTransition;
-        const data = toJS(this.requestFormStore.data);
 
-        this.open = false;
-        this.pendingTransition = undefined;
-
-        if (transition) {
-            this.send(transition, data);
+        if (!transition || this.sending) {
+            return;
         }
+
+        this.send(transition, toJS(this.requestFormStore.data));
     };
 
     @action handleClose = () => {
         this.open = false;
         this.pendingTransition = undefined;
+        this.errorMessage = undefined;
         this.resetRequestFormStore();
 
         // The checked content is saved already, so a view postponed for the overlay can follow.
@@ -135,7 +165,9 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
     getNode(index: ?number) {
         return (
             <FormOverlay
+                confirmLoading={this.sending}
                 confirmText={translate('sulu_admin.confirm')}
+                errorMessage={this.errorMessage}
                 formStore={this.requestFormStore}
                 key={`request-for-publish-${index ?? 0}`}
                 onClose={this.handleClose}

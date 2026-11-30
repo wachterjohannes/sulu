@@ -494,13 +494,19 @@ class Form extends React.Component<Props> {
 
                 return response;
             }))
-            .catch((error) => {
-                this.handleTransitionError(error);
+            .catch((errorResponse) => {
+                // The requester rejects with the raw response, so the body has to be read first. A network
+                // error has none.
+                const body = typeof errorResponse?.json === 'function'
+                    ? errorResponse.json().catch(() => ({}))
+                    : Promise.resolve(errorResponse);
 
-                // A refusal by the pre-validators shows its overlay first, which navigates when closed.
-                if (this.preValidationResults.length === 0) {
-                    this.runPendingNavigation();
-                }
+                // The postponed view stays, whatever the refusal: the switch to the edit view would rebuild the
+                // form and drop the error and the typed request. The next successful trigger or the close of
+                // an overlay runs it.
+                return body.then((error) => {
+                    this.handleTransitionError(error);
+                });
             });
     };
 

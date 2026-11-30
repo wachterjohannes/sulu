@@ -16,6 +16,7 @@ type Props = {|
     confirmDisabled: boolean,
     confirmLoading: boolean,
     confirmText: string,
+    errorMessage?: ?string,
     formStore: FormStoreInterface | ResourceFormStore,
     onClose: () => void,
     onConfirm: () => void,
@@ -108,6 +109,7 @@ class FormOverlay extends React.Component<Props> {
         const {
             confirmDisabled,
             confirmText,
+            errorMessage,
             formStore,
             onClose,
             open,
@@ -126,7 +128,7 @@ class FormOverlay extends React.Component<Props> {
                 onSnackbarCloseClick={this.handleErrorSnackbarClose}
                 open={open}
                 size={size}
-                snackbarMessage={this.formErrors[this.formErrors.length - 1]}
+                snackbarMessage={this.formErrors[this.formErrors.length - 1] || errorMessage || undefined}
                 snackbarType="error"
                 title={title}
             >

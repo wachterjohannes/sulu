@@ -44,6 +44,10 @@ jest.mock('../../../../containers/Form/stores/ResourceFormStore', () => (
             return this.resourceStore.id;
         }
 
+        get saving() {
+            return !!this.resourceStore.saving;
+        }
+
         get resourceKey() {
             return this.resourceStore.resourceKey;
         }
@@ -57,6 +61,8 @@ jest.mock('../../../../views/Form', () => jest.fn(function() {
     this.submitAndContinue = jest.fn();
     this.trigger = jest.fn(() => Promise.resolve({}));
     this.runPendingNavigation = jest.fn();
+    this.errors = [];
+    this.preValidationResults = [];
 }));
 
 function createRequestForPublishToolbarAction(options = {}, id = 'saved-id') {
@@ -254,7 +260,8 @@ test('Submit the transition with the data of the request form when the overlay i
     (toolbarAction.form.submitAndContinue: any).mock.calls[0][1]({id: 'saved-id'});
     toolbarAction.handleConfirm();
 
-    expect(toolbarAction.open).toBe(false);
+    // The overlay stays until the trigger answered, so a refusal can show its error in it.
+    expect(toolbarAction.open).toBe(true);
     expect(toolbarAction.form.submitAndContinue).toHaveBeenCalledTimes(1);
     expect(toolbarAction.form.trigger).toHaveBeenCalledWith(
         'request_for_review_draft',
@@ -311,16 +318,59 @@ function confirmRequestForm(toolbarAction) {
     toolbarAction.handleConfirm();
 }
 
-test('Keep the entered values while the trigger is running and when it is refused', async() => {
+test.each([
+    ['a refusal of the bundle validator', [], 'Date is in the past', 'Date is in the past'],
+    ['a refusal by the pre-validators', [{key: 'seo_required', passed: false}], undefined, undefined],
+])('Keep the overlay open with its values after %s', async(name, preValidationResults, error, expectedMessage) => {
     const toolbarAction = createActionWithRequestForm({message: 'Please check'});
-    toolbarAction.form.trigger.mockReturnValue(Promise.resolve(undefined));
+    (toolbarAction.form.trigger: any).mockImplementation(() => {
+        if (error) {
+            toolbarAction.form.errors.push(error);
+        }
+        toolbarAction.form.preValidationResults = preValidationResults;
+
+        return Promise.resolve(undefined);
+    });
+
+    confirmRequestForm(toolbarAction);
+    expect(toolbarAction.sending).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(toolbarAction.sending).toBe(false);
+    expect(toolbarAction.open).toBe(true);
+    expect(toolbarAction.pendingTransition).toBe('request_for_review_draft');
+    expect(toolbarAction.errorMessage).toBe(expectedMessage);
+    expect(toolbarAction.requestFormStore.data).toEqual({message: 'Please check'});
+
+    // The next confirm sends the same values again.
+    toolbarAction.handleConfirm();
+
+    expect(toolbarAction.form.trigger).toHaveBeenCalledTimes(2);
+    expect(toolbarAction.form.trigger).toHaveBeenLastCalledWith(
+        'request_for_review_draft',
+        {workflowTransitionRequestData: {message: 'Please check'}}
+    );
+});
+
+test('Send the trigger once when the overlay is confirmed twice while it runs', () => {
+    const toolbarAction = createActionWithRequestForm({message: 'Please check'});
+
+    confirmRequestForm(toolbarAction);
+    toolbarAction.handleConfirm();
+
+    expect(toolbarAction.form.trigger).toHaveBeenCalledTimes(1);
+});
+
+test('Close the overlay after the trigger succeeded', async() => {
+    const toolbarAction = createActionWithRequestForm({message: 'Please check'});
 
     confirmRequestForm(toolbarAction);
     await Promise.resolve();
     await Promise.resolve();
 
     expect(toolbarAction.open).toBe(false);
-    expect(toolbarAction.requestFormStore.data).toEqual({message: 'Please check'});
+    expect(toolbarAction.pendingTransition).toBeUndefined();
 });
 
 test('Start with an empty request form after the trigger succeeded', async() => {
@@ -340,4 +390,28 @@ test('Drop the entered values when the overlay is closed without confirming', ()
     toolbarAction.handleClose();
 
     expect(toolbarAction.requestFormStore.data).toEqual({});
+});
+
+test('Run the check once when the button is clicked twice while the first save is running', () => {
+    const toolbarAction = createActionWithRequestForm({message: 'Please check'});
+    const resourceStore = toolbarAction.resourceFormStore.resourceStore;
+
+    // The first click starts the save, which marks the store as saving until the response arrives.
+    (toolbarAction.form.submitAndContinue: any).mockImplementation(() => {
+        resourceStore.saving = true;
+    });
+
+    const toolbarItemConfig = toolbarAction.getToolbarItemConfig();
+
+    if (!toolbarItemConfig) {
+        throw new Error('The toolbarItemConfig should be a value!');
+    }
+
+    // The click of createActionWithRequestForm ran before the mock marked the store, so reset it.
+    (toolbarAction.form.submitAndContinue: any).mockClear();
+    toolbarItemConfig.onClick();
+    toolbarItemConfig.onClick();
+
+    expect(toolbarAction.form.submitAndContinue).toHaveBeenCalledTimes(1);
+    expect(toolbarAction.getToolbarItemConfig()).toEqual(expect.objectContaining({loading: true}));
 });
