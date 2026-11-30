@@ -49,7 +49,6 @@ final class ApplyWorkflowTransitionSnippetMessageHandler
             $snippet,
             ['locale' => $locale],
             $message->getTransitionName(),
-            $message->getWorkflowTransitionRequestData(),
         );
 
         $this->domainEventCollector->collect(new SnippetWorkflowTransitionAppliedEvent($snippet, $message->getTransitionName(), $locale));
