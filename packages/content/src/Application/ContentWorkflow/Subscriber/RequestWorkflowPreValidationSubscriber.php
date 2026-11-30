@@ -14,11 +14,10 @@ declare(strict_types=1);
 namespace Sulu\Content\Application\ContentWorkflow\Subscriber;
 
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
-use Sulu\Content\Application\RequestWorkflow\PreValidator\PreValidationRunnerInterface;
+use Sulu\Content\Application\RequestWorkflow\PreValidator\PreValidationCheckerInterface;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\DimensionContentCollectionInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
-use Sulu\Content\Domain\Model\WorkflowInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Workflow\Event\TransitionEvent;
 
@@ -33,7 +32,7 @@ use Symfony\Component\Workflow\Event\TransitionEvent;
 class RequestWorkflowPreValidationSubscriber implements EventSubscriberInterface
 {
     public function __construct(
-        private readonly PreValidationRunnerInterface $preValidationRunner,
+        private readonly PreValidationCheckerInterface $preValidationChecker,
     ) {
     }
 
@@ -54,7 +53,7 @@ class RequestWorkflowPreValidationSubscriber implements EventSubscriberInterface
 
         $dimensionContentCollection = $transitionEvent->getContext()[ContentWorkflowInterface::DIMENSION_CONTENT_COLLECTION_CONTEXT_KEY] ?? null;
 
-        $this->preValidationRunner->run(
+        $this->preValidationChecker->check(
             $dimensionContent,
             $dimensionContentCollection instanceof DimensionContentCollectionInterface ? $dimensionContentCollection : null,
         );
@@ -65,10 +64,11 @@ class RequestWorkflowPreValidationSubscriber implements EventSubscriberInterface
         $prefix = 'workflow.content_workflow.transition.';
 
         // Ahead of every other subscriber: nothing may be written before the content passes.
-        return [
-            $prefix . WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW => ['onTransition', 200],
-            $prefix . WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW_DRAFT => ['onTransition', 200],
-            $prefix . WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH => ['onTransition', 200],
-        ];
+        $events = [];
+        foreach (PreValidationCheckerInterface::TRANSITIONS as $transitionName) {
+            $events[$prefix . $transitionName] = ['onTransition', 200];
+        }
+
+        return $events;
     }
 }

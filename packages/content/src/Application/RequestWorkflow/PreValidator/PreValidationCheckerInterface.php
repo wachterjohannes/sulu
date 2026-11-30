@@ -16,9 +16,19 @@ namespace Sulu\Content\Application\RequestWorkflow\PreValidator;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\DimensionContentCollectionInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Sulu\Content\Domain\Model\WorkflowInterface;
 
-interface PreValidationRunnerInterface
+interface PreValidationCheckerInterface
 {
+    /**
+     * The transitions that take content towards live. Applying them runs the pre-validators.
+     */
+    public const TRANSITIONS = [
+        WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW,
+        WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW_DRAFT,
+        WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH,
+    ];
+
     /**
      * Runs the pre-validators of the request workflow that covers the content. Returns without
      * checking anything when no workflow covers it or when no Sulu user is logged in.
@@ -30,5 +40,5 @@ interface PreValidationRunnerInterface
      *
      * @throws WorkflowTransitionRequestPreValidationFailedException when a pre-validator refuses the content
      */
-    public function run(DimensionContentInterface $dimensionContent, ?DimensionContentCollectionInterface $dimensionContentCollection = null): void;
+    public function check(DimensionContentInterface $dimensionContent, ?DimensionContentCollectionInterface $dimensionContentCollection = null): void;
 }
