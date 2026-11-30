@@ -505,7 +505,9 @@ class Form extends React.Component<Props> {
                 // form and drop the error and the typed request. The next successful trigger or the close of
                 // an overlay runs it.
                 return body.then((error) => {
-                    this.handleTransitionError(error);
+                    // The bundle validators answer with a plain `message`. A network error is an Error object
+                    // whose message is no text for the author, so it keeps the generic line.
+                    this.handleTransitionError(error, error instanceof Error ? undefined : error.message);
                 });
             });
     };
@@ -517,7 +519,7 @@ class Form extends React.Component<Props> {
         navigate?.();
     };
 
-    handleTransitionError = action((error: Object) => {
+    handleTransitionError = action((error: Object, serverMessage: ?string) => {
         const {resourceStore} = this.props;
 
         // Every pre-validator travels as its own row, so the overlay lists them instead of one
@@ -542,7 +544,9 @@ class Form extends React.Component<Props> {
             return;
         }
 
-        this.errors.push(error.detail || error.title || translate('sulu_admin.form_save_server_error'));
+        this.errors.push(
+            error.detail || error.title || serverMessage || translate('sulu_admin.form_save_server_error')
+        );
     });
 
     navigateBack = () => {

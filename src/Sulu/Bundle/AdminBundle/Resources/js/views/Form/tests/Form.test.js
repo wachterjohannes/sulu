@@ -1700,6 +1700,30 @@ test('Should keep the continuation across the has-changed dialog and run it afte
     );
 });
 
+test('Should run the forced check save and then the continuation after the has-changed dialog of a check', async() => {
+    const user = userEvent.setup();
+    const {form, ResourceRequester} = await setUpContinuationForm();
+    ResourceRequester.put.mockReturnValueOnce(
+        Promise.reject({json: jest.fn().mockReturnValue(Promise.resolve({code: 1102}))})
+    );
+    const continuation = jest.fn();
+
+    await form.submitAndContinue({action: 'request_for_review', preValidate: true}, continuation);
+    await waitFor(() => expect(getDialog('sulu_admin.has_changed_warning_dialog_title')).toHaveClass('open'));
+    expect(continuation).not.toHaveBeenCalled();
+
+    ResourceRequester.put.mockReturnValueOnce(Promise.resolve({}));
+    await clickDialogButton(user, 'sulu_admin.has_changed_warning_dialog_title', 'sulu_admin.confirm');
+
+    await waitFor(() => expect(continuation).toHaveBeenCalledTimes(1));
+    expect(ResourceRequester.put).toHaveBeenCalledTimes(2);
+    expect(ResourceRequester.put).toHaveBeenLastCalledWith(
+        'snippets',
+        {value: 'Value'},
+        expect.objectContaining({action: 'request_for_review', force: true, preValidate: true, id: 8})
+    );
+});
+
 test('Should drop the continuation when the has-changed dialog is cancelled', async() => {
     const user = userEvent.setup();
     const {form, ResourceRequester} = await setUpContinuationForm();
@@ -2931,6 +2955,52 @@ test.each([
     expect(probe.form.errors).toEqual(['Date is in the past']);
     expect(probe.form.preValidationResults).toEqual([]);
     expect(router.navigate).not.toHaveBeenCalled();
+});
+
+test('Should show the message of a refused trigger when the body has no detail', async() => {
+    const ResourceRequester = require('../../../services/ResourceRequester');
+    const {probe, ready} = renderCheckForm(8);
+    await ready;
+
+    ResourceRequester.post.mockReturnValueOnce(Promise.reject({
+        json: jest.fn().mockReturnValue(Promise.resolve({code: 0, message: 'Choose a date in the future.'})),
+    }));
+
+    await act(async() => {
+        await probe.form.trigger('request_for_review', {workflowTransitionRequestData: {}});
+    });
+
+    expect(probe.form.errors).toEqual(['Choose a date in the future.']);
+});
+
+test('Should prefer the detail over the message of a refused trigger', async() => {
+    const ResourceRequester = require('../../../services/ResourceRequester');
+    const {probe, ready} = renderCheckForm(8);
+    await ready;
+
+    ResourceRequester.post.mockReturnValueOnce(Promise.reject({
+        json: jest.fn().mockReturnValue(Promise.resolve({code: 5000, detail: 'Detail', message: 'Message'})),
+    }));
+
+    await act(async() => {
+        await probe.form.trigger('request_for_review', {workflowTransitionRequestData: {}});
+    });
+
+    expect(probe.form.errors).toEqual(['Detail']);
+});
+
+test('Should keep the generic line when the trigger fails without a server text', async() => {
+    const ResourceRequester = require('../../../services/ResourceRequester');
+    const {probe, ready} = renderCheckForm(8);
+    await ready;
+
+    ResourceRequester.post.mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')));
+
+    await act(async() => {
+        await probe.form.trigger('request_for_review', {workflowTransitionRequestData: {}});
+    });
+
+    expect(probe.form.errors).toEqual(['sulu_admin.form_save_server_error']);
 });
 
 test.each([
