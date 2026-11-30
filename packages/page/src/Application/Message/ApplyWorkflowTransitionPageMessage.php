@@ -29,18 +29,21 @@ class ApplyWorkflowTransitionPageMessage
      */
     private array $workflowTransitionRequestData;
 
+    private bool $preValidateOnly;
+
     /**
      * @param array{
      *     uuid?: string
      * } $identifier
      * @param array<string, mixed> $workflowTransitionRequestData
      */
-    public function __construct(array $identifier, string $locale, string $transitionName, array $workflowTransitionRequestData = [])
+    public function __construct(array $identifier, string $locale, string $transitionName, array $workflowTransitionRequestData = [], bool $preValidateOnly = false)
     {
         $this->identifier = $identifier;
         $this->locale = $locale;
         $this->transitionName = $transitionName;
         $this->workflowTransitionRequestData = $workflowTransitionRequestData;
+        $this->preValidateOnly = $preValidateOnly;
     }
 
     /**
@@ -69,5 +72,13 @@ class ApplyWorkflowTransitionPageMessage
     public function getWorkflowTransitionRequestData(): array
     {
         return $this->workflowTransitionRequestData;
+    }
+
+    /**
+     * Only run the pre-validators of the transition: it is neither applied nor recorded.
+     */
+    public function isPreValidateOnly(): bool
+    {
+        return $this->preValidateOnly;
     }
 }

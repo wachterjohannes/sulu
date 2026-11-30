@@ -45,6 +45,12 @@ final class ApplyWorkflowTransitionPageMessageHandler
             $page = $this->loadPage($message, [$locale, ...$relatedLocales]);
         }
 
+        if ($message->isPreValidateOnly()) {
+            $this->contentWorkflow->preValidate($page, ['locale' => $locale], $message->getTransitionName());
+
+            return $page;
+        }
+
         $this->contentWorkflow->apply(
             $page,
             ['locale' => $locale],

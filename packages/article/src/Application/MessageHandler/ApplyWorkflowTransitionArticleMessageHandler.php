@@ -45,6 +45,12 @@ final class ApplyWorkflowTransitionArticleMessageHandler
             $article = $this->loadArticle($message, [$locale, ...$relatedLocales]);
         }
 
+        if ($message->isPreValidateOnly()) {
+            $this->contentWorkflow->preValidate($article, ['locale' => $locale], $message->getTransitionName());
+
+            return $article;
+        }
+
         $this->contentWorkflow->apply(
             $article,
             ['locale' => $locale],

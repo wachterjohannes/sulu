@@ -45,6 +45,12 @@ final class ApplyWorkflowTransitionSnippetMessageHandler
             $snippet = $this->loadSnippet($message, [$locale, ...$relatedLocales]);
         }
 
+        if ($message->isPreValidateOnly()) {
+            $this->contentWorkflow->preValidate($snippet, ['locale' => $locale], $message->getTransitionName());
+
+            return $snippet;
+        }
+
         $this->contentWorkflow->apply(
             $snippet,
             ['locale' => $locale],

@@ -13,8 +13,11 @@ declare(strict_types=1);
 
 namespace Sulu\Content\Application\ContentWorkflow;
 
+use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
+use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\ContentRichEntityInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Sulu\Content\Domain\Model\WorkflowInterface;
 
 interface ContentWorkflowInterface
 {
@@ -32,6 +35,21 @@ interface ContentWorkflowInterface
      * What the requester filled into the request form, for the transitions that create a request.
      */
     public const WORKFLOW_TRANSITION_REQUEST_DATA_CONTEXT_KEY = 'workflowTransitionRequestData';
+
+    /**
+     * Query parameter of the admin API that turns a save with an `action` into a check: the content is
+     * saved as usual, then only the pre-validators run, see {@see preValidate()}.
+     */
+    public const PRE_VALIDATE_QUERY_KEY = 'preValidate';
+
+    /**
+     * The transitions the pre-validators gate, and so the only ones a check can be asked for.
+     */
+    public const PRE_VALIDATE_TRANSITIONS = [
+        WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW,
+        WorkflowInterface::WORKFLOW_TRANSITION_REQUEST_FOR_REVIEW_DRAFT,
+        WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH,
+    ];
 
     /**
      * A guard listener that refuses a transition for its own reason blocks it with this code and
@@ -57,4 +75,25 @@ interface ContentWorkflowInterface
         string $transitionName,
         array $workflowTransitionRequestData = []
     ): DimensionContentInterface;
+
+    /**
+     * Runs the pre-validators of the request workflow for the transition without applying it: no
+     * place changes, no request is created and no event is dispatched. It throws what the real
+     * transition would throw before it writes anything, so a caller can ask first.
+     *
+     * Returns without checking anything when no request workflow covers the content.
+     *
+     * @template T of DimensionContentInterface
+     *
+     * @param ContentRichEntityInterface<T> $contentRichEntity
+     * @param mixed[] $dimensionAttributes
+     *
+     * @throws WorkflowTransitionRequestPreValidationFailedException when a pre-validator refuses the content
+     * @throws UnavailableContentTransitionException when the content cannot take the transition now
+     */
+    public function preValidate(
+        ContentRichEntityInterface $contentRichEntity,
+        array $dimensionAttributes,
+        string $transitionName
+    ): void;
 }

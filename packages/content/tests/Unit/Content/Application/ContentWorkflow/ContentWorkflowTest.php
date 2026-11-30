@@ -23,9 +23,11 @@ use Sulu\Content\Application\ContentMerger\ContentMergerInterface;
 use Sulu\Content\Application\ContentMetadataInspector\ContentMetadataInspectorInterface;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflow;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
+use Sulu\Content\Application\RequestWorkflow\PreValidator\PreValidationRunner;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
 use Sulu\Content\Domain\Exception\UnknownContentTransitionException;
+use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\ContentRichEntityInterface;
 use Sulu\Content\Domain\Model\DimensionContentCollection;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -34,6 +36,10 @@ use Sulu\Content\Tests\Application\ExampleTestBundle\Entity\ExampleDimensionCont
 use Sulu\Content\Tests\Unit\Mocks\DimensionContentMockWrapperTrait;
 use Sulu\Content\Tests\Unit\Mocks\MockWrapper;
 use Sulu\Content\Tests\Unit\Mocks\WorkflowMockWrapperTrait;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Workflow\Event\GuardEvent;
+use Symfony\Component\Workflow\TransitionBlocker;
 
 class ContentWorkflowTest extends TestCase
 {
@@ -207,6 +213,132 @@ class ContentWorkflowTest extends TestCase
             $dimensionAttributes,
             'not-exist-transition'
         );
+    }
+
+    public function testPreValidateRunsThePreValidatorsWithoutApplyingTheTransition(): void
+    {
+        $runner = $this->prophesize(PreValidationRunner::class);
+        $runner->run(Argument::type(DimensionContentInterface::class), Argument::type(DimensionContentCollection::class))
+            ->shouldBeCalledTimes(1);
+
+        [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('unpublished', $runner->reveal());
+
+        $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'request_for_review');
+    }
+
+    public function testPreValidateThrowsWhatThePreValidatorsThrow(): void
+    {
+        $this->expectException(WorkflowTransitionRequestPreValidationFailedException::class);
+
+        $runner = $this->prophesize(PreValidationRunner::class);
+        $runner->run(Argument::cetera())->willThrow(new WorkflowTransitionRequestPreValidationFailedException([
+            ['key' => 'seo_required', 'passed' => false, 'messages' => []],
+        ]));
+
+        [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('unpublished', $runner->reveal());
+
+        $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'request_for_review');
+    }
+
+    /**
+     * The pre-validators belong to the transition, so content that could not take it gets no verdict on its fields.
+     */
+    public function testPreValidateRefusesATransitionThePlaceDoesNotAllow(): void
+    {
+        $this->expectException(UnavailableContentTransitionException::class);
+
+        $runner = $this->prophesize(PreValidationRunner::class);
+        $runner->run(Argument::cetera())->shouldNotBeCalled();
+
+        [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('review', $runner->reveal());
+
+        $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'request_for_review');
+    }
+
+    public function testPreValidateReportsTheReasonOfAGuard(): void
+    {
+        $this->expectException(AccessDeniedException::class);
+
+        $runner = $this->prophesize(PreValidationRunner::class);
+        $runner->run(Argument::cetera())->shouldNotBeCalled();
+
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener('workflow.content_workflow.guard.publish', static function(GuardEvent $event): void {
+            $event->addTransitionBlocker(new TransitionBlocker(
+                'No live permission.',
+                ContentWorkflowInterface::BLOCKER_CODE_EXCEPTION,
+                [ContentWorkflowInterface::BLOCKER_EXCEPTION_PARAMETER => new AccessDeniedException('No live permission.')],
+            ));
+        });
+
+        [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('unpublished', $runner->reveal(), $eventDispatcher);
+
+        $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'publish');
+    }
+
+    public function testPreValidateWithAnUnknownTransition(): void
+    {
+        $this->expectException(UnknownContentTransitionException::class);
+
+        [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('unpublished', $this->prophesize(PreValidationRunner::class)->reveal());
+
+        $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'not-exist-transition');
+    }
+
+    /**
+     * Without request workflows nothing registers the runner, and the check has nothing to ask.
+     */
+    public function testPreValidateWithoutARunnerChecksNothing(): void
+    {
+        [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('review', null);
+
+        $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'request_for_review');
+    }
+
+    /**
+     * The content must never change place, so the setter is not allowed to be called.
+     *
+     * @return array{ContentWorkflowInterface, ContentRichEntityInterface<ExampleDimensionContent>}
+     */
+    private function createPreValidateSetup(string $place, ?PreValidationRunner $runner, ?EventDispatcher $eventDispatcher = null): array
+    {
+        $contentMetadataInspector = $this->prophesize(ContentMetadataInspectorInterface::class);
+        $contentMerger = $this->prophesize(ContentMergerInterface::class);
+        $contentMerger->merge(Argument::cetera())->shouldNotBeCalled();
+
+        $contentWorkflow = new ContentWorkflow(
+            $contentMetadataInspector->reveal(),
+            $contentMerger->reveal(),
+            null,
+            $eventDispatcher,
+            false,
+            $runner,
+        );
+
+        $dimensionContent1 = $this->prophesize(DimensionContentInterface::class);
+        $dimensionContent1->willImplement(WorkflowInterface::class);
+        $dimensionContent1->getLocale()->willReturn(null);
+        $dimensionContent1->getStage()->willReturn('draft');
+        $dimensionContent1->getVersion()->willReturn(DimensionContentInterface::CURRENT_VERSION);
+
+        $dimensionContent2 = $this->prophesize(DimensionContentInterface::class);
+        $dimensionContent2->willImplement(WorkflowInterface::class);
+        $dimensionContent2->getLocale()->willReturn('de');
+        $dimensionContent2->getStage()->willReturn('draft');
+        $dimensionContent2->getVersion()->willReturn(DimensionContentInterface::CURRENT_VERSION);
+        $dimensionContent2->getWorkflowPlace()->willReturn($place);
+        $dimensionContent2->setWorkflowPlace(Argument::cetera())->shouldNotBeCalled();
+
+        $contentRichEntity = $this->prophesize(ContentRichEntityInterface::class);
+        $contentRichEntity->getDimensionContents()->willReturn(new ArrayCollection([
+            $this->wrapWorkflowMock($dimensionContent1),
+            $this->wrapWorkflowMock($dimensionContent2),
+        ]));
+
+        $contentMetadataInspector->getDimensionContentClass($contentRichEntity->reveal()::class)
+            ->willReturn(ExampleDimensionContent::class);
+
+        return [$contentWorkflow, $contentRichEntity->reveal()];
     }
 
     #[DataProvider('transitionProvider')]

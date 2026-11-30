@@ -44,6 +44,7 @@ use Sulu\Messenger\Infrastructure\Symfony\Messenger\FlushMiddleware\EnableFlushS
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\HandleTrait;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -397,6 +398,9 @@ final class ArticleController implements SecuredControllerInterface
      */
     private function getData(Request $request): array
     {
+        // refused before anything is saved, so a wrong check request does not write
+        $this->isPreValidation($request);
+
         $data = \array_replace(
             $request->request->all(),
             [
@@ -413,6 +417,27 @@ final class ArticleController implements SecuredControllerInterface
         unset($data[ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_REQUEST_KEY]);
 
         return $data;
+    }
+
+    /**
+     * Whether the save only asks if the content passes the checks of the action. Only the transitions
+     * the pre-validators gate can be asked about.
+     */
+    private function isPreValidation(Request $request): bool
+    {
+        if (!$request->query->getBoolean(ContentWorkflowInterface::PRE_VALIDATE_QUERY_KEY)) {
+            return false;
+        }
+
+        if (!\in_array($request->query->getString('action'), ContentWorkflowInterface::PRE_VALIDATE_TRANSITIONS, true)) {
+            throw new BadRequestHttpException(\sprintf(
+                'The "%s" parameter needs an "action" of: %s.',
+                ContentWorkflowInterface::PRE_VALIDATE_QUERY_KEY,
+                \implode(', ', ContentWorkflowInterface::PRE_VALIDATE_TRANSITIONS),
+            ));
+        }
+
+        return true;
     }
 
     public function getLocale(Request $request): string
@@ -438,6 +463,8 @@ final class ArticleController implements SecuredControllerInterface
 
     private function handleAction(Request $request, string $uuid): ?ArticleInterface // @phpstan-ignore-line
     {
+        $preValidateOnly = $this->isPreValidation($request);
+
         $action = $request->query->get('action');
 
         if (!$action || 'draft' === $action) {
@@ -495,6 +522,7 @@ final class ArticleController implements SecuredControllerInterface
             $this->getLocale($request),
             $action,
             $workflowTransitionRequestData,
+            $preValidateOnly,
         );
 
         /** @see \Sulu\Article\Application\MessageHandler\ApplyWorkflowTransitionArticleMessageHandler */

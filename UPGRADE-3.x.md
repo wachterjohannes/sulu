@@ -2,6 +2,24 @@
 
 ## 3.1.0
 
+### Content workflow can check a transition without applying it
+
+`ContentWorkflowInterface` gained a method. Implementations of the interface must provide it:
+
+```php
+public function preValidate(ContentRichEntityInterface $contentRichEntity, array $dimensionAttributes, string $transitionName): void;
+```
+
+It runs the guards and the pre-validators of the request workflow for the transition. No place changes,
+no request is created and no event is dispatched. The admin uses it to show the checks before it opens
+the request form.
+
+The article, page and snippet admin controllers read the new query parameter `preValidate=true` on a save
+with an `action`. The content is saved as usual and only the pre-validators run afterwards. The parameter
+is accepted with the actions `request_for_review`, `request_for_review_draft` and `publish`. Any other
+action answers with 400. `ApplyWorkflowTransition{Article,Page,Snippet}Message` takes the flag as an
+optional last argument `$preValidateOnly`.
+
 ### Content resolvers declare their type and output path on the interface
 
 `ResolverInterface` gained two methods that every implementation must now provide:
