@@ -145,6 +145,7 @@ return static function(ContainerConfigurator $container) {
 
     $services->set('sulu_content.pre_validation_runner', PreValidationRunner::class)
         ->args([
+            new Reference('security.token_storage'),
             new Reference('sulu_content.request_workflow_resolver'),
             new Reference('sulu_content.content_merger'),
         ])
@@ -152,7 +153,6 @@ return static function(ContainerConfigurator $container) {
 
     $services->set('sulu_content.request_workflow_pre_validation_subscriber', RequestWorkflowPreValidationSubscriber::class)
         ->args([
-            new Reference('security.token_storage'),
             new Reference('sulu_content.pre_validation_runner'),
         ])
         ->tag('kernel.event_subscriber')

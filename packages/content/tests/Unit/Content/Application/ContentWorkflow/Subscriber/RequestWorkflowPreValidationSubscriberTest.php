@@ -174,7 +174,7 @@ class RequestWorkflowPreValidationSubscriberTest extends TestCase
         $tokenStorage = $this->prophesize(TokenStorageInterface::class);
         $tokenStorage->getToken()->willReturn(null);
 
-        $subscriber = new RequestWorkflowPreValidationSubscriber($tokenStorage->reveal(), new PreValidationRunner($resolver->reveal(), $this->prophesize(ContentMergerInterface::class)->reveal()));
+        $subscriber = new RequestWorkflowPreValidationSubscriber(new PreValidationRunner($tokenStorage->reveal(), $resolver->reveal(), $this->prophesize(ContentMergerInterface::class)->reveal()));
         $subscriber->onTransition(new TransitionEvent($dimensionContent, new Marking()));
     }
 
@@ -187,8 +187,7 @@ class RequestWorkflowPreValidationSubscriberTest extends TestCase
         $resolver->resolveForContent($dimensionContent)->willReturn($workflow);
 
         return new RequestWorkflowPreValidationSubscriber(
-            $this->authenticatedTokenStorage(),
-            new PreValidationRunner($resolver->reveal(), $contentMerger ?? $this->prophesize(ContentMergerInterface::class)->reveal()),
+            new PreValidationRunner($this->authenticatedTokenStorage(), $resolver->reveal(), $contentMerger ?? $this->prophesize(ContentMergerInterface::class)->reveal()),
         );
     }
 

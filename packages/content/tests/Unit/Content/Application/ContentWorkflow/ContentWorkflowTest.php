@@ -24,6 +24,7 @@ use Sulu\Content\Application\ContentMetadataInspector\ContentMetadataInspectorIn
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflow;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
 use Sulu\Content\Application\RequestWorkflow\PreValidator\PreValidationRunner;
+use Sulu\Content\Application\RequestWorkflow\RequestWorkflowResolverInterface;
 use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Exception\UnavailableContentTransitionException;
 use Sulu\Content\Domain\Exception\UnknownContentTransitionException;
@@ -37,6 +38,7 @@ use Sulu\Content\Tests\Unit\Mocks\DimensionContentMockWrapperTrait;
 use Sulu\Content\Tests\Unit\Mocks\MockWrapper;
 use Sulu\Content\Tests\Unit\Mocks\WorkflowMockWrapperTrait;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Workflow\Event\GuardEvent;
 use Symfony\Component\Workflow\TransitionBlocker;
@@ -286,11 +288,40 @@ class ContentWorkflowTest extends TestCase
     }
 
     /**
-     * Without request workflows nothing registers the runner, and the check has nothing to ask.
+     * Without request workflows nothing registers the runner, but the place and the guards still speak
+     * for the transition, as they do when it is applied.
      */
-    public function testPreValidateWithoutARunnerChecksNothing(): void
+    public function testPreValidateWithoutARunnerStillRefusesATransitionThePlaceDoesNotAllow(): void
     {
+        $this->expectException(UnavailableContentTransitionException::class);
+
         [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('review', null);
+
+        $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'request_for_review');
+    }
+
+    public function testPreValidateWithoutARunnerChecksNothingElse(): void
+    {
+        [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('unpublished', null);
+
+        $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'request_for_review');
+    }
+
+    /**
+     * A command or a consumer has no signed-in editor. The transition skips the pre-validators then,
+     * so the check must not report what `apply()` would let through.
+     */
+    public function testPreValidateWithoutAnAuthenticatedUserRunsNoPreValidator(): void
+    {
+        $resolver = $this->prophesize(RequestWorkflowResolverInterface::class);
+        $resolver->resolveForContent(Argument::any())->shouldNotBeCalled();
+
+        $tokenStorage = $this->prophesize(TokenStorageInterface::class);
+        $tokenStorage->getToken()->willReturn(null);
+
+        $runner = new PreValidationRunner($tokenStorage->reveal(), $resolver->reveal(), $this->prophesize(ContentMergerInterface::class)->reveal());
+
+        [$contentWorkflow, $contentRichEntity] = $this->createPreValidateSetup('unpublished', $runner);
 
         $contentWorkflow->preValidate($contentRichEntity, ['locale' => 'de', 'stage' => 'draft'], 'request_for_review');
     }

@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Sulu\Component\Security\Authentication\UserInterface;
 use Sulu\Content\Application\ContentMerger\ContentMergerInterface;
 use Sulu\Content\Application\RequestWorkflow\PreValidator\PreValidationContext;
 use Sulu\Content\Application\RequestWorkflow\PreValidator\PreValidationRunner;
@@ -29,6 +30,8 @@ use Sulu\Content\Domain\Model\DimensionContentCollectionInterface;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequestDecisionMessage;
 use Sulu\Content\Tests\Application\ExampleTestBundle\Entity\Example;
 use Sulu\Content\Tests\Application\ExampleTestBundle\Entity\ExampleDimensionContent;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 #[CoversClass(PreValidationRunner::class)]
 class PreValidationRunnerTest extends TestCase
@@ -129,6 +132,40 @@ class PreValidationRunnerTest extends TestCase
             ->run($dimensionContent, $this->prophesize(DimensionContentCollectionInterface::class)->reveal());
     }
 
+    /**
+     * A command, a fixture or a consumer has no editor to tell what is missing. The admin check asks the
+     * same runner, so it must agree with the transition.
+     */
+    public function testASystemCallWithoutAnAuthenticatedUserRunsNoCheck(): void
+    {
+        $dimensionContent = $this->createDimensionContent();
+
+        $resolver = $this->prophesize(RequestWorkflowResolverInterface::class);
+        $resolver->resolveForContent(Argument::any())->shouldNotBeCalled();
+
+        $tokenStorage = $this->prophesize(TokenStorageInterface::class);
+        $tokenStorage->getToken()->willReturn(null);
+
+        (new PreValidationRunner($tokenStorage->reveal(), $resolver->reveal(), $this->prophesize(ContentMergerInterface::class)->reveal()))
+            ->run($dimensionContent);
+    }
+
+    public function testATokenWithoutASuluUserRunsNoCheck(): void
+    {
+        $dimensionContent = $this->createDimensionContent();
+
+        $resolver = $this->prophesize(RequestWorkflowResolverInterface::class);
+        $resolver->resolveForContent(Argument::any())->shouldNotBeCalled();
+
+        $token = $this->prophesize(TokenInterface::class);
+        $token->getUser()->willReturn(null);
+        $tokenStorage = $this->prophesize(TokenStorageInterface::class);
+        $tokenStorage->getToken()->willReturn($token->reveal());
+
+        (new PreValidationRunner($tokenStorage->reveal(), $resolver->reveal(), $this->prophesize(ContentMergerInterface::class)->reveal()))
+            ->run($dimensionContent);
+    }
+
     private function createPreValidator(ValidationResult $result): RequestWorkflowPreValidatorInterface
     {
         $preValidator = $this->prophesize(RequestWorkflowPreValidatorInterface::class);
@@ -145,7 +182,12 @@ class PreValidationRunnerTest extends TestCase
         $resolver = $this->prophesize(RequestWorkflowResolverInterface::class);
         $resolver->resolveForContent($dimensionContent)->willReturn($workflow);
 
-        return new PreValidationRunner($resolver->reveal(), $contentMerger ?? $this->prophesize(ContentMergerInterface::class)->reveal());
+        $token = $this->prophesize(TokenInterface::class);
+        $token->getUser()->willReturn($this->prophesize(UserInterface::class)->reveal());
+        $tokenStorage = $this->prophesize(TokenStorageInterface::class);
+        $tokenStorage->getToken()->willReturn($token->reveal());
+
+        return new PreValidationRunner($tokenStorage->reveal(), $resolver->reveal(), $contentMerger ?? $this->prophesize(ContentMergerInterface::class)->reveal());
     }
 
     private function createDimensionContent(): ExampleDimensionContent

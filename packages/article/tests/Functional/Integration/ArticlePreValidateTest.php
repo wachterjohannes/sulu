@@ -23,6 +23,7 @@ use Sulu\Bundle\SecurityBundle\Entity\User;
 use Sulu\Bundle\SecurityBundle\Entity\UserRole;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
+use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Sulu\Content\Domain\Repository\WorkflowTransitionRequestRepositoryInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
@@ -91,7 +92,14 @@ class ArticlePreValidateTest extends SuluTestCase
         /** @var array{workflowPlace: string} $content */
         $content = \json_decode((string) $this->client->getResponse()->getContent(), true);
         $this->assertSame('review', $content['workflowPlace']);
-        $this->assertNotNull($this->findRequest($id));
+
+        $request = $this->findRequest($id);
+        $this->assertNotNull($request);
+        $this->assertSame(
+            ['message' => 'Please review'],
+            $request->getData(),
+            'The request form travels in the body of the trigger, no longer in the save.',
+        );
     }
 
     public function testFailingSaveAnswers422AndStillSavesTheContent(): void
@@ -166,6 +174,16 @@ class ArticlePreValidateTest extends SuluTestCase
         $limitedClient->request('PUT', $this->url($id, 'publish'), [], [], [], $this->payload('Edited With Seo', true));
 
         $this->assertHttpStatusCode(403, $limitedClient->getResponse());
+
+        $limitedClient->request('GET', \sprintf('/admin/api/articles/%s?locale=en', $id));
+
+        /** @var array{title: string} $article */
+        $article = \json_decode((string) $limitedClient->getResponse()->getContent(), true);
+        $this->assertSame(
+            'Edited With Seo',
+            $article['title'],
+            'The live permission of an article is checked after the save, with the flag as without it.',
+        );
     }
 
     public function testCheckOfAnotherTransitionIsRefusedBeforeAnythingIsSaved(): void
@@ -208,7 +226,7 @@ class ArticlePreValidateTest extends SuluTestCase
         );
     }
 
-    private function findRequest(string $id): ?object
+    private function findRequest(string $id): ?WorkflowTransitionRequest
     {
         return self::getContainer()->get(WorkflowTransitionRequestRepositoryInterface::class)->findOneBy([
             'resourceKey' => ArticleInterface::RESOURCE_KEY,

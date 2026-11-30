@@ -19,3 +19,7 @@ sulu_content:
     request_workflows:
         review:
             required_user_approvals: 1
+        publish_required:
+            required_user_approvals: 1
+            pre_validators:
+                publish_required: ~

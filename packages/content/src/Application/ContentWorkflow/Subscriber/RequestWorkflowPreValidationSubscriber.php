@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace Sulu\Content\Application\ContentWorkflow\Subscriber;
 
-use Sulu\Component\Security\Authentication\UserInterface;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
 use Sulu\Content\Application\RequestWorkflow\PreValidator\PreValidationRunner;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
@@ -21,7 +20,6 @@ use Sulu\Content\Domain\Model\DimensionContentCollectionInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Workflow\Event\TransitionEvent;
 
 /**
@@ -35,7 +33,6 @@ use Symfony\Component\Workflow\Event\TransitionEvent;
 class RequestWorkflowPreValidationSubscriber implements EventSubscriberInterface
 {
     public function __construct(
-        private readonly TokenStorageInterface $tokenStorage,
         private readonly PreValidationRunner $preValidationRunner,
     ) {
     }
@@ -49,12 +46,6 @@ class RequestWorkflowPreValidationSubscriber implements EventSubscriberInterface
      */
     public function onTransition(TransitionEvent $transitionEvent): void
     {
-        // A command, a fixture or a consumer publishes on the system's behalf, with no editor to tell
-        // what is missing. `sulu:page:initialize` publishes an empty homepage this way.
-        if (!$this->tokenStorage->getToken()?->getUser() instanceof UserInterface) {
-            return;
-        }
-
         $dimensionContent = $transitionEvent->getSubject();
 
         if (!$dimensionContent instanceof DimensionContentInterface) {

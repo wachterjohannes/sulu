@@ -13,11 +13,13 @@ declare(strict_types=1);
 
 namespace Sulu\Content\Application\RequestWorkflow\PreValidator;
 
+use Sulu\Component\Security\Authentication\UserInterface;
 use Sulu\Content\Application\ContentMerger\ContentMergerInterface;
 use Sulu\Content\Application\RequestWorkflow\RequestWorkflowResolverInterface;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\DimensionContentCollectionInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
  * Runs the pre-validators of the request workflow that covers a content. Shared by the transition
@@ -30,6 +32,7 @@ use Sulu\Content\Domain\Model\DimensionContentInterface;
 class PreValidationRunner
 {
     public function __construct(
+        private readonly TokenStorageInterface $tokenStorage,
         private readonly RequestWorkflowResolverInterface $requestWorkflowResolver,
         private readonly ContentMergerInterface $contentMerger,
     ) {
@@ -45,6 +48,13 @@ class PreValidationRunner
      */
     public function run(DimensionContentInterface $dimensionContent, ?DimensionContentCollectionInterface $dimensionContentCollection = null): void
     {
+        // A command, a fixture or a consumer publishes on the system's behalf, with no editor to tell
+        // what is missing. `sulu:page:initialize` publishes an empty homepage this way. The check the
+        // admin asks for must agree with the transition, so the rule lives here for both.
+        if (!$this->tokenStorage->getToken()?->getUser() instanceof UserInterface) {
+            return;
+        }
+
         $workflow = $this->requestWorkflowResolver->resolveForContent($dimensionContent);
         if (null === $workflow) {
             return;

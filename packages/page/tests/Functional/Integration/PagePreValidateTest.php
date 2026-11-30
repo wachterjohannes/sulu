@@ -21,6 +21,7 @@ use Sulu\Bundle\SecurityBundle\Entity\User;
 use Sulu\Bundle\SecurityBundle\Entity\UserRole;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
+use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Sulu\Content\Domain\Repository\WorkflowTransitionRequestRepositoryInterface;
 use Sulu\Page\Domain\Model\Page;
 use Sulu\Page\Domain\Model\PageInterface;
@@ -92,7 +93,14 @@ class PagePreValidateTest extends SuluTestCase
         /** @var array{workflowPlace: string} $content */
         $content = \json_decode((string) $this->client->getResponse()->getContent(), true);
         $this->assertSame('review', $content['workflowPlace']);
-        $this->assertNotNull($this->findRequest($id));
+
+        $request = $this->findRequest($id);
+        $this->assertNotNull($request);
+        $this->assertSame(
+            ['message' => 'Please review'],
+            $request->getData(),
+            'The request form travels in the body of the trigger, no longer in the save.',
+        );
     }
 
     public function testFailingSaveAnswers422AndStillSavesTheContent(): void
@@ -214,7 +222,7 @@ class PagePreValidateTest extends SuluTestCase
         );
     }
 
-    private function findRequest(string $id): ?object
+    private function findRequest(string $id): ?WorkflowTransitionRequest
     {
         return self::getContainer()->get(WorkflowTransitionRequestRepositoryInterface::class)->findOneBy([
             'resourceKey' => PageInterface::RESOURCE_KEY,

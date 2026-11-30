@@ -87,10 +87,6 @@ class ContentWorkflow implements ContentWorkflowInterface
         array $dimensionAttributes,
         string $transitionName
     ): void {
-        if (null === $this->preValidationRunner) {
-            return;
-        }
-
         [$dimensionContentCollection, $localizedDimensionContent, $workflow] = $this->prepare($contentRichEntity, $dimensionAttributes);
 
         try {
@@ -103,7 +99,8 @@ class ContentWorkflow implements ContentWorkflowInterface
             $this->throwBlocker($blockerList);
         }
 
-        $this->preValidationRunner->run($localizedDimensionContent, $dimensionContentCollection);
+        // Without request workflows nothing registers the runner, and there is nothing left to ask.
+        $this->preValidationRunner?->run($localizedDimensionContent, $dimensionContentCollection);
     }
 
     /**
