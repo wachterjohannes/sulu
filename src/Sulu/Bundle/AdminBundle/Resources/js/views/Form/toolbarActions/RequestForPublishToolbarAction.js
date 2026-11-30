@@ -76,29 +76,35 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
         };
     }
 
+    // The save doubles as the check of the pre-validators, so the overlay only opens for content that
+    // passes. The continuation runs after a successful save only, also after a forced one.
     handleClick(transition: string) {
         when(
             () => !this.requestFormStore.loading,
             action(() => {
-                if (Object.keys(this.requestFormStore.schema).length === 0) {
-                    this.submit(transition, {});
+                this.form.submitAndContinue({action: transition, preValidate: true}, () => {
+                    if (Object.keys(this.requestFormStore.schema).length === 0) {
+                        return this.send(transition, {});
+                    }
 
-                    return;
-                }
-
-                this.pendingTransition = transition;
-                this.open = true;
+                    this.openOverlay(transition);
+                });
             })
         );
     }
 
-    // The data travels in the body of the save, which the server takes out of the content again.
-    submit(transition: string, data: Object) {
-        this.resourceFormStore.change(REQUEST_DATA_KEY, data);
+    @action openOverlay(transition: string) {
+        this.pendingTransition = transition;
+        this.open = true;
+    }
 
-        // The continuation runs after a successful save only, also after a forced one. A failed or
-        // refused save keeps the entered values in the store, so the overlay shows them again.
-        this.form.submitAndContinue({action: transition}, () => this.resetRequestFormStore());
+    // The values are dropped on success only. A refused trigger leaves them for the next attempt.
+    send(transition: string, data: Object) {
+        return Promise.resolve(this.form.trigger(transition, {[REQUEST_DATA_KEY]: data})).then((response) => {
+            if (response) {
+                this.resetRequestFormStore();
+            }
+        });
     }
 
     @action resetRequestFormStore() {
@@ -113,7 +119,7 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
         this.pendingTransition = undefined;
 
         if (transition) {
-            this.submit(transition, data);
+            this.send(transition, data);
         }
     };
 
@@ -121,6 +127,9 @@ export default class RequestForPublishToolbarAction extends AbstractFormToolbarA
         this.open = false;
         this.pendingTransition = undefined;
         this.resetRequestFormStore();
+
+        // The checked content is saved already, so a view postponed for the overlay can follow.
+        this.form.runPendingNavigation();
     };
 
     getNode(index: ?number) {

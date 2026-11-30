@@ -428,20 +428,34 @@ class Form extends React.Component<Props> {
             });
         }
 
+        const navigateToEditView = () => {
+            if (!editView) {
+                return;
+            }
+
+            router.navigate(
+                editView,
+                {
+                    id: resourceStore.id,
+                    locale: resourceStore.locale,
+                    ...editViewParameters,
+                }
+            );
+        };
+
         return this.resourceFormStore.save(saveOptions)
             .then((response) => {
                 this.showSuccessSnackbar();
                 this.clearErrors();
 
                 if (editView) {
-                    router.navigate(
-                        editView,
-                        {
-                            id: resourceStore.id,
-                            locale: resourceStore.locale,
-                            ...editViewParameters,
-                        }
-                    );
+                    // The check saves a new resource, but its overlay lives in this view. The view
+                    // follows once the overlay is done, or the overlay would vanish with it.
+                    if (saveOptions.preValidate) {
+                        this.navigateAfterPreValidation = navigateToEditView;
+                    } else {
+                        navigateToEditView();
+                    }
                 }
 
                 return continuation ? Promise.resolve(continuation(response)).then(() => response) : response;
@@ -460,33 +474,41 @@ class Form extends React.Component<Props> {
                 // A refused request turned the create into an edit, so the view follows once the
                 // overlay is closed: the tabs it asks to fill are on the edit form.
                 if (editView && resourceStore.id && error.code === ERROR_CODE_PRE_VALIDATION_FAILED) {
-                    this.navigateAfterPreValidation = () => router.navigate(
-                        editView,
-                        {
-                            id: resourceStore.id,
-                            locale: resourceStore.locale,
-                            ...editViewParameters,
-                        }
-                    );
+                    this.navigateAfterPreValidation = navigateToEditView;
                 }
             }));
     };
 
     // A transition on locked content carries no form: the workflow refuses a write while a review
     // is open, so what goes live is what the reviewers saw.
-    trigger = (transition: string) => {
+    trigger = (transition: string, body?: Object) => {
         const {id, locale, options, resourceKey} = this.resourceFormStore;
 
-        return ResourceRequester.post(resourceKey, undefined, {...options, action: transition, id, locale})
+        return ResourceRequester.post(resourceKey, body, {...options, action: transition, id, locale})
             .then(action((response) => {
                 this.resourceFormStore.changeMultiple(response, {isServerValue: true});
                 this.resourceFormStore.dirty = false;
                 this.showSuccessSnackbar();
                 this.clearErrors();
+                this.runPendingNavigation();
 
                 return response;
             }))
-            .catch(this.handleTransitionError);
+            .catch((error) => {
+                this.handleTransitionError(error);
+
+                // A refusal by the pre-validators shows its overlay first, which navigates when closed.
+                if (this.preValidationResults.length === 0) {
+                    this.runPendingNavigation();
+                }
+            });
+    };
+
+    // Runs the navigation a pre-validation check postponed. A no-op when none is waiting.
+    runPendingNavigation = () => {
+        const navigate = this.navigateAfterPreValidation;
+        this.navigateAfterPreValidation = undefined;
+        navigate?.();
     };
 
     handleTransitionError = action((error: Object) => {
@@ -558,9 +580,7 @@ class Form extends React.Component<Props> {
     @action handlePreValidationClose = () => {
         this.preValidationResults = [];
 
-        const navigate = this.navigateAfterPreValidation;
-        this.navigateAfterPreValidation = undefined;
-        navigate?.();
+        this.runPendingNavigation();
     };
 
     @action clearErrors = () => {

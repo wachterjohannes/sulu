@@ -55,6 +55,8 @@ jest.mock('../../../../services/Router', () => jest.fn());
 jest.mock('../../../../views/Form', () => jest.fn(function() {
     this.submit = jest.fn();
     this.submitAndContinue = jest.fn();
+    this.trigger = jest.fn(() => Promise.resolve({}));
+    this.runPendingNavigation = jest.fn();
 }));
 
 function createRequestForPublishToolbarAction(options = {}, id = 'saved-id') {
@@ -90,8 +92,28 @@ test.each([
 
     toolbarItemConfig.onClick();
 
-    expect(toolbarAction.resourceFormStore.change).toHaveBeenCalledWith('workflowTransitionRequestData', {});
-    expect(toolbarAction.form.submitAndContinue).toHaveBeenCalledWith({action: transition}, expect.any(Function));
+    expect(toolbarAction.form.submitAndContinue)
+        .toHaveBeenCalledWith({action: transition, preValidate: true}, expect.any(Function));
+    expect(toolbarAction.form.trigger).not.toHaveBeenCalled();
+});
+
+test('Trigger the transition without an overlay when the request has no fields and the check passed', () => {
+    const toolbarAction = createRequestForPublishToolbarAction();
+    toolbarAction.resourceFormStore.resourceStore.data.workflowTransitionRequestEnabled = true;
+    toolbarAction.resourceFormStore.resourceStore.data.workflowPlace = 'draft';
+
+    const toolbarItemConfig = toolbarAction.getToolbarItemConfig();
+
+    if (!toolbarItemConfig) {
+        throw new Error('The toolbarItemConfig should be a value!');
+    }
+
+    toolbarItemConfig.onClick();
+    (toolbarAction.form.submitAndContinue: any).mock.calls[0][1]({id: 'saved-id'});
+
+    expect(toolbarAction.open).toBe(false);
+    expect(toolbarAction.form.trigger)
+        .toHaveBeenCalledWith('request_for_review_draft', {workflowTransitionRequestData: {}});
 });
 
 test.each([
@@ -120,7 +142,7 @@ test('Request the review of what the create form will save, which is unpublished
     toolbarItemConfig.onClick();
 
     expect(toolbarAction.form.submitAndContinue)
-        .toHaveBeenCalledWith({action: 'request_for_review'}, expect.any(Function));
+        .toHaveBeenCalledWith({action: 'request_for_review', preValidate: true}, expect.any(Function));
 });
 
 test('Return item config with a disabled button for a published page without changes', () => {
@@ -181,7 +203,7 @@ test('Offer nothing for saved content that no workflow covers', () => {
     expect(toolbarAction.getToolbarItemConfig()).toBeUndefined();
 });
 
-test('Open the overlay instead of submitting when the request form has fields', () => {
+test('Open the overlay only after the check passed when the request form has fields', () => {
     memoryFormStoreFactory.createFromFormKey.mockReturnValueOnce({
         data: {},
         loading: false,
@@ -200,8 +222,15 @@ test('Open the overlay instead of submitting when the request form has fields', 
 
     toolbarItemConfig.onClick();
 
+    // Red checks never run the continuation, so the overlay stays closed until the save succeeded.
+    expect(toolbarAction.open).toBe(false);
+    expect(toolbarAction.form.submitAndContinue)
+        .toHaveBeenCalledWith({action: 'request_for_review_draft', preValidate: true}, expect.any(Function));
+
+    (toolbarAction.form.submitAndContinue: any).mock.calls[0][1]({id: 'saved-id'});
+
     expect(toolbarAction.open).toBe(true);
-    expect(toolbarAction.form.submitAndContinue).not.toHaveBeenCalled();
+    expect(toolbarAction.form.trigger).not.toHaveBeenCalled();
 });
 
 test('Submit the transition with the data of the request form when the overlay is confirmed', () => {
@@ -222,15 +251,15 @@ test('Submit the transition with the data of the request form when the overlay i
     }
 
     toolbarItemConfig.onClick();
+    (toolbarAction.form.submitAndContinue: any).mock.calls[0][1]({id: 'saved-id'});
     toolbarAction.handleConfirm();
 
     expect(toolbarAction.open).toBe(false);
-    expect(toolbarAction.resourceFormStore.change).toHaveBeenCalledWith(
-        'workflowTransitionRequestData',
-        {publishAt: '2026-12-01T10:00:00+00:00'}
+    expect(toolbarAction.form.submitAndContinue).toHaveBeenCalledTimes(1);
+    expect(toolbarAction.form.trigger).toHaveBeenCalledWith(
+        'request_for_review_draft',
+        {workflowTransitionRequestData: {publishAt: '2026-12-01T10:00:00+00:00'}}
     );
-    expect(toolbarAction.form.submitAndContinue)
-        .toHaveBeenCalledWith({action: 'request_for_review_draft'}, expect.any(Function));
 });
 
 test('Submit nothing when the overlay is closed', () => {
@@ -251,10 +280,12 @@ test('Submit nothing when the overlay is closed', () => {
     }
 
     toolbarItemConfig.onClick();
+    (toolbarAction.form.submitAndContinue: any).mock.calls[0][1]({id: 'saved-id'});
     toolbarAction.handleClose();
 
     expect(toolbarAction.open).toBe(false);
-    expect(toolbarAction.form.submitAndContinue).not.toHaveBeenCalled();
+    expect(toolbarAction.form.trigger).not.toHaveBeenCalled();
+    expect(toolbarAction.form.runPendingNavigation).toHaveBeenCalled();
 });
 
 function createActionWithRequestForm(data) {
@@ -275,21 +306,30 @@ function createActionWithRequestForm(data) {
     return toolbarAction;
 }
 
-test('Keep the entered values while the save is running and when it fails', () => {
-    const toolbarAction = createActionWithRequestForm({message: 'Please check'});
-
+function confirmRequestForm(toolbarAction) {
+    (toolbarAction.form.submitAndContinue: any).mock.calls[0][1]({id: 'saved-id'});
     toolbarAction.handleConfirm();
+}
+
+test('Keep the entered values while the trigger is running and when it is refused', async() => {
+    const toolbarAction = createActionWithRequestForm({message: 'Please check'});
+    toolbarAction.form.trigger.mockReturnValue(Promise.resolve(undefined));
+
+    confirmRequestForm(toolbarAction);
+    await Promise.resolve();
+    await Promise.resolve();
 
     expect(toolbarAction.open).toBe(false);
     expect(toolbarAction.requestFormStore.data).toEqual({message: 'Please check'});
 });
 
-test('Start with an empty request form after the save succeeded', () => {
+test('Start with an empty request form after the trigger succeeded', async() => {
     const toolbarAction = createActionWithRequestForm({message: 'Please check'});
 
-    toolbarAction.handleConfirm();
-    const continuation = (toolbarAction.form.submitAndContinue: any).mock.calls[0][1];
-    continuation({id: 'saved-id'});
+    confirmRequestForm(toolbarAction);
+    expect(toolbarAction.requestFormStore.data).toEqual({message: 'Please check'});
+    await Promise.resolve();
+    await Promise.resolve();
 
     expect(toolbarAction.requestFormStore.data).toEqual({});
 });

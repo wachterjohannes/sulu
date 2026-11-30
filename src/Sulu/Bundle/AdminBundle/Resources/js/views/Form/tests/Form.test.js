@@ -2737,3 +2737,135 @@ test('Should take over the created id when a pre-validation error refuses a new 
     await waitFor(() => expect(resourceStore.reload).toHaveBeenCalled());
     expect(resourceStore.id).toEqual('created-id');
 });
+
+// The check saves a new resource before the overlay of the toolbar action opens. The view must stay
+// until that overlay is done, or the overlay would vanish with it.
+function renderCheckForm() {
+    const formToolbarActionRegistry = require('../registries/formToolbarActionRegistry');
+    const Form = require('../Form').default;
+    Form.prototype.updateRouteHookDisposer = jest.fn();
+    const ResourceStore = require('../../../stores/ResourceStore').default;
+    const probe = {};
+
+    class ProbeToolbarAction extends AbstractFormToolbarAction {
+        constructor(...args) {
+            super(...args);
+            probe.form = this.form;
+        }
+
+        getToolbarItemConfig() {
+            return {type: 'button', value: 'probe'};
+        }
+    }
+
+    formToolbarActionRegistry.get.mockImplementation(() => ProbeToolbarAction);
+
+    const resourceStore = new ResourceStore('snippets', undefined, {locale: observable.box()});
+    const {ready, router} = renderPreValidationForm(
+        resourceStore,
+        {
+            options: {
+                editView: 'sulu_snippet.edit_form',
+                formKey: 'snippets',
+                locales: [],
+                toolbarActions: [{type: 'probe'}],
+            },
+        }
+    );
+
+    return {probe, ready, router, resourceStore};
+}
+
+test('Should keep the view of a new resource until the overlay of a passed check is done', async() => {
+    const ResourceRequester = require('../../../services/ResourceRequester');
+    ResourceRequester.post.mockReturnValue(Promise.resolve({id: 'created-id'}));
+
+    const {probe, ready, router} = renderCheckForm();
+    await ready;
+
+    await act(async() => {
+        await mockFormContainer.submit({action: 'request_for_review', preValidate: true});
+    });
+
+    expect(ResourceRequester.post).toHaveBeenCalledWith(
+        'snippets',
+        expect.anything(),
+        expect.objectContaining({action: 'request_for_review', preValidate: true})
+    );
+    expect(router.navigate).not.toHaveBeenCalled();
+
+    probe.form.runPendingNavigation();
+
+    expect(router.navigate).toHaveBeenCalledWith(
+        'sulu_snippet.edit_form',
+        expect.objectContaining({id: 'created-id'})
+    );
+});
+
+test('Should still go to the edit view at once after a normal save of a new resource', async() => {
+    const ResourceRequester = require('../../../services/ResourceRequester');
+    ResourceRequester.post.mockReturnValue(Promise.resolve({id: 'created-id'}));
+
+    const {ready, router} = renderCheckForm();
+    await ready;
+
+    await act(async() => {
+        await mockFormContainer.submit({action: 'draft'});
+    });
+
+    expect(router.navigate).toHaveBeenCalledWith(
+        'sulu_snippet.edit_form',
+        expect.objectContaining({id: 'created-id'})
+    );
+});
+
+test('Should send the body of a trigger and follow the postponed view when it succeeds', async() => {
+    const ResourceRequester = require('../../../services/ResourceRequester');
+    ResourceRequester.post.mockReturnValueOnce(Promise.resolve({id: 'created-id'}));
+
+    const {probe, ready, router} = renderCheckForm();
+    await ready;
+
+    await act(async() => {
+        await mockFormContainer.submit({action: 'request_for_review', preValidate: true});
+    });
+
+    ResourceRequester.post.mockReturnValueOnce(Promise.resolve({id: 'created-id'}));
+
+    await act(async() => {
+        await probe.form.trigger('request_for_review', {workflowTransitionRequestData: {message: 'Please check'}});
+    });
+
+    expect(ResourceRequester.post).toHaveBeenLastCalledWith(
+        'snippets',
+        {workflowTransitionRequestData: {message: 'Please check'}},
+        expect.objectContaining({action: 'request_for_review', id: 'created-id'})
+    );
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+});
+
+test('Should follow the postponed view when a trigger is refused without an overlay', async() => {
+    const ResourceRequester = require('../../../services/ResourceRequester');
+    ResourceRequester.post.mockReturnValueOnce(Promise.resolve({id: 'created-id'}));
+
+    const {probe, ready, router} = renderCheckForm();
+    await ready;
+
+    await act(async() => {
+        await mockFormContainer.submit({action: 'request_for_review', preValidate: true});
+    });
+
+    expect(router.navigate).not.toHaveBeenCalled();
+
+    ResourceRequester.post.mockReturnValueOnce(
+        Promise.reject({json: jest.fn().mockReturnValue(Promise.resolve({code: 5000, detail: 'Refused'}))})
+    );
+
+    let result;
+    await act(async() => {
+        result = await probe.form.trigger('request_for_review', {workflowTransitionRequestData: {}});
+    });
+
+    expect(result).toBeUndefined();
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+});
