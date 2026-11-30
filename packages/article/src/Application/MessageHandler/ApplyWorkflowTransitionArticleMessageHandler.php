@@ -49,7 +49,6 @@ final class ApplyWorkflowTransitionArticleMessageHandler
             $article,
             ['locale' => $locale],
             $message->getTransitionName(),
-            $message->getWorkflowTransitionRequestData(),
         );
 
         $this->domainEventCollector->collect(new ArticleWorkflowTransitionAppliedEvent($article, $message->getTransitionName(), $locale));
