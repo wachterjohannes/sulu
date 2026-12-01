@@ -23,6 +23,7 @@ use Sulu\Content\Application\WorkflowTransitionRequest\ActiveWorkflowTransitionR
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestSettledEvent;
 use Sulu\Content\Domain\Model\WorkflowInterface;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
+use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestPlaceEnum;
 use Sulu\Content\Tests\Application\ExampleTestBundle\Entity\Example;
 use Sulu\Content\Tests\Application\ExampleTestBundle\Entity\ExampleDimensionContent;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -44,7 +45,7 @@ class WorkflowTransitionRequestPublishTransitionSubscriberTest extends TestCase
 
     public function testOnPublishSettlesTheRequestAndDispatchesTheEventWithItsData(): void
     {
-        $request = new WorkflowTransitionRequest(Example::RESOURCE_KEY, '1', 'en', 'default');
+        $request = new WorkflowTransitionRequest(Example::RESOURCE_KEY, '1', 'en', 'default', WorkflowTransitionRequestPlaceEnum::OPEN);
         $request->setCreator($this->prophesize(UserInterface::class)->reveal());
         $request->setData(['publishAt' => '2026-12-01T10:00:00+00:00']);
 
