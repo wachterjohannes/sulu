@@ -21,7 +21,10 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
+use Sulu\Content\Application\WorkflowTransitionRequest\ActiveWorkflowTransitionRequestProviderInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
+use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
+use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestPlaceEnum;
 use Sulu\Page\Application\Message\ApplyWorkflowTransitionPageMessage;
 use Sulu\Page\Application\MessageHandler\ApplyWorkflowTransitionPageMessageHandler;
 use Sulu\Page\Domain\Event\PageWorkflowTransitionAppliedEvent;
@@ -49,9 +52,53 @@ class ApplyWorkflowTransitionPageMessageHandlerTest extends TestCase
         $collector = $this->prophesize(DomainEventCollectorInterface::class);
         $collector->collect(Argument::type(PageWorkflowTransitionAppliedEvent::class))->shouldBeCalledTimes($expectedEvents);
 
-        $handler = new ApplyWorkflowTransitionPageMessageHandler($repository->reveal(), $contentWorkflow->reveal(), $collector->reveal());
+        $handler = new ApplyWorkflowTransitionPageMessageHandler($repository->reveal(), $contentWorkflow->reveal(), $collector->reveal(), $this->prophesize(ActiveWorkflowTransitionRequestProviderInterface::class)->reveal());
 
         $this->assertSame($page, $handler(new ApplyWorkflowTransitionPageMessage(['uuid' => 'abc'], 'en', $transition)));
+    }
+
+    #[DataProvider('provideRejects')]
+    public function testLogsARejectOfACreatedRequestAsTheCancelItIs(string $transition, ?WorkflowTransitionRequestPlaceEnum $place, string $expectedActivity): void
+    {
+        $page = $this->prophesize(PageInterface::class);
+        $page->getDimensionContents()->willReturn(new ArrayCollection());
+        $page->getUuid()->willReturn('abc');
+        $page = $page->reveal();
+
+        $repository = $this->prophesize(PageRepositoryInterface::class);
+        $repository->getOneBy(Argument::cetera())->willReturn($page);
+
+        $request = null;
+        if (null !== $place) {
+            $request = $this->prophesize(WorkflowTransitionRequest::class);
+            $request->getPlace()->willReturn($place);
+            $request = $request->reveal();
+        }
+        $provider = $this->prophesize(ActiveWorkflowTransitionRequestProviderInterface::class);
+        $provider->find(PageInterface::RESOURCE_KEY, 'abc', 'en')->willReturn($request);
+
+        $contentWorkflow = $this->prophesize(ContentWorkflowInterface::class);
+        $contentWorkflow->apply($page, ['locale' => 'en'], $transition)->shouldBeCalledOnce();
+
+        $collector = $this->prophesize(DomainEventCollectorInterface::class);
+        $collector->collect(Argument::that(
+            static fn (PageWorkflowTransitionAppliedEvent $event): bool => $expectedActivity === $event->getWorkflowTransitionName(),
+        ))->shouldBeCalledOnce();
+
+        $handler = new ApplyWorkflowTransitionPageMessageHandler($repository->reveal(), $contentWorkflow->reveal(), $collector->reveal(), $provider->reveal());
+        $handler(new ApplyWorkflowTransitionPageMessage(['uuid' => 'abc'], 'en', $transition));
+    }
+
+    /**
+     * @return iterable<string, array{string, ?WorkflowTransitionRequestPlaceEnum, string}>
+     */
+    public static function provideRejects(): iterable
+    {
+        yield 'reject of a created request' => ['reject', WorkflowTransitionRequestPlaceEnum::CREATED, 'cancel_review'];
+        yield 'reject of a draft with a created request' => ['reject_draft', WorkflowTransitionRequestPlaceEnum::CREATED, 'cancel_review_draft'];
+        yield 'reject of an open request' => ['reject', WorkflowTransitionRequestPlaceEnum::OPEN, 'reject'];
+        yield 'reject of a draft with an open request' => ['reject_draft', WorkflowTransitionRequestPlaceEnum::OPEN, 'reject_draft'];
+        yield 'reject without a request' => ['reject', null, 'reject'];
     }
 
     /**
