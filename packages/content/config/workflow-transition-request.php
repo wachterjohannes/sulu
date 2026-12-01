@@ -47,6 +47,7 @@ use Sulu\Content\Application\WorkflowTransitionRequest\Action\WorkflowTransition
 use Sulu\Content\Application\WorkflowTransitionRequest\ActiveWorkflowTransitionRequestProvider;
 use Sulu\Content\Application\WorkflowTransitionRequest\ActiveWorkflowTransitionRequestProviderInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\WorkflowTransitionRequestFinalizer;
+use Sulu\Content\Application\WorkflowTransitionRequest\WorkflowTransitionRequestFinalizerInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\WorkflowTransitionRequestViewFactory;
 use Sulu\Content\Application\WorkflowTransitionRequest\WorkflowTransitionRequestViewFactoryInterface;
 use Sulu\Content\Domain\Repository\WorkflowTransitionRequestRepositoryInterface;
@@ -215,6 +216,8 @@ return static function(ContainerConfigurator $container) {
             new Reference('sulu_message_bus'),
         ])
         ->tag('sulu.context', ['context' => 'admin']);
+
+    $services->alias(WorkflowTransitionRequestFinalizerInterface::class, 'sulu_content.workflow_transition_request_finalizer');
 
     $services->set('sulu_content.finalize_workflow_transition_request_handler', FinalizeWorkflowTransitionRequestMessageHandler::class)
         ->args([
