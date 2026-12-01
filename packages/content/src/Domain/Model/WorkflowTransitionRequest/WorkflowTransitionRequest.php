@@ -122,22 +122,17 @@ class WorkflowTransitionRequest implements AuditableInterface
         $this->data = [] === $data ? null : $data;
     }
 
-    /**
-     * Whether the request is handed over and waits for its verdict. A request that is only created
-     * is active, but not open.
-     *
-     * @experimental This is an experimental feature and may change in future releases.
-     */
-    public function isOpen(): bool
-    {
-        return $this->place->isReviewable();
-    }
-
     public function isActive(): bool
     {
         return $this->place->isActive();
     }
 
+    /**
+     * Whether the request is handed over and waits for its verdict. A request that is only created
+     * is active, but not reviewable.
+     *
+     * @experimental This is an experimental feature and may change in future releases.
+     */
     public function isReviewable(): bool
     {
         return $this->place->isReviewable();
@@ -300,8 +295,6 @@ class WorkflowTransitionRequest implements AuditableInterface
     }
 
     /**
-     * Hands a created request over: stores what the requester filled in and opens it for checks and review.
-     *
      * @param array<string, mixed> $data
      */
     public function finalize(array $data): void

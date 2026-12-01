@@ -25,7 +25,7 @@ use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionReques
  *
  * The actions receive the {@see WorkflowTransitionRequest}, which is internal. They may call only the getters
  * that are marked `@experimental` on it: `getId()`, `getResourceKey()`, `getResourceId()`, `getLocale()`,
- * `getWorkflowName()` and `isOpen()`. Once the request data of the request form exists, `getData()` joins
+ * `getWorkflowName()` and `isReviewable()`. Once the request data of the request form exists, `getData()` joins
  * them.
  *
  * To check the status of a request, an action uses {@see WorkflowTransitionRequestStatusResolverInterface::resolve()}.
