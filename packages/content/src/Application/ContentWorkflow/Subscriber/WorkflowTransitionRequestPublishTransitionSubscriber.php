@@ -57,9 +57,10 @@ class WorkflowTransitionRequestPublishTransitionSubscriber implements EventSubsc
         }
 
         // A request that was never submitted has nothing to settle. Publishing takes it out of the way,
-        // so it cannot be submitted for content that is live already.
+        // so it cannot be submitted for content that is live already. The flush of the publish deletes it,
+        // a flush here would write the content before the transition has set its place.
         if (WorkflowTransitionRequestPlaceEnum::CREATED === $workflowTransitionRequest->getPlace()) {
-            $this->workflowTransitionRequestRepository->remove($workflowTransitionRequest);
+            $this->workflowTransitionRequestRepository->remove($workflowTransitionRequest, false);
 
             return;
         }
