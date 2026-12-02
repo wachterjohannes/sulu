@@ -33,7 +33,7 @@ final class ApplyWorkflowTransitionSnippetMessageHandler
         private SnippetRepositoryInterface $snippetRepository,
         private ContentWorkflowInterface $contentWorkflow,
         private DomainEventCollectorInterface $domainEventCollector,
-        private ActiveWorkflowTransitionRequestProviderInterface $activeWorkflowTransitionRequestProvider,
+        private ?ActiveWorkflowTransitionRequestProviderInterface $activeWorkflowTransitionRequestProvider,
     ) {
     }
 
@@ -83,7 +83,7 @@ final class ApplyWorkflowTransitionSnippetMessageHandler
             return $transitionName;
         }
 
-        $workflowTransitionRequest = $this->activeWorkflowTransitionRequestProvider->find(SnippetInterface::RESOURCE_KEY, $snippet->getUuid(), $locale);
+        $workflowTransitionRequest = $this->activeWorkflowTransitionRequestProvider?->find(SnippetInterface::RESOURCE_KEY, $snippet->getUuid(), $locale);
 
         return WorkflowTransitionRequestPlaceEnum::CREATED === $workflowTransitionRequest?->getPlace() ? $cancelTransition : $transitionName;
     }

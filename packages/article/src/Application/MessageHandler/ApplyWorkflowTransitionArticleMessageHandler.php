@@ -33,7 +33,7 @@ final class ApplyWorkflowTransitionArticleMessageHandler
         private ArticleRepositoryInterface $articleRepository,
         private ContentWorkflowInterface $contentWorkflow,
         private DomainEventCollectorInterface $domainEventCollector,
-        private ActiveWorkflowTransitionRequestProviderInterface $activeWorkflowTransitionRequestProvider,
+        private ?ActiveWorkflowTransitionRequestProviderInterface $activeWorkflowTransitionRequestProvider,
     ) {
     }
 
@@ -83,7 +83,7 @@ final class ApplyWorkflowTransitionArticleMessageHandler
             return $transitionName;
         }
 
-        $workflowTransitionRequest = $this->activeWorkflowTransitionRequestProvider->find(ArticleInterface::RESOURCE_KEY, $article->getUuid(), $locale);
+        $workflowTransitionRequest = $this->activeWorkflowTransitionRequestProvider?->find(ArticleInterface::RESOURCE_KEY, $article->getUuid(), $locale);
 
         return WorkflowTransitionRequestPlaceEnum::CREATED === $workflowTransitionRequest?->getPlace() ? $cancelTransition : $transitionName;
     }
