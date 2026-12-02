@@ -17,6 +17,8 @@ use Sulu\Content\Application\WorkflowTransitionRequest\ActiveWorkflowTransitionR
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestSettledEvent;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
+use Sulu\Content\Domain\Repository\WorkflowTransitionRequestRepositoryInterface;
+use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestPlaceEnum;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Workflow\Event\TransitionEvent;
@@ -31,6 +33,7 @@ class WorkflowTransitionRequestPublishTransitionSubscriber implements EventSubsc
     public function __construct(
         private readonly ActiveWorkflowTransitionRequestProviderInterface $activeWorkflowTransitionRequestProvider,
         private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly WorkflowTransitionRequestRepositoryInterface $workflowTransitionRequestRepository,
     ) {
     }
 
@@ -50,6 +53,14 @@ class WorkflowTransitionRequestPublishTransitionSubscriber implements EventSubsc
         $workflowTransitionRequest = $this->activeWorkflowTransitionRequestProvider->findForContent($dimensionContent);
 
         if (null === $workflowTransitionRequest) {
+            return;
+        }
+
+        // A request that was never submitted has nothing to settle. Publishing takes it out of the way,
+        // so it cannot be submitted for content that is live already.
+        if (WorkflowTransitionRequestPlaceEnum::CREATED === $workflowTransitionRequest->getPlace()) {
+            $this->workflowTransitionRequestRepository->remove($workflowTransitionRequest);
+
             return;
         }
 
