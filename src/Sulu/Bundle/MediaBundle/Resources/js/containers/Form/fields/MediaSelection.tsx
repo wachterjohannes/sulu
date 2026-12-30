@@ -77,7 +77,7 @@ class MediaSelection extends React.Component<FieldTypeProps<Value>> {
         onFinish();
     };
 
-    handleItemClick = (itemId: string | number, item: Media | null | undefined) => {
+    handleItemClick = (itemId: string | number, item?: Media | null | undefined) => {
         const {router} = this.props;
 
         if (!router || !item) {

@@ -26,10 +26,10 @@ export default class ResourceStore {
 
     constructor(
         resourceKey: string,
-        id: string | null | undefined | number,
+        id?: string | null | undefined | number,
         observableOptions: ObservableOptions = {},
         loadOptions: Record<string, any> = {},
-        idQueryParameter: string | null | undefined,
+        idQueryParameter?: string | null | undefined,
         preventLoadingOnce: boolean = false
     ) {
         this.resourceKey = resourceKey;
@@ -289,7 +289,7 @@ export default class ResourceStore {
             }));
     }
 
-    @action set(path: string, value: unknown) {
+    @action set(path: string, value?: unknown) {
         const strippedPath = path.startsWith('/') ? path.substring(1) : path;
 
         if (strippedPath === 'id' && (typeof value === 'string' || typeof value === 'number')) {
@@ -330,7 +330,7 @@ export default class ResourceStore {
         );
     }
 
-    @action change(path: string, value: unknown) {
+    @action change(path: string, value?: unknown) {
         this.set(path, value);
         this.dirty = true;
     }

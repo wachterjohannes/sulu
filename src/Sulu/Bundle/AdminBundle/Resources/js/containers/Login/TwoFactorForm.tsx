@@ -37,7 +37,7 @@ class TwoFactorForm extends React.Component<Props> {
         return !this.authCode;
     }
 
-    @action setInputRef = (ref: any | null | undefined) => {
+    @action setInputRef = (ref?: any | null | undefined) => {
         this.inputRef = ref;
     };
 
@@ -47,7 +47,7 @@ class TwoFactorForm extends React.Component<Props> {
         }
     }
 
-    @action handleAuthCodeChange = (authCode: string | null | undefined) => {
+    @action handleAuthCodeChange = (authCode?: string | null | undefined) => {
         this.authCode = authCode;
     };
 

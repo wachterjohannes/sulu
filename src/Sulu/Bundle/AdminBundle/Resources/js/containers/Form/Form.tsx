@@ -16,7 +16,7 @@ type Props = {
     onError?: (errors: Record<string, any>) => void,
     onFieldFinish?: (dataPath: string, schemaPath: string) => void,
     onMissingTypeCancel?: () => void,
-    onSubmit: (action: string | null | undefined | {[key: string]: any}) => Promise<Record<string, any>> | null | undefined,
+    onSubmit: (action?: string | null | undefined | {[key: string]: any}) => Promise<Record<string, any>> | null | undefined,
     onSuccess?: () => void,
     router?: Router,
     store: FormStoreInterface,
@@ -61,7 +61,7 @@ class Form extends React.Component<Props> {
     }
 
     /** @public */
-    @action submit = (options: string | null | undefined | {[key: string]: any}) => {
+    @action submit = (options?: string | null | undefined | {[key: string]: any}) => {
         if (typeof options === 'string') {
             log.warn(
                 'Passing a string to the "submit" method is deprecated since 2.2 and will be removed. ' +
@@ -90,7 +90,7 @@ class Form extends React.Component<Props> {
         }
     };
 
-    handleChange = (name: string, value: unknown, context?: ChangeContext) => {
+    handleChange = (name: string, value?: unknown, context?: ChangeContext) => {
         this.props.store.change(name, value, context);
     };
 

@@ -47,7 +47,7 @@ class ModifiableCircle extends React.Component<Props> {
         window.removeEventListener('mousemove', this.handleMouseMove);
     }
 
-    setCircleRef = (ref: HTMLDivElement | null | undefined) => {
+    setCircleRef = (ref?: HTMLDivElement | null | undefined) => {
         this.circleRef = ref;
     };
 

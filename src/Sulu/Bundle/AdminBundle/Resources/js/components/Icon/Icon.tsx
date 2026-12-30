@@ -9,7 +9,7 @@ import iconStyles from './icon.scss';
 
 type Props = {
     className?: string,
-    iconRef?: (ref: HTMLSpanElement | null | undefined) => void,
+    iconRef?: (ref?: HTMLSpanElement | null | undefined) => void,
     name: string,
     onClick?: () => void,
     style?: Record<string, any>,

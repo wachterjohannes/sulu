@@ -13,7 +13,7 @@ type Props = {
     id?: string,
     name?: string,
     onBlur?: () => void,
-    onChange: (value: string | null | undefined) => void,
+    onChange: (value?: string | null | undefined) => void,
     placeholder?: string,
     valid: boolean,
     value: string | null | undefined,
@@ -39,11 +39,11 @@ class ColorPicker extends React.Component<Props> {
         this.popoverOpen = false;
     };
 
-    @action setRef = (ref: any | null | undefined) => {
+    @action setRef = (ref?: any | null | undefined) => {
         this.popoverAnchorElement = ref;
     };
 
-    @action setValue(value: string | null | undefined) {
+    @action setValue(value?: string | null | undefined) {
         this.value = value;
     }
 
@@ -97,7 +97,7 @@ class ColorPicker extends React.Component<Props> {
         }
     };
 
-    handleInputChange = (value: string | null | undefined) => {
+    handleInputChange = (value?: string | null | undefined) => {
         this.setValue(value);
 
         if (!this.isValidValue) {

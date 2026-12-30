@@ -49,7 +49,7 @@ class ContactAccountSelection extends React.Component<Props> {
         return toJS(this.store.items.map((item) => item.id));
     }
 
-    @action handleAddButtonClick = (type: string | null | undefined) => {
+    @action handleAddButtonClick = (type?: string | null | undefined) => {
         this.openedOverlayType = type;
     };
 
@@ -94,7 +94,7 @@ class ContactAccountSelection extends React.Component<Props> {
         this.callChange();
     };
 
-    handleItemClick = (itemId: string, item: Record<string, any> | null | undefined) => {
+    handleItemClick = (itemId: string, item?: Record<string, any> | null | undefined) => {
         const {onItemClick} = this.props;
 
         if (!onItemClick) {

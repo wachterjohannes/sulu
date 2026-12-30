@@ -20,7 +20,7 @@ class Clipboard {
         }
     }
 
-    notifyObservers(key: string, value: unknown): void {
+    notifyObservers(key: string, value?: unknown): void {
         const observers = this.observers[key] || [];
 
         for (const observer of observers) {
@@ -28,7 +28,7 @@ class Clipboard {
         }
     }
 
-    set(key: string, value: unknown) {
+    set(key: string, value?: unknown) {
         if (value) {
             window.localStorage.setItem(key, JSON.stringify(value));
         } else {
@@ -60,7 +60,7 @@ class Clipboard {
         };
     }
 
-    parseValue(storageValue: string | null | undefined): unknown {
+    parseValue(storageValue?: string | null | undefined): unknown {
         try {
             return storageValue ? JSON.parse(storageValue) : undefined;
         } catch (e) {

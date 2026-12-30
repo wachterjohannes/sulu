@@ -1,6 +1,6 @@
 import type {DisplayOption} from '../../types';
 
-export default function getIconForDisplayOption(value: DisplayOption | null | undefined) {
+export default function getIconForDisplayOption(value?: DisplayOption | null | undefined) {
     switch (value) {
         case 'leftTop':
             return 'su-display-top-left';

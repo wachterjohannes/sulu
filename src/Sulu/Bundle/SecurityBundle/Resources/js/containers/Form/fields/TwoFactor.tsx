@@ -38,7 +38,7 @@ class TwoFactor extends React.Component<FieldTypeProps<string | null | undefined
         this.loading = false;
     };
 
-    @action handleMethodChange = (value: string | null | undefined) => {
+    @action handleMethodChange = (value?: string | null | undefined) => {
         const {onChange, onFinish, value: currentValue} = this.props;
 
         if (value === currentValue) {
@@ -82,7 +82,7 @@ class TwoFactor extends React.Component<FieldTypeProps<string | null | undefined
         onFinish();
     };
 
-    @action handleCodeChange = (code: string | null | undefined) => {
+    @action handleCodeChange = (code?: string | null | undefined) => {
         this.code = code;
     };
 

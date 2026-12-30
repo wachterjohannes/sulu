@@ -63,12 +63,12 @@ class ChangelogLine extends React.Component<FieldTypeProps<undefined>> {
             }));
     };
 
-    @action setChanger(changer: Record<string, any> | null | undefined) {
+    @action setChanger(changer?: Record<string, any> | null | undefined) {
         this.changer = changer;
         this.changerLoaded = true;
     }
 
-    @action setCreator(creator: Record<string, any> | null | undefined) {
+    @action setCreator(creator?: Record<string, any> | null | undefined) {
         this.creator = creator;
         this.creatorLoaded = true;
     }

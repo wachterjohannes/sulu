@@ -17,7 +17,7 @@ type Props<T, U> = {
     itemDisabled: boolean,
     leftButton: ButtonConfig<any>,
     loading: boolean,
-    onItemClick?: (itemId: T, value: U | null | undefined) => void,
+    onItemClick?: (itemId: T, value?: U | null | undefined) => void,
     onRemove?: () => void,
     rightButton?: ButtonConfig<any>,
     valid: boolean,

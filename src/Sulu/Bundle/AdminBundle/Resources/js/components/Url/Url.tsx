@@ -12,8 +12,8 @@ type Props = {
     disabled: boolean,
     id?: string,
     onBlur?: () => void,
-    onChange: (value: string | null | undefined) => void,
-    onProtocolChange?: (protocol: string | null | undefined) => void,
+    onChange: (value?: string | null | undefined) => void,
+    onProtocolChange?: (protocol?: string | null | undefined) => void,
     protocols: Array<string>,
     valid: boolean,
     value: string | null | undefined,
@@ -51,7 +51,7 @@ class Url extends React.Component<Props> {
         }
     }
 
-    isValidUrl(url: string | null | undefined) {
+    isValidUrl(url?: string | null | undefined) {
         if (!url) {
             return true;
         }
@@ -73,7 +73,7 @@ class Url extends React.Component<Props> {
         onChange(this.isValidUrl(this.url) ? this.url : undefined);
     };
 
-    @action setUrl(url: string | null | undefined) {
+    @action setUrl(url?: string | null | undefined) {
         if (!url) {
             this.path = undefined;
 

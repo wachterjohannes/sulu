@@ -5,7 +5,7 @@ import type {Schema, SchemaTypes} from '../types';
 export const FORM_TYPE = 'form';
 
 class MetadataStore {
-    getSchemaTypes(formKey: string, metadataOptions: Record<string, any> | null | undefined): Promise<SchemaTypes | null | undefined> {
+    getSchemaTypes(formKey: string, metadataOptions?: Record<string, any> | null | undefined): Promise<SchemaTypes | null | undefined> {
         return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions)
             .then((configuration) => {
                 const {defaultType, types} = configuration;
@@ -28,7 +28,7 @@ class MetadataStore {
             });
     }
 
-    getSchema(formKey: string, type: string | null | undefined, metadataOptions: Record<string, any> | null | undefined): Promise<Schema> {
+    getSchema(formKey: string, type?: string | null | undefined, metadataOptions?: Record<string, any> | null | undefined): Promise<Schema> {
         return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions)
             .then((configuration) => {
                 const typeConfiguration = this.getTypeConfiguration(configuration, type, formKey);
@@ -126,7 +126,7 @@ class MetadataStore {
         });
     }
 
-    getJsonSchema(formKey: string, type: string | null | undefined, metadataOptions: Record<string, any> | null | undefined): Promise<Record<string, any>> {
+    getJsonSchema(formKey: string, type?: string | null | undefined, metadataOptions?: Record<string, any> | null | undefined): Promise<Record<string, any>> {
         return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions)
             .then((configuration) => {
                 const typeConfiguration = this.getTypeConfiguration(configuration, type, formKey);

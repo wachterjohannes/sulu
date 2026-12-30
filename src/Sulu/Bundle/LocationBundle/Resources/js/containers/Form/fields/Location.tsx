@@ -9,7 +9,7 @@ import type {IObservableValue} from 'mobx';
 
 @observer
 export default class Location extends React.Component<FieldTypeProps<LocationValue | null | undefined>> {
-    handleChange = (value: LocationValue | null | undefined) => {
+    handleChange = (value?: LocationValue | null | undefined) => {
         const {onChange, onFinish} = this.props;
 
         onChange(value);

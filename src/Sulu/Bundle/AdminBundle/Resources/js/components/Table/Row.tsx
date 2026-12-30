@@ -113,7 +113,7 @@ export default class Row extends React.PureComponent<Props> {
         });
     };
 
-    createFirstCell = (children: any) => {
+    createFirstCell = (children?: any) => {
         const {hasChildren, selectInFirstCell, onSelectionChange} = this.props;
 
         return (

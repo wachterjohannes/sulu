@@ -1,0 +1,164 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "lib": [
+            "ES2023",
+            "DOM",
+            "DOM.Iterable"
+        ],
+        "jsx": "react-jsx",
+        "strict": true,
+        "noImplicitAny": false,
+        "useUnknownInCatchVariables": false,
+        "strictPropertyInitialization": false,
+        "experimentalDecorators": true,
+        "useDefineForClassFields": false,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "esModuleInterop": true,
+        "allowSyntheticDefaultImports": true,
+        "resolveJsonModule": true,
+        "isolatedModules": true,
+        "allowJs": false,
+        "preserveSymlinks": false,
+        "incremental": true,
+        "tsBuildInfoFile": "node_modules/.cache/tsconfig.tsbuildinfo",
+        "types": [
+            "node",
+            "jest",
+            "@testing-library/jest-dom"
+        ],
+        "baseUrl": ".",
+        "paths": {
+            "mobx": [
+                "./src/Sulu/Bundle/AdminBundle/Resources/js/compat/mobx"
+            ],
+            "mobx-react": [
+                "./src/Sulu/Bundle/AdminBundle/Resources/js/compat/mobx-react"
+            ],
+            "sulu-admin-bundle/*": [
+                "./src/Sulu/Bundle/AdminBundle/Resources/js/*"
+            ],
+            "sulu-audience-targeting-bundle/*": [
+                "./src/Sulu/Bundle/AudienceTargetingBundle/Resources/js/*"
+            ],
+            "sulu-category-bundle/*": [
+                "./src/Sulu/Bundle/CategoryBundle/Resources/js/*"
+            ],
+            "sulu-contact-bundle/*": [
+                "./src/Sulu/Bundle/ContactBundle/Resources/js/*"
+            ],
+            "sulu-custom-url-bundle/*": [
+                "./packages/custom-url/assets/js/*"
+            ],
+            "sulu-location-bundle/*": [
+                "./src/Sulu/Bundle/LocationBundle/Resources/js/*"
+            ],
+            "sulu-media-bundle/*": [
+                "./src/Sulu/Bundle/MediaBundle/Resources/js/*"
+            ],
+            "sulu-page-bundle/*": [
+                "./packages/page/assets/js/*"
+            ],
+            "sulu-preview-bundle/*": [
+                "./src/Sulu/Bundle/PreviewBundle/Resources/js/*"
+            ],
+            "sulu-route-bundle/*": [
+                "./packages/route/assets/js/*"
+            ],
+            "sulu-search-bundle/*": [
+                "./packages/search/assets/js/*"
+            ],
+            "sulu-security-bundle/*": [
+                "./src/Sulu/Bundle/SecurityBundle/Resources/js/*"
+            ],
+            "sulu-snippet-bundle/*": [
+                "./packages/snippet/assets/js/*"
+            ],
+            "sulu-trash-bundle/*": [
+                "./src/Sulu/Bundle/TrashBundle/Resources/js/*"
+            ],
+            "sulu-website-bundle/*": [
+                "./src/Sulu/Bundle/WebsiteBundle/Resources/js/*"
+            ],
+            "sulu-admin-bundle": [
+                "./src/Sulu/Bundle/AdminBundle/Resources/js"
+            ],
+            "sulu-audience-targeting-bundle": [
+                "./src/Sulu/Bundle/AudienceTargetingBundle/Resources/js"
+            ],
+            "sulu-category-bundle": [
+                "./src/Sulu/Bundle/CategoryBundle/Resources/js"
+            ],
+            "sulu-contact-bundle": [
+                "./src/Sulu/Bundle/ContactBundle/Resources/js"
+            ],
+            "sulu-custom-url-bundle": [
+                "./packages/custom-url/assets/js"
+            ],
+            "sulu-location-bundle": [
+                "./src/Sulu/Bundle/LocationBundle/Resources/js"
+            ],
+            "sulu-media-bundle": [
+                "./src/Sulu/Bundle/MediaBundle/Resources/js"
+            ],
+            "sulu-page-bundle": [
+                "./packages/page/assets/js"
+            ],
+            "sulu-preview-bundle": [
+                "./src/Sulu/Bundle/PreviewBundle/Resources/js"
+            ],
+            "sulu-route-bundle": [
+                "./packages/route/assets/js"
+            ],
+            "sulu-search-bundle": [
+                "./packages/search/assets/js"
+            ],
+            "sulu-security-bundle": [
+                "./src/Sulu/Bundle/SecurityBundle/Resources/js"
+            ],
+            "sulu-snippet-bundle": [
+                "./packages/snippet/assets/js"
+            ],
+            "sulu-trash-bundle": [
+                "./src/Sulu/Bundle/TrashBundle/Resources/js"
+            ],
+            "sulu-website-bundle": [
+                "./src/Sulu/Bundle/WebsiteBundle/Resources/js"
+            ],
+            "@original/mobx": [
+                "./node_modules/mobx/dist/mobx"
+            ],
+            "@original/mobx-react": [
+                "./node_modules/mobx-react/dist/mobxreact"
+            ],
+            "@original/react": [
+                "./node_modules/@types/react"
+            ],
+            "@original/react-dom": [
+                "./node_modules/@types/react-dom"
+            ],
+            "mobx/lib/mobx": [
+                "./src/Sulu/Bundle/AdminBundle/Resources/js/compat/mobx"
+            ],
+            "@original/react/jsx-runtime": [
+                "./node_modules/@types/react/jsx-runtime"
+            ],
+            "@original/react-dom/client": [
+                "./node_modules/@types/react-dom/client"
+            ]
+        }
+    },
+    "include": [
+        "src/Sulu/Bundle/*/Resources/js/**/*",
+        "packages/*/assets/js/**/*",
+        "tests/js/**/*",
+        "index.ts",
+        "types/**/*"
+    ],
+    "exclude": [
+        "**/node_modules"
+    ]
+}

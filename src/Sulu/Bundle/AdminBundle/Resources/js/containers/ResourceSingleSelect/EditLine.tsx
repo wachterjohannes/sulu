@@ -6,14 +6,14 @@ import editLineStyles from './editLine.scss';
 
 type Props<T> = {
     id: T,
-    inputRef?: (ref: HTMLInputElement | null | undefined) => void,
-    onChange: (id: T, value: string | null | undefined) => void,
+    inputRef?: (ref?: HTMLInputElement | null | undefined) => void,
+    onChange: (id: T, value?: string | null | undefined) => void,
     onRemove: (id: T) => void,
     value: string,
 };
 
 export default class EditLine<T> extends React.Component<Props<T>> {
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         const {id, onChange} = this.props;
 
         onChange(id, value);

@@ -41,7 +41,7 @@ export type ItemActionConfig = {
     onClick: ((rowId: string | number, index: number) => void) | null | undefined,
 };
 
-export type ItemActionsProvider = (item: Record<string, any> | null | undefined) => Array<ItemActionConfig>;
+export type ItemActionsProvider = (item?: Record<string, any> | null | undefined) => Array<ItemActionConfig>;
 
 export type AdapterOptions = {[key: string]: unknown};
 
@@ -55,8 +55,8 @@ export type ListAdapterProps = {
     limit: number,
     loading: boolean,
     onAllSelectionChange: ((selected?: boolean) => void) | null | undefined,
-    onItemActivate: (itemId: string | null | undefined | number) => void,
-    onItemAdd: ((id: string | null | undefined | number) => void) | null | undefined,
+    onItemActivate: (itemId?: string | null | undefined | number) => void,
+    onItemAdd: ((id?: string | null | undefined | number) => void) | null | undefined,
     onItemClick: ((itemId: string | number) => void) | null | undefined,
     onItemDeactivate: (itemId: string | number) => void,
     onItemSelectionChange: ((rowId: string | number, selected?: boolean) => void) | null | undefined,
@@ -92,7 +92,7 @@ export type LoadOptions = {
 
 export interface LoadingStrategyInterface {
     constructor(options: LoadingStrategyOptions): void,
-    load(resourceKey: string, options: LoadOptions, parentId: string | null | undefined | number): RequestPromise<Record<string, any>>,
+    load(resourceKey: string, options: LoadOptions, parentId?: string | null | undefined | number): RequestPromise<Record<string, any>>,
     setStructureStrategy(structureStrategy: StructureStrategyInterface): void,
 }
 
@@ -101,13 +101,13 @@ export type LoadingStrategyOptions = {
 }
 
 export interface StructureStrategyInterface {
-    readonly activate?: (id: string | null | undefined | number) => void,
+    readonly activate?: (id?: string | null | undefined | number) => void,
     readonly activeItems?: Array<any>,
-    readonly addItem: (item: Record<string, any>, parentId: string | null | undefined | number) => void,
-    readonly clear: (parentId: string | null | undefined | number) => void,
+    readonly addItem: (item: Record<string, any>, parentId?: string | null | undefined | number) => void,
+    readonly clear: (parentId?: string | null | undefined | number) => void,
     readonly constructor: () => void,
     readonly data: Array<any>,
-    readonly deactivate?: (id: string | null | undefined | number) => void,
+    readonly deactivate?: (id?: string | null | undefined | number) => void,
     readonly findById: (identifier: string | number) => Record<string, any> | null | undefined,
     readonly order: (id: string | number, position: number) => void,
     readonly remove: (id: string | number) => void,

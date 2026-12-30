@@ -42,7 +42,7 @@ class FormOverlayList extends React.Component<Props> {
         this.destroyFormStore();
     };
 
-    @action createFormOverlay = (itemId: string | null | undefined | number) => {
+    @action createFormOverlay = (itemId?: string | null | undefined | number) => {
         const {
             router: {
                 attributes,
@@ -147,7 +147,7 @@ class FormOverlayList extends React.Component<Props> {
         return metadataOptions;
     }
 
-    setListRef = (listRef: ComponentRef<typeof List> | null | undefined) => {
+    setListRef = (listRef?: ComponentRef<typeof List> | null | undefined) => {
         this.listRef = listRef;
     };
 

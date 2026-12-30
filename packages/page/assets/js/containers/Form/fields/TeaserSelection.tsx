@@ -16,7 +16,7 @@ class TeaserSelection extends React.Component<FieldTypeProps<TeaserSelectionValu
         return formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale);
     }
 
-    handleItemClick = (itemId: string | number, item: TeaserItem | null | undefined) => {
+    handleItemClick = (itemId: string | number, item?: TeaserItem | null | undefined) => {
         if (!item) {
             return;
         }

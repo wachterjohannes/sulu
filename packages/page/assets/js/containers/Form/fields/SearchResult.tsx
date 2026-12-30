@@ -5,7 +5,7 @@ import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 
 @observer
 class SearchResult extends React.Component<FieldTypeProps<undefined>> {
-    extractUrl(url: any): string {
+    extractUrl(url?: any): string {
         if (typeof url === 'string') {
             return url;
         }

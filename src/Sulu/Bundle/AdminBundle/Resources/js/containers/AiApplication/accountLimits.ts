@@ -18,7 +18,7 @@ export function readMessageKey(error: Record<string, any>): Promise<string | nul
 /* set once from the admin config, so places outside the AI dialogs — like toolbar actions — can offer it */
 let contactEmail: string | null | undefined;
 
-export function setAccountLimitContactEmail(email: string | null | undefined) {
+export function setAccountLimitContactEmail(email?: string | null | undefined) {
     contactEmail = email;
 }
 

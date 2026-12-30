@@ -22,8 +22,8 @@ type Props = {
     listKey: string,
     listOptions?: Record<string, any>,
     locale?: IObservableValue<string> | null | undefined,
-    onChange: (selectedIds: string | null | undefined | number, selectedItem: Record<string, any> | null | undefined) => void,
-    onItemClick?: (id: number | null | undefined | string, item: Record<string, any> | null | undefined) => void,
+    onChange: (selectedIds?: string | null | undefined | number, selectedItem?: Record<string, any> | null | undefined) => void,
+    onItemClick?: (id?: number | null | undefined | string, item?: Record<string, any> | null | undefined) => void,
     overlayTitle: string,
     resourceKey: string,
     value: string | null | undefined | number,
@@ -56,7 +56,7 @@ class SingleSelection extends React.Component<Props> {
                 : this.singleSelectionStore.item === null
                     ? null // this value is returned if something was assigned but was deleted
                     : this.singleSelectionStore.item.id,
-            (loadedItemId: string | null | undefined | number) => {
+            (loadedItemId?: string | null | undefined | number) => {
                 const {onChange, value} = this.props;
 
                 if (value !== loadedItemId) {

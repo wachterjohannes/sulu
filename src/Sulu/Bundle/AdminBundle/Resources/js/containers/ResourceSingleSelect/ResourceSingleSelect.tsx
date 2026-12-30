@@ -13,7 +13,7 @@ type Props<T> = {
     displayProperty: string,
     editable: boolean,
     idProperty: string,
-    onChange: (value: T | null | undefined) => void,
+    onChange: (value?: T | null | undefined) => void,
     overlayTitle?: string,
     requestParameters: Record<string, any>,
     resourceKey: string,

@@ -174,7 +174,7 @@ class ResourceLocator extends React.Component<FieldTypeProps<string | null | und
         onFinish();
     };
 
-    @action handleInputChange = (value: string | null | undefined) => {
+    @action handleInputChange = (value?: string | null | undefined) => {
         const {onChange} = this.props;
 
         this.inputChanged = true;

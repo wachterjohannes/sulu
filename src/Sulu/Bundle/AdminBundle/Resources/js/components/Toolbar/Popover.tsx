@@ -18,7 +18,7 @@ class Popover extends React.Component<PopoverProps> {
 
     @observable buttonRef: HTMLButtonElement | null | undefined;
 
-    @action setButtonRef = (ref: HTMLButtonElement | null | undefined) => {
+    @action setButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
         if (ref) {
             this.buttonRef = ref;
         }

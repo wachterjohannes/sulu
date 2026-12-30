@@ -14,7 +14,7 @@ export default class PaginatedLoadingStrategy extends AbstractLoadingStrategy {
         );
     }
 
-    load(resourceKey: string, options: LoadOptions, parentId: string | null | undefined | number) {
+    load(resourceKey: string, options: LoadOptions, parentId?: string | null | undefined | number) {
         return ResourceRequester.getList(resourceKey, {...options}).then(action((response) => {
             const responseData = response._embedded[resourceKey];
             this.structureStrategy.clear(parentId);

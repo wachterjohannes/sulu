@@ -73,11 +73,11 @@ class Item extends React.Component<Props> {
         this.mediaOverlayOpen = false;
     };
 
-    @action handleTitleChange = (title: string | null | undefined) => {
+    @action handleTitleChange = (title?: string | null | undefined) => {
         this.title = title;
     };
 
-    @action handleDescriptionChange = (description: string | null | undefined) => {
+    @action handleDescriptionChange = (description?: string | null | undefined) => {
         this.description = description;
     };
 

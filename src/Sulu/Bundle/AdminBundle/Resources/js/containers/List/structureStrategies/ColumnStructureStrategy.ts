@@ -25,7 +25,7 @@ export default class ColumnStructureStrategy implements StructureStrategyInterfa
         this.rawData.set(undefined, []);
     }
 
-    activate(id: string | null | undefined | number) {
+    activate(id?: string | null | undefined | number) {
         const columnIndex = this.data.findIndex((column) => column.findIndex((item) => item.id === id) !== -1);
         removeColumnsAfterIndex(this.activeItems, columnIndex, this.rawData);
         this.rawData.set(id, []);
@@ -93,7 +93,7 @@ export default class ColumnStructureStrategy implements StructureStrategyInterfa
         throw new Error('The id "' + id + '" was tried to be ordered to a different position, but it does not exist!');
     }
 
-    @action clear(parentId: string | null | undefined | number) {
+    @action clear(parentId?: string | null | undefined | number) {
         if (!parentId) {
             this.rawData.clear();
             this.rawData.set(parentId, []);
@@ -112,7 +112,7 @@ export default class ColumnStructureStrategy implements StructureStrategyInterfa
         }
     }
 
-    addItem(item: Record<string, any>, parentId: string | null | undefined | number) {
+    addItem(item: Record<string, any>, parentId?: string | null | undefined | number) {
         let column = this.rawData.get(parentId);
         if (!column) {
             column = [];

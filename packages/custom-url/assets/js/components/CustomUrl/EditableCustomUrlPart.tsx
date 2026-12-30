@@ -9,7 +9,7 @@ type Props = {
 };
 
 export default class EditableCustomUrlPart extends React.Component<Props> {
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         const {index, onChange} = this.props;
 
         onChange(value, index);

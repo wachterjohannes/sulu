@@ -36,7 +36,7 @@ class ResetPasswordForm extends React.Component<Props> {
         return !(this.password1 && this.password2);
     }
 
-    @action setInputRef = (ref: any | null | undefined) => {
+    @action setInputRef = (ref?: any | null | undefined) => {
         this.inputRef = ref;
     };
 
@@ -46,13 +46,13 @@ class ResetPasswordForm extends React.Component<Props> {
         }
     }
 
-    @action handlePassword1Change = (password1: string | null | undefined) => {
+    @action handlePassword1Change = (password1?: string | null | undefined) => {
         this.password1 = password1;
 
         this.errorMessage = null;
     };
 
-    @action handlePassword2Change = (password2: string | null | undefined) => {
+    @action handlePassword2Change = (password2?: string | null | undefined) => {
         this.password2 = password2;
 
         this.errorMessage = null;

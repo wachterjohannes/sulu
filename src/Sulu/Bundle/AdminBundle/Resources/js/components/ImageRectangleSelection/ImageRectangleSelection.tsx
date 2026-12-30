@@ -13,7 +13,7 @@ type Props = {
     image: string,
     minHeight?: number,
     minWidth?: number,
-    onChange: (s: SelectionData | null | undefined) => void,
+    onChange: (s?: SelectionData | null | undefined) => void,
     value: SelectionData | null | undefined,
 };
 
@@ -84,7 +84,7 @@ class ImageRectangleSelection extends React.Component<Props> {
         return imageHeightToWidth > containerHeightToWidth;
     }
 
-    handleRectangleSelectionChange = (data: SelectionData | null | undefined) => {
+    handleRectangleSelectionChange = (data?: SelectionData | null | undefined) => {
         const {onChange} = this.props;
         onChange(data ? this.scaledDataToNatural(data) : undefined);
     };

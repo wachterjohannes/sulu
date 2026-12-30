@@ -187,19 +187,19 @@ export default class ExternalLinkPlugin extends Plugin {
         this.open = false;
     };
 
-    @action handleTargetChange = (target: string | null | undefined) => {
+    @action handleTargetChange = (target?: string | null | undefined) => {
         this.target = target;
     };
 
-    @action handleTitleChange = (title: string | null | undefined) => {
+    @action handleTitleChange = (title?: string | null | undefined) => {
         this.title = title;
     };
 
-    @action handleRelChange = (rel: string | null | undefined) => {
+    @action handleRelChange = (rel?: string | null | undefined) => {
         this.rel = rel;
     };
 
-    @action handleHrefChange = (href: string | null | undefined | number) => {
+    @action handleHrefChange = (href?: string | null | undefined | number) => {
         this.url = String(href);
     };
 

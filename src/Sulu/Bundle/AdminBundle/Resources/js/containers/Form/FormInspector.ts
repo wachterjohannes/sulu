@@ -56,7 +56,7 @@ export default class FormInspector {
         this.saveHandlers.push(saveHandler);
     }
 
-    triggerSaveHandler(options: string | null | undefined | {[key: string]: any}) {
+    triggerSaveHandler(options?: string | null | undefined | {[key: string]: any}) {
         if (typeof options === 'string') {
             log.warn(
                 'Passing a string to the "submit" method is deprecated since 2.2 and will be removed. ' +

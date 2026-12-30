@@ -30,7 +30,7 @@ export default function withContainerSize(Component: ComponentType<any>, contain
             window.removeEventListener('resize', this.handleWindowResize);
         }
 
-        readContainerDimensions = (container: HTMLDivElement | null | undefined) => {
+        readContainerDimensions = (container?: HTMLDivElement | null | undefined) => {
             afterElementsRendered(action(() => {
                 if (!container) {
                     return;

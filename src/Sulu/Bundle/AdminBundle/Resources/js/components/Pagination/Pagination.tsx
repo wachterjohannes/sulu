@@ -94,7 +94,7 @@ class Pagination extends React.Component<Props> {
         }
     };
 
-    @action handleInputChange = (value: string | null | undefined) => {
+    @action handleInputChange = (value?: string | null | undefined) => {
         if (value === undefined) {
             this.currentInputValue = undefined;
             return;
@@ -111,7 +111,7 @@ class Pagination extends React.Component<Props> {
         this.validateAndSubmitInputValue();
     };
 
-    handleInputKeyPress = (key: string | null | undefined) => {
+    handleInputKeyPress = (key?: string | null | undefined) => {
         if (key === 'Enter') {
             this.validateAndSubmitInputValue();
         }

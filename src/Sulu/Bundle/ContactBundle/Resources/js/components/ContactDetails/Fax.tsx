@@ -8,7 +8,7 @@ type Props = {
     fax: string | null | undefined,
     index: number,
     onBlur: () => void,
-    onFaxChange: (index: number, fax: string | null | undefined) => void,
+    onFaxChange: (index: number, fax?: string | null | undefined) => void,
     onRemove: (index: number) => void,
     onTypeChange: (index: number, type: number) => void,
     type: number,
@@ -17,7 +17,7 @@ type Props = {
 export default class Fax extends React.Component<Props> {
     static types: FormFieldTypes;
 
-    handleFaxChange = (fax: string | null | undefined) => {
+    handleFaxChange = (fax?: string | null | undefined) => {
         const {index, onFaxChange} = this.props;
 
         onFaxChange(index, fax);

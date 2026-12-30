@@ -13,7 +13,7 @@ type Props<T, U> = {
     disabled: boolean,
     id: T,
     index: number,
-    onClick?: (id: T, value: U | null | undefined) => void,
+    onClick?: (id: T, value?: U | null | undefined) => void,
     onEdit?: (id: T) => void,
     onRemove?: (id: T) => void,
     sortable: boolean,

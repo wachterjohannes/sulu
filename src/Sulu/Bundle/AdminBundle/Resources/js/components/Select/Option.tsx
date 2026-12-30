@@ -8,7 +8,7 @@ import type {OptionSelectedVisualization} from './types';
 
 type Props<T> = {
     anchorWidth: number,
-    buttonRef?: (buttonRef: HTMLButtonElement | null | undefined) => void,
+    buttonRef?: (buttonRef?: HTMLButtonElement | null | undefined) => void,
     children: string,
     disabled: boolean,
     onClick?: (value: T) => void,
@@ -47,7 +47,7 @@ export default class Option<T> extends React.PureComponent<Props<T>> {
         }
     };
 
-    setItemRef = (ref: HTMLLIElement | null | undefined) => {
+    setItemRef = (ref?: HTMLLIElement | null | undefined) => {
         const {
             optionRef,
             selected,
@@ -58,7 +58,7 @@ export default class Option<T> extends React.PureComponent<Props<T>> {
         }
     };
 
-    setButtonRef = (ref: HTMLButtonElement | null | undefined) => {
+    setButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
         const {buttonRef} = this.props;
 
         if (buttonRef) {

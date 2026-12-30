@@ -17,8 +17,8 @@ type Props = {
     disabled: boolean,
     displayOptions: Array<DisplayOption>,
     locale: IObservableValue<string>,
-    onChange: (selectedId: Value, media: Media | null | undefined) => void,
-    onItemClick?: (itemId: number | null | undefined, value: Media | null | undefined) => void,
+    onChange: (selectedId: Value, media?: Media | null | undefined) => void,
+    onItemClick?: (itemId?: number | null | undefined, value?: Media | null | undefined) => void,
     types: Array<string>,
     valid: boolean,
     value: Value,
@@ -50,7 +50,7 @@ class SingleMediaSelection extends React.Component<Props> {
         this.singleMediaSelectionStore = new SingleSelectionStore(MEDIA_RESOURCE_KEY, value.id, locale);
         this.changeDisposer = reaction(
             () => (this.singleMediaSelectionStore.item ? this.singleMediaSelectionStore.item.id : undefined),
-            (loadedMediaId: number | null | undefined) => {
+            (loadedMediaId?: number | null | undefined) => {
                 const {onChange, value} = this.props;
 
                 if (value.id !== loadedMediaId) {
@@ -99,13 +99,13 @@ class SingleMediaSelection extends React.Component<Props> {
         this.closeOverlay();
     };
 
-    handleDisplayOptionClick = (displayOption: DisplayOption | null | undefined) => {
+    handleDisplayOptionClick = (displayOption?: DisplayOption | null | undefined) => {
         const {onChange, value} = this.props;
 
         onChange({...value, displayOption});
     };
 
-    handleItemClick = (itemId: number | null | undefined, item: Media | null | undefined) => {
+    handleItemClick = (itemId?: number | null | undefined, item?: Media | null | undefined) => {
         const {onItemClick} = this.props;
 
         if (!onItemClick) {

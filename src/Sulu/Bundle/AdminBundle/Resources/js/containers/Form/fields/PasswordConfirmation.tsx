@@ -3,7 +3,7 @@ import PasswordConfirmationComponent from '../../../components/PasswordConfirmat
 import type {FieldTypeProps} from '../types';
 
 export default class PasswordConfirmation extends React.Component<FieldTypeProps<string | null | undefined>> {
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         const {onFinish, onChange} = this.props;
 
         onChange(value);

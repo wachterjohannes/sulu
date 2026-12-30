@@ -55,7 +55,7 @@ function createTypeToolbarAction(options = {}) {
     return new TypeToolbarAction(resourceFormStore, form, router, [], options, resourceStore);
 }
 
-function getDialogProps(typeToolbarAction: any): Record<string, any> {
+function getDialogProps(typeToolbarAction?: any): Record<string, any> {
     const node = typeToolbarAction.getNode();
 
     if (!node) {

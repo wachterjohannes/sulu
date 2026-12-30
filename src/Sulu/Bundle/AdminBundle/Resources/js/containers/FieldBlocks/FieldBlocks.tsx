@@ -273,7 +273,7 @@ class FieldBlocks extends React.Component<FieldTypeProps<Array<BlockEntry>>> {
         return this.computedIcons;
     }
 
-    getConditionData(data: {[key: string]: any}, dataPath: string | null | undefined) {
+    getConditionData(data: {[key: string]: any}, dataPath?: string | null | undefined) {
         const {formInspector} = this.props;
 
         return conditionDataProviderRegistry.getAll().reduce(
@@ -316,7 +316,7 @@ class FieldBlocks extends React.Component<FieldTypeProps<Array<BlockEntry>>> {
         onFinish();
     };
 
-    getBlockSchemaType = (type: string | null | undefined) => {
+    getBlockSchemaType = (type?: string | null | undefined) => {
         const {defaultType, schemaPath, types} = this.props;
 
         if (!type) {

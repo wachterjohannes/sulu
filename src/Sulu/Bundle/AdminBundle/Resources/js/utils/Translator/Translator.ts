@@ -25,7 +25,7 @@ function clearTranslations() {
     translationMap = null;
 }
 
-function translate(key: string, parameters: Record<string, any> | null | undefined) {
+function translate(key: string, parameters?: Record<string, any> | null | undefined) {
     if (!translationMap || !(key in translationMap)) {
         log.warn('The translation key "' + key + '" has not been translated. The key itself will be returned instead.');
         return key;

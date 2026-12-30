@@ -5,7 +5,7 @@ import userStore from 'sulu-admin-bundle/stores/userStore';
 import type {RuleTypeProps} from '../types';
 
 export default class SingleSelection extends React.Component<RuleTypeProps> {
-    handleChange = (id: string | null | undefined | number) => {
+    handleChange = (id?: string | null | undefined | number) => {
         const {
             onChange,
             options: {

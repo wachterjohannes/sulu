@@ -5,7 +5,7 @@ export default class LinkItemAction extends AbstractListItemAction {
         window.location.assign(linkUrl);
     };
 
-    getItemActionConfig(item: Record<string, any> | null | undefined) {
+    getItemActionConfig(item?: Record<string, any> | null | undefined) {
         const {
             icon = 'su-link',
             link_property: linkProperty,

@@ -12,7 +12,7 @@ class SearchFieldHarness extends React.Component<Record<string, any>, {query: st
         query: '',
     };
 
-    handleQueryChange = (query: string | null | undefined) => {
+    handleQueryChange = (query?: string | null | undefined) => {
         this.setState({query: query || ''});
         this.props.onQueryChange(query);
     };

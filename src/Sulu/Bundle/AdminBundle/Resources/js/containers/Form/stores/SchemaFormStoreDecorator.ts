@@ -9,8 +9,8 @@ export default class SchemaFormStoreDecorator implements FormStoreInterface {
     constructor(
         initializer: (schema: Schema, jsonSchema: Record<string, any>) => FormStoreInterface,
         formKey: string,
-        type: string | null | undefined,
-        metadataOptions: {[key: string]: any} | null | undefined
+        type?: string | null | undefined,
+        metadataOptions?: {[key: string]: any} | null | undefined
     ) {
         Promise.all([
             metadataStore.getSchema(formKey, type, metadataOptions),
@@ -20,7 +20,7 @@ export default class SchemaFormStoreDecorator implements FormStoreInterface {
         }));
     }
 
-    change(dataPath: string, value: unknown, context?: ChangeContext) {
+    change(dataPath: string, value?: unknown, context?: ChangeContext) {
         when(
             () => !!this.innerFormStore,
             (): void => {

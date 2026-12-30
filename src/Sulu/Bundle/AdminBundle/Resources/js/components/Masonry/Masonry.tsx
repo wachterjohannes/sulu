@@ -36,7 +36,7 @@ export default class Masonry extends React.PureComponent<Props> {
         this.handleImagesLoading();
     }
 
-    setMasonryRef = (ref: HTMLUListElement | null | undefined) => {
+    setMasonryRef = (ref?: HTMLUListElement | null | undefined) => {
         this.masonryRef = ref;
     };
 
@@ -68,7 +68,7 @@ export default class Masonry extends React.PureComponent<Props> {
         }
     }
 
-    cloneItems(originalItems: ReactNode | null | undefined) {
+    cloneItems(originalItems?: ReactNode | null | undefined) {
         const itemStyle = {marginBottom: MASONRY_OPTIONS.gutter};
 
         return React.Children.map(originalItems, (item) => (

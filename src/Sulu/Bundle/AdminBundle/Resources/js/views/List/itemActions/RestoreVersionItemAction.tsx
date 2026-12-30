@@ -43,7 +43,7 @@ export default class RestoreVersionItemAction extends AbstractListItemAction {
             }));
     };
 
-    getItemActionConfig(item: Record<string, any> | null | undefined) {
+    getItemActionConfig(item?: Record<string, any> | null | undefined) {
         return {
             icon: 'su-process',
             onClick: item?.version ? () => this.handleRestoreClick(item.version) : undefined,

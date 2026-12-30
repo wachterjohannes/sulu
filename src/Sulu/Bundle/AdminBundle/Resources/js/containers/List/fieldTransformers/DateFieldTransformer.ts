@@ -6,7 +6,7 @@ import type {FieldTransformer} from '../types';
 const format = 'YYYY-MM-DD';
 
 export default class DateFieldTransformer implements FieldTransformer {
-    transform(value: any): ReactNode {
+    transform(value?: any): ReactNode {
         if (!value) {
             return null;
         }

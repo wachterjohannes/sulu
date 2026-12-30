@@ -51,7 +51,7 @@ class TargetGroupRules extends React.Component<Props> {
         this.selectedIndices.splice(0, this.selectedIndices.length);
     };
 
-    @action handleAllSelectionChange = (checked: boolean | null | undefined) => {
+    @action handleAllSelectionChange = (checked?: boolean | null | undefined) => {
         if (!checked) {
             this.selectedIndices.splice(0, this.selectedIndices.length);
         } else {
@@ -64,7 +64,7 @@ class TargetGroupRules extends React.Component<Props> {
         }
     };
 
-    @action handleSelectionChange = (id: number, checked: boolean | null | undefined) => {
+    @action handleSelectionChange = (id: number, checked?: boolean | null | undefined) => {
         if (checked && !this.selectedIndices.includes(id)) {
             this.selectedIndices.push(id);
         }

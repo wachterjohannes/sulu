@@ -72,7 +72,7 @@ export default class BadgeStore {
         return symfonyRouting.generate(routeName, this.evaluatedRequestParameters);
     }
 
-    @action setData(data: any) {
+    @action setData(data?: any) {
         const {dataPath} = this;
 
         let enhancedData = data;
@@ -106,7 +106,7 @@ export default class BadgeStore {
         });
     }, 3000, true);
 
-    responseHook: HandleResponseHook = (response: Response, options: Record<string, any> | null | undefined) => {
+    responseHook: HandleResponseHook = (response: Response, options?: Record<string, any> | null | undefined) => {
         if (!options || typeof options.method === 'undefined') {
             return;
         }

@@ -64,7 +64,7 @@ class SingleMediaSelection extends React.Component<FieldTypeProps<Value>> {
         onFinish();
     };
 
-    handleItemClick = (itemId: number | null | undefined, item: Media | null | undefined) => {
+    handleItemClick = (itemId?: number | null | undefined, item?: Media | null | undefined) => {
         const {router} = this.props;
 
         if (!router || !item) {

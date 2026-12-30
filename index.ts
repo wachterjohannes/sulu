@@ -1,5 +1,3 @@
-// @flow
-
 // Bundles
 import {startAdmin} from 'sulu-admin-bundle';
 import 'sulu-audience-targeting-bundle';

@@ -169,7 +169,7 @@ class PageList extends React.Component<Props> {
         );
     };
 
-    handleItemAdd = (id: string | null | undefined | number) => {
+    handleItemAdd = (id?: string | null | undefined | number) => {
         const {router} = this.props;
         router.navigate(
             'sulu_page.page_add_form',

@@ -1,4 +1,4 @@
-export default function validateDisplayOption(name: string | null | undefined | number): boolean {
+export default function validateDisplayOption(name?: string | null | undefined | number): boolean {
     return name === 'leftTop'
         || name === 'top'
         || name === 'rightTop'

@@ -77,7 +77,7 @@ function createSetUnpublishedToolbarAction(options = {}) {
     return new SetUnpublishedToolbarAction(formStore, form, router, [], options, resourceStore);
 }
 
-function getDialogProps(setUnpublishedToolbarAction: any): Record<string, any> {
+function getDialogProps(setUnpublishedToolbarAction?: any): Record<string, any> {
     const node = setUnpublishedToolbarAction.getNode();
 
     if (!node) {

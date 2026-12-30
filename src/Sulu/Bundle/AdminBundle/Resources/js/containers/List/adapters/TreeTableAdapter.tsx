@@ -25,7 +25,7 @@ class TreeTableAdapter extends AbstractTableAdapter {
         this.props.onItemActivate(rowId);
     };
 
-    getButtons = (item: Record<string, any> | null | undefined) => {
+    getButtons = (item?: Record<string, any> | null | undefined) => {
         const {
             itemActionsProvider,
             onItemClick,

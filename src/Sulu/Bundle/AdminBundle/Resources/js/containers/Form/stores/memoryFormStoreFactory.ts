@@ -7,10 +7,10 @@ class MemoryFormStoreFactory {
     createFromFormKey(
         formKey: string,
         data: Record<string, any> = {},
-        locale: IObservableValue<string> | null | undefined,
-        type: string | null | undefined,
-        metadataOptions: Record<string, any> | null | undefined,
-        options: Record<string, any> | null | undefined
+        locale?: IObservableValue<string> | null | undefined,
+        type?: string | null | undefined,
+        metadataOptions?: Record<string, any> | null | undefined,
+        options?: Record<string, any> | null | undefined
     ) {
         return new SchemaFormStoreDecorator(
             (schema, jsonSchema) => new MemoryFormStore(data, schema, jsonSchema, locale, metadataOptions, options),

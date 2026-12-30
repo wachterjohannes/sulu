@@ -55,7 +55,7 @@ class BlockCollection<T extends string, U extends {_id?: string, type: T}> exten
     fillArraysDisposer: (() => any) | null | undefined;
     setPasteableBlocksDisposer: (() => any) | null | undefined;
 
-    removeBlockIds = (block: any): any => {
+    removeBlockIds = (block?: any): any => {
         if (typeof block !== 'object' || block === null) {
             return block;
         }

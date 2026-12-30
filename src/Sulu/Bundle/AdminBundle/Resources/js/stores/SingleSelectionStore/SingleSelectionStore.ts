@@ -11,8 +11,8 @@ export default class SingleSelectionStore<T, U extends {id: T} = Record<string, 
 
     constructor(
         resourceKey: string,
-        selectedItemId: T | null | undefined,
-        locale: IObservableValue<string> | null | undefined,
+        selectedItemId?: T | null | undefined,
+        locale?: IObservableValue<string> | null | undefined,
         options: Record<string, any> = {}
     ) {
         this.resourceKey = resourceKey;
@@ -35,7 +35,7 @@ export default class SingleSelectionStore<T, U extends {id: T} = Record<string, 
         this.loading = loading;
     }
 
-    @action loadItem(itemId: T | null | undefined) {
+    @action loadItem(itemId?: T | null | undefined) {
         if (!itemId) {
             this.item = undefined;
             return;

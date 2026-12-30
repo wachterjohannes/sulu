@@ -18,9 +18,9 @@ type Props = {
     hideUploadAction: boolean,
     locale: IObservableValue<string>,
     mediaListAdapters: Array<string>,
-    mediaListRef?: (arg0: ComponentRef<typeof List> | null | undefined) => void,
+    mediaListRef?: (arg0?: ComponentRef<typeof List> | null | undefined) => void,
     mediaListStore: ListStore,
-    onCollectionNavigate: (collectionId: string | null | undefined | number) => void,
+    onCollectionNavigate: (collectionId?: string | null | undefined | number) => void,
     onDeleteError?: (error?: Record<string, any>) => void,
     onMediaNavigate?: (mediaId: string | number) => void,
     onUploadError?: (errors: Array<Record<string, any>>) => void,
@@ -42,7 +42,7 @@ class MediaCollection extends React.Component<Props> {
     static editable: boolean = true;
     static securable: boolean = true;
 
-    handleCollectionNavigate = (collectionId: string | null | undefined | number) => {
+    handleCollectionNavigate = (collectionId?: string | null | undefined | number) => {
         this.props.onCollectionNavigate(collectionId);
     };
 

@@ -73,7 +73,7 @@ export default class LinkCommand extends Command {
         this.buttonEnabled = true;
     }
 
-    hasLinkAttribute(node: Record<string, any> | null | undefined) {
+    hasLinkAttribute(node?: Record<string, any> | null | undefined) {
         if (!node || !node.hasAttribute) {
             return false;
         }

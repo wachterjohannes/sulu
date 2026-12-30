@@ -62,7 +62,7 @@ class ImageRenderer extends React.Component<Props> {
         this.imageWrapperSize = {width, height};
     };
 
-    setImageWrapperRef = (ref: HTMLDivElement | null | undefined) => {
+    setImageWrapperRef = (ref?: HTMLDivElement | null | undefined) => {
         this.imageWrapperRef = ref;
     };
 

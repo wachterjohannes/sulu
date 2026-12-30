@@ -6,8 +6,8 @@ import type {ReactNode} from 'react';
 type Props<T> = {
     children: ReactNode,
     id?: T,
-    onEdit?: (arg0: T | null | undefined) => void,
-    onRemove?: (arg0: T | null | undefined) => void,
+    onEdit?: (arg0?: T | null | undefined) => void,
+    onRemove?: (arg0?: T | null | undefined) => void,
 };
 
 export default class Card<T extends string | number> extends React.Component<Props<T>> {

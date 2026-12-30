@@ -7,12 +7,12 @@ import type {Webspace} from '../../stores/webspaceStore/types';
 
 export default class WebspaceSegmentSelect extends React.Component<{
     disabled: boolean,
-    onChange: (webspaceKey: string, segment: string | null | undefined) => void,
+    onChange: (webspaceKey: string, segment?: string | null | undefined) => void,
     value: string | null | undefined,
     webspace: Webspace,
     webspaceNameVisible: boolean,
 }> {
-    handleSelectChange = (value: string | null | undefined) => {
+    handleSelectChange = (value?: string | null | undefined) => {
         const {onChange, webspace} = this.props;
 
         onChange(webspace.key, value);

@@ -9,7 +9,7 @@ import type {ToolbarItemConfig} from './types';
 
 type Props = {
     toolbarItems: Array<ToolbarItemConfig>,
-    toolbarRef?: (arg0: HTMLDivElement | null | undefined) => void,
+    toolbarRef?: (arg0?: HTMLDivElement | null | undefined) => void,
 };
 
 @observer
@@ -20,7 +20,7 @@ class Toolbar extends React.Component<Props> {
 
     @observable toolbar: HTMLDivElement;
 
-    @action setToolbarRef = (ref: HTMLDivElement | null | undefined) => {
+    @action setToolbarRef = (ref?: HTMLDivElement | null | undefined) => {
         const {toolbarRef} = this.props;
 
         if (toolbarRef) {

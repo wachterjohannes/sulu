@@ -82,7 +82,7 @@ export default class Header extends React.PureComponent<Props> {
         });
     };
 
-    createFirstCell = (children: any) => {
+    createFirstCell = (children?: any) => {
         const {allSelected, selectInFirstCell, onAllSelectionChange, skin} = this.props;
 
         if (!selectInFirstCell || !this.isMultipleSelect() || !onAllSelectionChange) {

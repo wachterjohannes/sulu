@@ -12,7 +12,7 @@ import type {IObservableValue} from 'mobx';
 
 const OBJECT_DELIMITER = '.';
 
-function tryParse(value: string | null | undefined) {
+function tryParse(value?: string | null | undefined) {
     if (value === 'true') {
         return true;
     }

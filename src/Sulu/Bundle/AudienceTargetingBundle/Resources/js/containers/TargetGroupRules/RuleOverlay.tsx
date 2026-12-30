@@ -42,7 +42,7 @@ class RuleOverlay extends React.Component<Props> {
         }
     }
 
-    @action handleTitleChange = (title: string | null | undefined) => {
+    @action handleTitleChange = (title?: string | null | undefined) => {
         this.title = title;
     };
 

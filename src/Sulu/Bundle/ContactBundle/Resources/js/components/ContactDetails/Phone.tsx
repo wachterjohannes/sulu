@@ -7,7 +7,7 @@ import type {FormFieldTypes} from 'sulu-admin-bundle/types';
 type Props = {
     index: number,
     onBlur: () => void,
-    onPhoneChange: (index: number, phone: string | null | undefined) => void,
+    onPhoneChange: (index: number, phone?: string | null | undefined) => void,
     onRemove: (index: number) => void,
     onTypeChange: (index: number, type: number) => void,
     phone: string | null | undefined,
@@ -17,7 +17,7 @@ type Props = {
 export default class Phone extends React.Component<Props> {
     static types: FormFieldTypes;
 
-    handlePhoneChange = (phone: string | null | undefined) => {
+    handlePhoneChange = (phone?: string | null | undefined) => {
         const {index, onPhoneChange} = this.props;
 
         onPhoneChange(index, phone);

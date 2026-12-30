@@ -4,7 +4,7 @@ import type {ReactNode} from 'react';
 import type {BlockPreviewTransformer} from '../types';
 
 export default class SmartContentBlockPreviewTransformer implements BlockPreviewTransformer {
-    transform(value: any): ReactNode {
+    transform(value?: any): ReactNode {
         return (
             <p>
                 <em>

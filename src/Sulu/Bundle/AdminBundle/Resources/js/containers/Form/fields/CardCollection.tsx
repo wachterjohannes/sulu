@@ -35,7 +35,7 @@ class CardCollection extends React.Component<FieldTypeProps<Array<Record<string,
         }
     }
 
-    setFormRef = (formRef: ComponentRef<typeof Form> | null | undefined) => {
+    setFormRef = (formRef?: ComponentRef<typeof Form> | null | undefined) => {
         this.formRef = formRef;
     };
 

@@ -9,7 +9,7 @@ type Props = {
     onBlur: () => void,
     onRemove: (index: number) => void,
     onTypeChange: (index: number, type: number) => void,
-    onWebsiteChange: (index: number, website: string | null | undefined) => void,
+    onWebsiteChange: (index: number, website?: string | null | undefined) => void,
     type: number,
     website: string | null | undefined,
 };
@@ -17,7 +17,7 @@ type Props = {
 export default class Website extends React.Component<Props> {
     static types: FormFieldTypes;
 
-    handleUrlChange = (url: string | null | undefined) => {
+    handleUrlChange = (url?: string | null | undefined) => {
         const {index, onWebsiteChange} = this.props;
 
         onWebsiteChange(index, url);

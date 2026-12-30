@@ -12,7 +12,7 @@ type Props = {
  * @internal
  */
 export default class Input extends React.Component<Props> {
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         const {
             onChange,
         } = this.props;

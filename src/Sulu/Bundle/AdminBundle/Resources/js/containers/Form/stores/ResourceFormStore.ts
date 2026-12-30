@@ -119,7 +119,7 @@ export default class ResourceFormStore extends AbstractFormStore implements Form
     schemaDisposer: (() => void) | null | undefined;
     metadataOptions: {[key: string]: any} | null | undefined;
 
-    constructor(resourceStore: ResourceStore, formKey: string, options: Record<string, any> = {}, metadataOptions: Record<string, any> | null | undefined) {
+    constructor(resourceStore: ResourceStore, formKey: string, options: Record<string, any> = {}, metadataOptions?: Record<string, any> | null | undefined) {
         super();
 
         this.resourceStore = resourceStore;
@@ -137,7 +137,7 @@ export default class ResourceFormStore extends AbstractFormStore implements Form
         }
     }
 
-    @action handleSchemaTypeResponse = (schemaTypes: SchemaTypes | null | undefined) => {
+    @action handleSchemaTypeResponse = (schemaTypes?: SchemaTypes | null | undefined) => {
         const {
             types = {},
             defaultType,
@@ -255,7 +255,7 @@ export default class ResourceFormStore extends AbstractFormStore implements Form
     /**
      * @deprecated
      */
-    set(name: string, value: unknown) {
+    set(name: string, value?: unknown) {
         log.warn(
             'The "set" method is deprecated and will be removed. ' +
             'Use the "change" method instead.'
@@ -276,7 +276,7 @@ export default class ResourceFormStore extends AbstractFormStore implements Form
         this.resourceStore.setMultiple(data);
     }
 
-    change(dataPath: string, value: unknown, context?: ChangeContext) {
+    change(dataPath: string, value?: unknown, context?: ChangeContext) {
         if (context?.isDefaultValue || context?.isServerValue) {
             // set method of resource store will not mark the store as dirty
             this.resourceStore.set(dataPath, value);

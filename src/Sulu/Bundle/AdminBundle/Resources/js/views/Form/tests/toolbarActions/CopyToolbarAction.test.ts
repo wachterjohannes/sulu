@@ -73,7 +73,7 @@ function createCopyToolbarAction(options = {}) {
     return new CopyToolbarAction(formStore, form, router, [], options, resourceStore);
 }
 
-function getDialogProps(copyToolbarAction: any): Record<string, any> {
+function getDialogProps(copyToolbarAction?: any): Record<string, any> {
     const node = copyToolbarAction.getNode();
 
     if (!node) {

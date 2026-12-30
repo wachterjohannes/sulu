@@ -54,7 +54,7 @@ class ColumnListAdapter extends AbstractAdapter {
         } = this.props;
 
         // TODO: Don't access id directly but use some kind of metadata instead
-        const clickedItem: Record<string, any> = data.map((column) => toJS(column)).flat().find((item: any) => item.id === id) || {};
+        const clickedItem: Record<string, any> = data.map((column) => toJS(column)).flat().find((item?: any) => item.id === id) || {};
 
         const {
             _permissions: {

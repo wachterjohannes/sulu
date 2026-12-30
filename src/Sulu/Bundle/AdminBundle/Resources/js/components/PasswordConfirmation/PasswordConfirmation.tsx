@@ -8,7 +8,7 @@ import passwordConfirmationStyles from './passwordConfirmation.scss';
 
 type Props = {
     disabled: boolean,
-    onChange: (value: string | null | undefined) => void,
+    onChange: (value?: string | null | undefined) => void,
     valid: boolean,
 };
 
@@ -43,11 +43,11 @@ class PasswordConfirmation extends React.Component<Props> {
         return this.firstValue === this.secondValue;
     }
 
-    @action handleFirstChange = (value: string | null | undefined) => {
+    @action handleFirstChange = (value?: string | null | undefined) => {
         this.firstValue = value;
     };
 
-    @action handleSecondChange = (value: string | null | undefined) => {
+    @action handleSecondChange = (value?: string | null | undefined) => {
         this.secondValue = value;
     };
 

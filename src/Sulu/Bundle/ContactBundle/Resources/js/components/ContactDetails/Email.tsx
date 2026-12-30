@@ -8,7 +8,7 @@ type Props = {
     email: string | null | undefined,
     index: number,
     onBlur: () => void,
-    onEmailChange: (index: number, email: string | null | undefined) => void,
+    onEmailChange: (index: number, email?: string | null | undefined) => void,
     onRemove: (index: number) => void,
     onTypeChange: (index: number, type: number) => void,
     type: number,
@@ -17,7 +17,7 @@ type Props = {
 export default class Email extends React.Component<Props> {
     static types: FormFieldTypes;
 
-    handleEmailChange = (email: string | null | undefined) => {
+    handleEmailChange = (email?: string | null | undefined) => {
         const {index, onEmailChange} = this.props;
 
         onEmailChange(index, email);

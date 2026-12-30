@@ -62,7 +62,7 @@ class Block<T extends string> extends React.Component<Props<T>> {
         return actions;
     }
 
-    @action setActionsButtonRef = (ref: ComponentRef<'*'> | null | undefined) => {
+    @action setActionsButtonRef = (ref?: ComponentRef<'*'> | null | undefined) => {
         this.actionsButtonRef = ref;
     };
 

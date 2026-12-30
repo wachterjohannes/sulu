@@ -23,7 +23,7 @@ type Props = {
     editable: boolean,
     listStore: ListStore,
     locale: IObservableValue<string>,
-    onCollectionNavigate: (collectionId: string | null | undefined | number) => void,
+    onCollectionNavigate: (collectionId?: string | null | undefined | number) => void,
     onDeleteDependantResourcesCancel?: () => void,
     onDeleteError?: (error?: Record<string, any>) => void,
     overlayType: OverlayType,

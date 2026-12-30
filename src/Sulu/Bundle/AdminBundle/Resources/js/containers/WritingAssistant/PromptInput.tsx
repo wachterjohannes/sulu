@@ -52,7 +52,7 @@ const VISIBLE_PREDEFINED_PROMPTS = 3;
 class PromptInput extends Component<Props> {
     @observable messageInput: string = '';
 
-    @action handleInputChange = (message: string | null | undefined) => {
+    @action handleInputChange = (message?: string | null | undefined) => {
         this.messageInput = message || '';
     };
 
@@ -70,7 +70,7 @@ class PromptInput extends Component<Props> {
         }
     };
 
-    handleKeyPress = (key: string | null | undefined) => {
+    handleKeyPress = (key?: string | null | undefined) => {
         if (key === 'Enter') {
             this.handleSendMessage();
         }

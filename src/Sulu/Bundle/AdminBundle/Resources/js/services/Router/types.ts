@@ -17,9 +17,9 @@ export type RouteMap = {[key: string]: Route};
 export type UpdateAttributesHook = (route: Route, attributes: AttributeMap) => AttributeMap;
 
 export type UpdateRouteHook = (
-    route: Route | null | undefined,
-    attributes: AttributeMap | null | undefined,
-    updateRouteMethod: UpdateRouteMethod | null | undefined
+    route?: Route | null | undefined,
+    attributes?: AttributeMap | null | undefined,
+    updateRouteMethod?: UpdateRouteMethod | null | undefined
 ) => boolean;
 
 export type UpdateRouteMethod = (route: string, attributes: AttributeMap) => void;

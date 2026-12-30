@@ -21,7 +21,7 @@ import type {
 type Props = {
     dependantResourcesData: DependantResourcesData,
     onCancel?: () => void,
-    onError?: (error: any) => void,
+    onError?: (error?: any) => void,
     onFinish?: () => void,
     requestOptions?: {[key: string]: any} | null,
 }

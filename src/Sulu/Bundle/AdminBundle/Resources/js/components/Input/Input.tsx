@@ -21,7 +21,7 @@ export default class Input<T extends string | null | undefined | number | null |
         valid: true,
     };
 
-    setInputRef = (ref: HTMLInputElement | null | undefined) => {
+    setInputRef = (ref?: HTMLInputElement | null | undefined) => {
         const {inputRef} = this.props;
 
         if (!inputRef) {
@@ -31,7 +31,7 @@ export default class Input<T extends string | null | undefined | number | null |
         inputRef(ref);
     };
 
-    setInputContainerRef = (ref: any | null | undefined) => {
+    setInputContainerRef = (ref?: any | null | undefined) => {
         const {inputContainerRef} = this.props;
 
         if (!inputContainerRef) {

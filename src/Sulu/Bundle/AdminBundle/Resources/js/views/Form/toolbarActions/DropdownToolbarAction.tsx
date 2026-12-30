@@ -63,7 +63,7 @@ export default class DropdownToolbarAction extends AbstractFormToolbarAction {
             });
     }
 
-    getNode(index: number | null | undefined) {
+    getNode(index?: number | null | undefined) {
         return (
             <Fragment key={'sulu_admin.dropdown' + (index || '')}>
                 {this.toolbarActions.map((toolbarAction, index) => toolbarAction.getNode(index))}

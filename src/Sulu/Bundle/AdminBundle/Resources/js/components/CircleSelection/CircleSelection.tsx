@@ -19,7 +19,7 @@ type Props = {
     label?: string,
     maxRadius: number | undefined,
     minRadius: number | undefined,
-    onChange: (value: SelectionData | null | undefined) => void,
+    onChange: (value?: SelectionData | null | undefined) => void,
     onFinish?: () => void,
     resizable: boolean,
     round: boolean,

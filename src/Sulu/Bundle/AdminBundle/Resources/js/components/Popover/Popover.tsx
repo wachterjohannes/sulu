@@ -16,7 +16,7 @@ type Props = {
     backdrop: boolean,
     centerChildElement?: any,
     children?: (
-        setPopoverElementRef: (ref: any) => void,
+        setPopoverElementRef: (ref?: any) => void,
         style: Record<string, any>,
         verticalPosition: string,
         horizontalPosition: string,
@@ -25,7 +25,7 @@ type Props = {
     horizontalOffset: number,
     onClose?: () => void,
     open: boolean,
-    popoverChildRef?: (ref: any | null | undefined) => void,
+    popoverChildRef?: (ref?: any | null | undefined) => void,
     verticalOffset: number,
 };
 
@@ -161,7 +161,7 @@ class Popover extends React.Component<Props> {
 
     handleBackdropClick = this.close;
 
-    @action setPopoverChildRef = (ref: any) => {
+    @action setPopoverChildRef = (ref?: any) => {
         if (ref) {
             this.popoverChildRef = ref;
             this.mutationObserver.disconnect();

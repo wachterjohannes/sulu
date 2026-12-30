@@ -8,7 +8,7 @@ type Props = {
     code: string | null | undefined,
     codeValid: boolean,
     hint: string,
-    onCodeChange: (code: string | null | undefined) => void,
+    onCodeChange: (code?: string | null | undefined) => void,
     qrContent: string | null | undefined,
     secret: string | null | undefined,
     showSecret: boolean,

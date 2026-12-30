@@ -6,7 +6,7 @@ type Props = {
     children: ReactNode,
     className?: string,
     disabled: boolean,
-    onChange?: (value: string | null | undefined | number) => void,
+    onChange?: (value?: string | null | undefined | number) => void,
     value: string,
 };
 

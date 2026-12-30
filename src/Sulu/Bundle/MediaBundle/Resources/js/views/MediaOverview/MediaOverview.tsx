@@ -139,7 +139,7 @@ class MediaOverview extends React.Component<ViewProps> {
         this.collectionListStore.clearSelection();
     }
 
-    @action handleCollectionNavigate = (collectionId: string | null | undefined | number) => {
+    @action handleCollectionNavigate = (collectionId?: string | null | undefined | number) => {
         this.clearLists();
         this.mediaPage.set(1);
         this.collectionPage.set(1);
@@ -173,7 +173,7 @@ class MediaOverview extends React.Component<ViewProps> {
         );
     };
 
-    setMediaListRef = (mediaList: ComponentRef<typeof List> | null | undefined) => {
+    setMediaListRef = (mediaList?: ComponentRef<typeof List> | null | undefined) => {
         this.mediaList = mediaList;
     };
 

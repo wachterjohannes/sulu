@@ -24,9 +24,9 @@ class SelectionFieldFilterType extends AbstractFieldFilterType<Array<string | nu
     }
 
     constructor(
-        onChange: (value: Array<string | number> | null | undefined) => void,
-        parameters: {[key: string]: unknown} | null | undefined,
-        value: Array<string | number> | null | undefined
+        onChange: (value?: Array<string | number> | null | undefined) => void,
+        parameters?: {[key: string]: unknown} | null | undefined,
+        value?: Array<string | number> | null | undefined
     ) {
         super(onChange, parameters, value);
 
@@ -120,7 +120,7 @@ class SelectionFieldFilterType extends AbstractFieldFilterType<Array<string | nu
         return displayProperty;
     }
 
-    setInputRef(ref: HTMLInputElement | null | undefined) {
+    setInputRef(ref?: HTMLInputElement | null | undefined) {
         if (ref) {
             ref.focus();
         }
@@ -161,7 +161,7 @@ class SelectionFieldFilterType extends AbstractFieldFilterType<Array<string | nu
         );
     }
 
-    getValueNode(value: Array<string | number> | null | undefined) {
+    getValueNode(value?: Array<string | number> | null | undefined) {
         if (!value) {
             return Promise.resolve(null);
         }

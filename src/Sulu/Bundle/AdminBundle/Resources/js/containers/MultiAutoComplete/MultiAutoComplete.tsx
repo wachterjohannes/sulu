@@ -15,7 +15,7 @@ type Props = {
     displayProperty: string,
     id?: string,
     idProperty: string,
-    inputRef?: (ref: HTMLInputElement | null | undefined) => void,
+    inputRef?: (ref?: HTMLInputElement | null | undefined) => void,
     options: Record<string, any>,
     searchProperties: Array<string>,
     selectionStore: MultiSelectionStore<string | number>,

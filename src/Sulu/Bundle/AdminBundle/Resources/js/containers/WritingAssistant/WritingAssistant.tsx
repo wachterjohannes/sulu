@@ -86,7 +86,7 @@ export default class WritingAssistant extends React.Component<Props> {
         this.currentValue = props.value || '';
     }
 
-    @action handleAddMessage = async(prompt: string, title: string | null | undefined) => {
+    @action handleAddMessage = async(prompt: string, title?: string | null | undefined) => {
         const {type} = this.props;
 
         if (this.accountLimit) {
@@ -125,7 +125,7 @@ export default class WritingAssistant extends React.Component<Props> {
         this.messages = [...this.messages, message];
     };
 
-    @action optimizeText = async(prompt: string, title: string | null | undefined) => {
+    @action optimizeText = async(prompt: string, title?: string | null | undefined) => {
         const {
             locale,
             url,
@@ -159,8 +159,8 @@ export default class WritingAssistant extends React.Component<Props> {
         })).catch((error) => this.handleRequestFailure(error, prompt, title));
     };
 
-    handleRequestFailure = (error: Record<string, any>, prompt: string, title: string | null | undefined) => {
-        return readMessageKey(error).then(action((messageKey: string | null | undefined) => {
+    handleRequestFailure = (error: Record<string, any>, prompt: string, title?: string | null | undefined) => {
+        return readMessageKey(error).then(action((messageKey?: string | null | undefined) => {
             this.loader = undefined;
             this.lastResponse = {error};
             this.requestError = {messageKey, prompt, title};

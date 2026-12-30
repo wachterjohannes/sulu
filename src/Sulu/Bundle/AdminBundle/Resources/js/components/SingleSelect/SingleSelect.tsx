@@ -24,7 +24,7 @@ export default class SingleSelect<T extends string | number> extends React.PureC
     get displayValue(): string {
         let displayValue = translate('sulu_admin.please_choose');
 
-        React.Children.forEach(this.props.children, (child: any) => {
+        React.Children.forEach(this.props.children, (child?: any) => {
             if (!child || child.type !== SingleSelect.Option) {
                 return;
             }

@@ -10,7 +10,7 @@ type Props = {
     errors?: ErrorCollection,
     formInspector: FormInspector,
     index: number,
-    onChange: (index: number, name: string, value: any) => void,
+    onChange: (index: number, name: string, value?: any) => void,
     onFieldFinish: (() => void) | null | undefined,
     onSuccess: (() => void) | null | undefined,
     router: Router | null | undefined,
@@ -25,7 +25,7 @@ export default class FieldRenderer extends React.Component<Props> {
         showAllErrors: false,
     };
 
-    handleChange = (name: string, value: any) => {
+    handleChange = (name: string, value?: any) => {
         const {index, onChange} = this.props;
         onChange(index, name, value);
     };

@@ -51,7 +51,7 @@ class CollectionFormOverlay extends React.Component<Props> {
         this.formStore.destroy();
     }
 
-    setFormRef = (formRef: Form | null | undefined) => {
+    setFormRef = (formRef?: Form | null | undefined) => {
         this.formRef = formRef;
     };
 

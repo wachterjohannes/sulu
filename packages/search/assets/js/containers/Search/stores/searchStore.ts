@@ -37,7 +37,7 @@ class SearchStore {
         });
     }
 
-    @action search(query: string | null | undefined, resourceKey: string | null | undefined) {
+    @action search(query?: string | null | undefined, resourceKey?: string | null | undefined) {
         this.resetResults();
         this.query = query;
         this.resourceKey = resourceKey;

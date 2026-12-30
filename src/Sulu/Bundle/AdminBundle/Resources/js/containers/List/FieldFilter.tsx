@@ -53,7 +53,7 @@ class FieldFilter extends React.Component<Props> {
         this.closeFilterItem();
     };
 
-    handleFilterItemChange = (column: string, columnValue: unknown) => {
+    handleFilterItemChange = (column: string, columnValue?: unknown) => {
         const {onChange, value} = this.props;
         onChange({...value, [column]: columnValue});
         this.closeFilterItem();

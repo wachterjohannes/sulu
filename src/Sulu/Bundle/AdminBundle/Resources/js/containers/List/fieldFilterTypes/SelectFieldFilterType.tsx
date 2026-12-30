@@ -57,7 +57,7 @@ class SelectFieldFilterType extends AbstractFieldFilterType<Array<string> | null
         );
     }
 
-    getValueNode(values: Array<string> | null | undefined) {
+    getValueNode(values?: Array<string> | null | undefined) {
         if (!values) {
             return Promise.resolve(null);
         }

@@ -8,7 +8,7 @@ import Row from '../Row';
 import Cell from '../Cell';
 import HeaderCell from '../HeaderCell';
 
-function expectSnapshot(element: any) {
+function expectSnapshot(element?: any) {
     const {asFragment} = render(element);
     expect(asFragment()).toMatchSnapshot();
 }

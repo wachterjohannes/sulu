@@ -92,7 +92,7 @@ export default class ListStore {
         return userStore.getPersistentSetting(key);
     }
 
-    static setActiveSetting(listKey: string, userSettingsKey: string, value: any) {
+    static setActiveSetting(listKey: string, userSettingsKey: string, value?: any) {
         const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_ACTIVE].join('.');
 
         userStore.setPersistentSetting(key, value);
@@ -104,7 +104,7 @@ export default class ListStore {
         return transformFilterValue(userStore.getPersistentSetting(key));
     }
 
-    static setFilterSetting(listKey: string, userSettingsKey: string, value: any) {
+    static setFilterSetting(listKey: string, userSettingsKey: string, value?: any) {
         const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_FILTER].join('.');
 
         userStore.setPersistentSetting(key, value);
@@ -116,7 +116,7 @@ export default class ListStore {
         return userStore.getPersistentSetting(key);
     }
 
-    static setSortColumnSetting(listKey: string, userSettingsKey: string, value: any) {
+    static setSortColumnSetting(listKey: string, userSettingsKey: string, value?: any) {
         const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SORT_COLUMN].join('.');
 
         userStore.setPersistentSetting(key, value);
@@ -128,7 +128,7 @@ export default class ListStore {
         return userStore.getPersistentSetting(key);
     }
 
-    static setSortOrderSetting(listKey: string, userSettingsKey: string, value: any) {
+    static setSortOrderSetting(listKey: string, userSettingsKey: string, value?: any) {
         const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SORT_ORDER].join('.');
 
         userStore.setPersistentSetting(key, value);
@@ -140,7 +140,7 @@ export default class ListStore {
         return userStore.getPersistentSetting(key);
     }
 
-    static setLimitSetting(listKey: string, userSettingsKey: string, value: any) {
+    static setLimitSetting(listKey: string, userSettingsKey: string, value?: any) {
         const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_LIMIT].join('.');
 
         userStore.setPersistentSetting(key, value);
@@ -152,7 +152,7 @@ export default class ListStore {
         return userStore.getPersistentSetting(key);
     }
 
-    static setSchemaSetting(listKey: string, userSettingsKey: string, value: any) {
+    static setSchemaSetting(listKey: string, userSettingsKey: string, value?: any) {
         const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SCHEMA].join('.');
         userStore.setPersistentSetting(key, value);
     }
@@ -163,8 +163,8 @@ export default class ListStore {
         userSettingsKey: string,
         observableOptions: ObservableOptions,
         options: Record<string, any> = {},
-        metadataOptions: Record<string, any> | null | undefined,
-        selectionIds: Array<string | number> | null | undefined
+        metadataOptions?: Record<string, any> | null | undefined,
+        selectionIds?: Array<string | number> | null | undefined
     ) {
         this.resourceKey = resourceKey;
         this.listKey = listKey;
@@ -499,7 +499,7 @@ export default class ListStore {
             }));
     };
 
-    copy = (id: string | number, parentId: string | number, callback: ((response: Record<string, any>) => void) | null | undefined) => {
+    copy = (id: string | number, parentId: string | number, callback?: ((response: Record<string, any>) => void) | null | undefined) => {
         const queryOptions = {
             ...this.options,
             action: 'copy',
@@ -695,11 +695,11 @@ export default class ListStore {
         this.limit.set(limit);
     }
 
-    @action setActive(active: string | null | undefined | number) {
+    @action setActive(active?: string | null | undefined | number) {
         this.active.set(active);
     }
 
-    @action activate(id: string | null | undefined | number) {
+    @action activate(id?: string | null | undefined | number) {
         // force reload by changing the active item to undefined before actually setting it
         this.setActive(undefined);
         this.setActive(id);
@@ -709,7 +709,7 @@ export default class ListStore {
         }
     }
 
-    @action deactivate(id: string | null | undefined | number) {
+    @action deactivate(id?: string | null | undefined | number) {
         if (this.structureStrategy.deactivate) {
             this.structureStrategy.deactivate(id);
         }
@@ -733,7 +733,7 @@ export default class ListStore {
         }));
     }
 
-    @action search(searchTerm: string | null | undefined) {
+    @action search(searchTerm?: string | null | undefined) {
         if (searchTerm === this.searchTerm.get()) {
             return;
         }

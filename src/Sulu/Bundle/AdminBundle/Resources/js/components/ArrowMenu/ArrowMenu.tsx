@@ -33,7 +33,7 @@ class ArrowMenu extends React.Component<Props> {
 
     @observable displayValueRef: any | null | undefined;
 
-    @action setDisplayValueRef = (ref: any | null | undefined) => {
+    @action setDisplayValueRef = (ref?: any | null | undefined) => {
         this.displayValueRef = ref;
     };
 
@@ -125,7 +125,7 @@ class ArrowMenu extends React.Component<Props> {
     }
 
     renderMenu(
-        setPopoverElementRef: (ref: any) => void,
+        setPopoverElementRef: (ref?: any) => void,
         popoverStyle: Record<string, any>,
         arrowVerticalPosition: string = 'top',
         arrowHorizontalPosition: string = 'left'

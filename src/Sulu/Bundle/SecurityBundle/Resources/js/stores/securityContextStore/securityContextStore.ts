@@ -23,7 +23,7 @@ class SecurityContextStore {
         return this.securityContexts[system];
     }
 
-    getAvailableActions(resourceKey: string, system: string | null | undefined): Actions {
+    getAvailableActions(resourceKey: string, system?: string | null | undefined): Actions {
         const securitySystems = this.securityContexts[system || this.suluSecuritySystem];
 
         if (!securitySystems) {

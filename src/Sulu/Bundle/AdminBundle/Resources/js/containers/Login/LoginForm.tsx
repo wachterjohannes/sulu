@@ -37,7 +37,7 @@ class LoginForm extends React.Component<Props> {
                 && this.props.mode !== 'username_password');
     }
 
-    @action setInputRef = (ref: any | null | undefined) => {
+    @action setInputRef = (ref?: any | null | undefined) => {
         this.inputRef = ref;
     };
 
@@ -47,11 +47,11 @@ class LoginForm extends React.Component<Props> {
         }
     }
 
-    @action handleUserChange = (user: string | null | undefined) => {
+    @action handleUserChange = (user?: string | null | undefined) => {
         this.user = user;
     };
 
-    @action handlePasswordChange = (password: string | null | undefined) => {
+    @action handlePasswordChange = (password?: string | null | undefined) => {
         this.password = password;
     };
 

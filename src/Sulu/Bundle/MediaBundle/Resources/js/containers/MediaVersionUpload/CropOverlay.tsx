@@ -79,7 +79,7 @@ class CropOverlay extends React.Component<Props> {
         }));
     }
 
-    convertSelectionToFormatOptions(selection: SelectionData | null | undefined) {
+    convertSelectionToFormatOptions(selection?: SelectionData | null | undefined) {
         if (!selection) {
             return {};
         }
@@ -97,7 +97,7 @@ class CropOverlay extends React.Component<Props> {
         };
     }
 
-    convertFormatOptionsToSelection(formatOption: MediaFormat | null | undefined) {
+    convertFormatOptionsToSelection(formatOption?: MediaFormat | null | undefined) {
         if (!formatOption) {
             return undefined;
         }

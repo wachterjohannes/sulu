@@ -30,7 +30,7 @@ export default class DisplayValue extends React.PureComponent<Props> {
         onClick();
     };
 
-    setButtonRef = (button: HTMLButtonElement | null | undefined) => {
+    setButtonRef = (button?: HTMLButtonElement | null | undefined) => {
         const {displayValueRef} = this.props;
         if (displayValueRef && button) {
             displayValueRef(button);

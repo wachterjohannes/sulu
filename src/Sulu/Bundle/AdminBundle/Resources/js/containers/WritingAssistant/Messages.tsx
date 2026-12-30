@@ -41,11 +41,11 @@ class Messages extends Component<Props, State> {
     bottomRef: HTMLElement | null | undefined;
     scrollRef: HTMLElement | null | undefined;
 
-    setBottomRef = (ref: HTMLElement | null | undefined) => {
+    setBottomRef = (ref?: HTMLElement | null | undefined) => {
         this.bottomRef = ref;
     };
 
-    setScrollRef = (ref: HTMLElement | null | undefined) => {
+    setScrollRef = (ref?: HTMLElement | null | undefined) => {
         this.scrollRef = ref;
     };
 

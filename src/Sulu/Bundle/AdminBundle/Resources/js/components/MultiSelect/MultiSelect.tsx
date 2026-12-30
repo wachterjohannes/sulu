@@ -29,7 +29,7 @@ export default class MultiSelect<T extends string | number> extends React.PureCo
         const selectedValues = [];
         let countOptions = 0;
 
-        React.Children.forEach(this.props.children, (child: any) => {
+        React.Children.forEach(this.props.children, (child?: any) => {
             if (child.type !== MultiSelect.Option) {
                 return;
             }

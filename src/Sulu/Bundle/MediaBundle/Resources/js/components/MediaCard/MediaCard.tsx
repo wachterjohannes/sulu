@@ -60,7 +60,7 @@ class MediaCard extends React.Component<Props> {
         }
     }
 
-    @action setDownloadButtonRef = (ref: HTMLButtonElement | null | undefined) => {
+    @action setDownloadButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
         this.downloadButtonRef = ref;
     };
 

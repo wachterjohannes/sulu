@@ -1,7 +1,7 @@
 import {isArrayLike} from 'mobx';
 import jsonpointer from 'json-pointer';
 
-export default function(data: Record<string, any>, dataPath: string | null | undefined): {[key: string]: any} {
+export default function(data: Record<string, any>, dataPath?: string | null | undefined): {[key: string]: any} {
     if (!dataPath) {
         return {__parent: data};
     }

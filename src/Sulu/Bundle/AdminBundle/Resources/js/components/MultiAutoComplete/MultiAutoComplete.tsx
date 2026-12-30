@@ -17,7 +17,7 @@ type Props = {
     displayProperty: string,
     id?: string,
     idProperty: string,
-    inputRef?: (ref: HTMLInputElement | null | undefined) => void,
+    inputRef?: (ref?: HTMLInputElement | null | undefined) => void,
     loading: boolean,
     onChange: (value: Array<Record<string, any>>) => void,
     onFinish?: () => void,
@@ -48,13 +48,13 @@ class MultiAutoComplete extends React.Component<Props> {
         this.debouncedSearch.clear();
     }
 
-    @action setInputContainerRef = (inputContainerRef: any | null | undefined) => {
+    @action setInputContainerRef = (inputContainerRef?: any | null | undefined) => {
         if (inputContainerRef) {
             this.inputContainerRef = inputContainerRef;
         }
     };
 
-    @action setInputRef = (ref: HTMLInputElement | null | undefined) => {
+    @action setInputRef = (ref?: HTMLInputElement | null | undefined) => {
         const {inputRef} = this.props;
 
         if (inputRef) {

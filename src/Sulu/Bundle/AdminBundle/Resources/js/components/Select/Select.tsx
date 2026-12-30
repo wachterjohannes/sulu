@@ -76,7 +76,7 @@ class Select<T> extends React.Component<Props<T>> {
         return firstSelectedIndex;
     }
 
-    @action setDisplayValueRef = (ref: HTMLButtonElement | null | undefined) => {
+    @action setDisplayValueRef = (ref?: HTMLButtonElement | null | undefined) => {
         if (ref) {
             this.displayValueRef = ref;
         }
@@ -88,7 +88,7 @@ class Select<T> extends React.Component<Props<T>> {
         }
     };
 
-    setButtonRef = (index: number) => action((ref: HTMLButtonElement | null | undefined) => {
+    setButtonRef = (index: number) => action((ref?: HTMLButtonElement | null | undefined) => {
         if (ref) {
             this.buttonRefsByIndex.set(index, ref);
 

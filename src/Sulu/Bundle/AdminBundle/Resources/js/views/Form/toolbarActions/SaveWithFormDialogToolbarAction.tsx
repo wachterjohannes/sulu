@@ -52,7 +52,7 @@ export default class SaveWithFormDialogToolbarAction extends AbstractFormToolbar
         this.showDialog = false;
     };
 
-    setDialogFormRef = (dialogForm: ComponentRef<typeof FormContainer> | null | undefined) => {
+    setDialogFormRef = (dialogForm?: ComponentRef<typeof FormContainer> | null | undefined) => {
         this.dialogForm = dialogForm;
     };
 

@@ -11,7 +11,7 @@ export default class DefaultLoadingStrategy extends AbstractLoadingStrategy {
         this.options = options;
     }
 
-    load(resourceKey: string, options: LoadOptions, parentId: string | null | undefined | number) {
+    load(resourceKey: string, options: LoadOptions, parentId?: string | null | undefined | number) {
         if (!this.options.paginated) {
             options.page = undefined;
             options.limit = undefined;

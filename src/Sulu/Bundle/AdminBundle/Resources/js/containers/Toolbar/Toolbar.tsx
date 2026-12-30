@@ -44,7 +44,7 @@ class Toolbar extends React.Component<ToolbarProps> {
 
     toolbarStore: ToolbarStore;
 
-    constructor(props: any) {
+    constructor(props?: any) {
         super(props);
 
         this.setStore(this.props.storeKey);

@@ -14,7 +14,7 @@ import type {Location as LocationValue} from '../../types';
 type Props = {
     disabled: boolean,
     locale: string,
-    onChange: (value: LocationValue | null | undefined) => void,
+    onChange: (value?: LocationValue | null | undefined) => void,
     value: LocationValue | null | undefined,
 };
 
@@ -63,7 +63,7 @@ class Location extends React.Component<Props> {
         this.overlayOpen = true;
     };
 
-    @action handleOverlayConfirm = (newValue: LocationValue | null | undefined) => {
+    @action handleOverlayConfirm = (newValue?: LocationValue | null | undefined) => {
         this.overlayOpen = false;
         this.props.onChange(newValue);
     };

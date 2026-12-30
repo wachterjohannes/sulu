@@ -1,8 +1,8 @@
 import equals from 'fast-deep-equal';
 
 export default function getDifference(
-    target: any,
-    source: any
+    target?: any,
+    source?: any
 ): { [key: string]: any } {
     // if target and source are not the same data structure
     if (typeof target !== typeof source ||

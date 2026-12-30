@@ -18,7 +18,7 @@ type Props = {
     displayOptions: Array<DisplayOption>,
     locale: IObservableValue<string>,
     onChange: (selectedIds: Value) => void,
-    onItemClick?: (itemId: number, value: Media | null | undefined) => void,
+    onItemClick?: (itemId: number, value?: Media | null | undefined) => void,
     sortable: boolean,
     types: Array<string>,
     value: Value,
@@ -114,13 +114,13 @@ class MultiMediaSelection extends React.Component<Props> {
         this.closeMediaOverlay();
     };
 
-    handleDisplayOptionClick = (displayOption: DisplayOption | null | undefined) => {
+    handleDisplayOptionClick = (displayOption?: DisplayOption | null | undefined) => {
         const {onChange, value} = this.props;
 
         onChange({...value, displayOption});
     };
 
-    handleItemClick = (itemId: number, item: Media | null | undefined) => {
+    handleItemClick = (itemId: number, item?: Media | null | undefined) => {
         const {onItemClick} = this.props;
 
         if (!onItemClick) {

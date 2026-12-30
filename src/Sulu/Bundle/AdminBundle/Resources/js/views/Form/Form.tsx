@@ -227,9 +227,9 @@ class Form extends React.Component<Props> {
     };
 
     @action checkFormStoreDirtyStateBeforeNavigation = (
-        route: Route | null | undefined,
-        attributes: AttributeMap | null | undefined,
-        updateRouteMethod: UpdateRouteMethod | null | undefined
+        route?: Route | null | undefined,
+        attributes?: AttributeMap | null | undefined,
+        updateRouteMethod?: UpdateRouteMethod | null | undefined
     ) => {
         if (!this.resourceFormStore.dirty) {
             return true;
@@ -334,7 +334,7 @@ class Form extends React.Component<Props> {
         this.showSuccess.set(true);
     };
 
-    @action submit = (options: string | null | undefined | {[key: string]: any}) => {
+    @action submit = (options?: string | null | undefined | {[key: string]: any}) => {
         if (typeof options === 'string') {
             log.warn(
                 'Passing a string to the "submit" method is deprecated since 2.2 and will be removed. ' +
@@ -348,7 +348,7 @@ class Form extends React.Component<Props> {
         this.form.submit(options);
     };
 
-    handleSubmit = (options: string | null | undefined | {[key: string]: any}) => {
+    handleSubmit = (options?: string | null | undefined | {[key: string]: any}) => {
         if (typeof options === 'string') {
             log.warn(
                 'Passing a string to the "submit" method is deprecated since 2.2 and will be removed. ' +
@@ -501,7 +501,7 @@ class Form extends React.Component<Props> {
         this.postponedSaveOptions = undefined;
     };
 
-    setFormRef = (form: ComponentRef<typeof FormContainer> | null | undefined) => {
+    setFormRef = (form?: ComponentRef<typeof FormContainer> | null | undefined) => {
         this.form = form;
     };
 

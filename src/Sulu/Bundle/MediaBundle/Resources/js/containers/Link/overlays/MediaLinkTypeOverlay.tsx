@@ -10,7 +10,7 @@ import type {Media} from '../../../types';
 import type {LinkTypeOverlayProps} from 'sulu-admin-bundle/containers/Link/types';
 
 export default class MediaLinkTypeOverlay extends React.Component<LinkTypeOverlayProps> {
-    handleChange = (value: Value, media: Media | null | undefined) => {
+    handleChange = (value: Value, media?: Media | null | undefined) => {
         const {onHrefChange} = this.props;
 
         onHrefChange(value.id, media);

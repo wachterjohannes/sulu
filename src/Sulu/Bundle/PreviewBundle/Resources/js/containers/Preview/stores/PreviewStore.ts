@@ -26,7 +26,7 @@ export default class PreviewStore {
         id: string | null | undefined | number,
         locale: IObservableValue<string> | null | undefined,
         webspace: string,
-        segment: string | null | undefined
+        segment?: string | null | undefined
     ) {
         // keep backwards compatibility to previous versions where locale was passed as string
         if (typeof locale !== 'string') {
@@ -56,7 +56,7 @@ export default class PreviewStore {
         });
     }
 
-    @action setToken = (token: string | null | undefined) => {
+    @action setToken = (token?: string | null | undefined) => {
         this.token = token;
     };
 
@@ -68,11 +68,11 @@ export default class PreviewStore {
         this.targetGroup = targetGroup;
     };
 
-    @action setSegment = (segment: string | null | undefined) => {
+    @action setSegment = (segment?: string | null | undefined) => {
         this.segment = segment;
     };
 
-    @action setDateTime = (dateTime: Date | null | undefined) => {
+    @action setDateTime = (dateTime?: Date | null | undefined) => {
         this.dateTime = dateTime;
     };
 
@@ -88,7 +88,7 @@ export default class PreviewStore {
         });
     }
 
-    @action restart(locale: string | null | undefined): Promise<string> {
+    @action restart(locale?: string | null | undefined): Promise<string> {
         return this.stop().then(
             () => {
                 if (locale) {

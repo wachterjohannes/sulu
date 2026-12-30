@@ -1,4 +1,4 @@
-export default function(time: string | null | undefined): Date | null | undefined {
+export default function(time?: string | null | undefined): Date | null | undefined {
     if (!time || typeof time !== 'string') {
         return undefined;
     }

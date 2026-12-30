@@ -6,7 +6,7 @@ import type {FieldTransformer} from '../types';
 const format = 'HH:mm:ss';
 
 export default class TimeFieldTransformer implements FieldTransformer {
-    transform(value: any): ReactNode {
+    transform(value?: any): ReactNode {
         if (!value) {
             return null;
         }

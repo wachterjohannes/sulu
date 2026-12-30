@@ -183,7 +183,7 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
         };
     }
 
-    async evaluateJexl(expression: string, context: any) {
+    async evaluateJexl(expression: string, context?: any) {
         return await jexl.eval(expression, context);
     }
 
@@ -243,7 +243,7 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
         });
     }
 
-    async getErrorData(error: any): Promise<{messageKey?: string}> {
+    async getErrorData(error?: any): Promise<{messageKey?: string}> {
         if (error && typeof error.json === 'function') {
             try {
                 const data = await error.json();
@@ -265,11 +265,11 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
 
     retryWarning: Record<string, any> | null | undefined;
 
-    isTemporaryMessageKey(messageKey: string | null | undefined): boolean {
+    isTemporaryMessageKey(messageKey?: string | null | undefined): boolean {
         return !!messageKey && TEMPORARY_MESSAGE_KEYS.includes(messageKey);
     }
 
-    isAccountLimitMessageKey(messageKey: string | null | undefined): boolean {
+    isAccountLimitMessageKey(messageKey?: string | null | undefined): boolean {
         return !!messageKey && ACCOUNT_LIMIT_MESSAGE_KEYS.includes(messageKey);
     }
 
@@ -284,7 +284,7 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
      * @param onRetry called when the user clicks "try again" on a temporary-failure warning;
      *                omit it to fall through to the generic terminal error instead.
      */
-    @action setError = (messageKey: string | null | undefined, onRetry: (() => void) | null | undefined) => {
+    @action setError = (messageKey?: string | null | undefined, onRetry?: (() => void) | null | undefined) => {
         if (this.isTemporaryMessageKey(messageKey) && onRetry) {
             this.form.warnings = [...this.form.warnings, {
                 title: translate('sulu_admin.request_failed'),

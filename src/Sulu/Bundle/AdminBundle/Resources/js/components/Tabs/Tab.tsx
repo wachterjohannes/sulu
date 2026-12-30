@@ -9,9 +9,9 @@ type Props = {
     children: string,
     hidden: boolean,
     index?: number,
-    onClick?: (index: number | null | undefined) => void,
+    onClick?: (index?: number | null | undefined) => void,
     selected: boolean,
-    tabRef?: (index: number | null | undefined, ref: HTMLLIElement | null | undefined) => void,
+    tabRef?: (index?: number | null | undefined, ref?: HTMLLIElement | null | undefined) => void,
     type?: Type,
 };
 
@@ -22,7 +22,7 @@ class Tab extends React.PureComponent<Props> {
         selected: false,
     };
 
-    setTabRef = (ref: HTMLLIElement | null | undefined) => {
+    setTabRef = (ref?: HTMLLIElement | null | undefined) => {
         const {index, tabRef} = this.props;
 
         if (tabRef) {

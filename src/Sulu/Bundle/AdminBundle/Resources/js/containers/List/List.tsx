@@ -55,7 +55,7 @@ type Props = {
     onCopyError?: (error?: Record<string, any>) => void,
     onCopyFinished?: (response: Record<string, any>) => void,
     onDeleteError?: (error?: Record<string, any>) => void,
-    onItemAdd?: (id: string | null | undefined | number) => void,
+    onItemAdd?: (id?: string | null | undefined | number) => void,
     onItemClick?: (itemId: string | number) => void,
     orderable: boolean,
     paginated: boolean,
@@ -113,7 +113,7 @@ class List extends React.Component<Props> {
         return userStore.getPersistentSetting(key);
     }
 
-    static setAdapterSetting(listKey: string, userSettingsKey: string, value: any) {
+    static setAdapterSetting(listKey: string, userSettingsKey: string, value?: any) {
         const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_ADAPTER].join('.');
 
         userStore.setPersistentSetting(key, value);
@@ -551,7 +551,7 @@ class List extends React.Component<Props> {
         this.props.store.sort(column, order);
     };
 
-    handleSearch = (search: string | null | undefined) => {
+    handleSearch = (search?: string | null | undefined) => {
         this.props.store.search(search);
     };
 
@@ -585,7 +585,7 @@ class List extends React.Component<Props> {
         this.setCurrentAdapterKey(adapter);
     };
 
-    handleItemActivate = (id: string | null | undefined | number) => {
+    handleItemActivate = (id?: string | null | undefined | number) => {
         const {allowActivateForDisabledItems, store} = this.props;
 
         if (!allowActivateForDisabledItems && this.disabledIds.includes(id)) {

@@ -261,7 +261,7 @@ class UserStore {
         this.dirtyPersistentSettings.splice(0, this.dirtyPersistentSettings.length);
     }, UPDATE_PERSISTENT_SETTINGS_DELAY);
 
-    @action setPersistentSetting(key: string, value: any) {
+    @action setPersistentSetting(key: string, value?: any) {
         if (this.persistentSettings.get(key) === value) {
             return;
         }

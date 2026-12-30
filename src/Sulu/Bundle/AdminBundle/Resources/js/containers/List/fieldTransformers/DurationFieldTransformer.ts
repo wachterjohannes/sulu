@@ -5,7 +5,7 @@ import type {FieldTransformer} from '../types';
  * @experimental We can not yet give BC Promise for this new component in Sulu 2.6.
  */
 export default class DurationFieldTransformer implements FieldTransformer {
-    transform(value: any): ReactNode {
+    transform(value?: any): ReactNode {
         if (value === undefined || value === null || value === '') {
             return null;
         }

@@ -5,7 +5,7 @@ export type TextEditorProps = {
     disabled: boolean,
     locale: IObservableValue<string> | null | undefined,
     onBlur?: () => void,
-    onChange: (value: string | null | undefined) => void,
+    onChange: (value?: string | null | undefined) => void,
     onFocus?: (event: {target: EventTarget}) => void,
     options?: SchemaOptions | null | undefined,
     value: string | null | undefined,

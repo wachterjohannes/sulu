@@ -1,7 +1,7 @@
 import {createHashHistory} from 'history';
 import log from 'loglevel';
 import React from 'react';
-import {render} from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import {configure} from 'mobx';
 import ResizeObserver from 'resize-observer-polyfill';
 import Requester from './services/Requester';
@@ -463,9 +463,8 @@ function startAdmin() {
         router.reload();
     });
 
-    render(
-        <Application appVersion={Config.appVersion} router={router} suluVersion={Config.suluVersion} />,
-        applicationElement
+    createRoot(applicationElement).render(
+        <Application appVersion={Config.appVersion} router={router} suluVersion={Config.suluVersion} />
     );
 }
 
@@ -492,13 +491,15 @@ initializer.addUpdateConfigHook('sulu_ai', (config: Record<string, any>, initial
     div.id = 'su-ai-application';
     document.body?.appendChild(div);
 
-    render(<AiApplication
-        feedback={config['feedback']}
-        htmlFieldTypes={config['html_field_types']}
-        textFieldTypes={config['text_field_types']}
-        translation={config['translation']}
-        writingAssistant={config['writing_assistant']}
-    />, div);
+    createRoot(div).render(
+        <AiApplication
+            feedback={config['feedback']}
+            htmlFieldTypes={config['html_field_types']}
+            textFieldTypes={config['text_field_types']}
+            translation={config['translation']}
+            writingAssistant={config['writing_assistant']}
+        />
+    );
 });
 
 export {

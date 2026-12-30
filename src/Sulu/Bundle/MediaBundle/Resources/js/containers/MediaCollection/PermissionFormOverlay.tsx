@@ -65,11 +65,11 @@ class PermissionFormOverlay extends React.Component<Props> {
         this.inheritDialogFormStore.destroy();
     }
 
-    setPermissionFormRef = (permissionFormRef: Form | null | undefined) => {
+    setPermissionFormRef = (permissionFormRef?: Form | null | undefined) => {
         this.permissionFormRef = permissionFormRef;
     };
 
-    setInheritDialogFormRef = (inheritDialogFormRef: Form | null | undefined) => {
+    setInheritDialogFormRef = (inheritDialogFormRef?: Form | null | undefined) => {
         this.inheritDialogFormRef = inheritDialogFormRef;
     };
 
@@ -100,7 +100,7 @@ class PermissionFormOverlay extends React.Component<Props> {
         this.showInheritDialog = false;
     };
 
-    handleSubmitPermission = (options: string | null | undefined | {[key: string]: any}) => {
+    handleSubmitPermission = (options?: string | null | undefined | {[key: string]: any}) => {
         const {onConfirm} = this.props;
 
         if (typeof options === 'string') {

@@ -54,7 +54,7 @@ class MediaSelectionOverlay extends React.Component<Props> {
         collectionId: IObservableValue<string | null | undefined | number>,
         excludedIds: IObservableValue<Array<number> | null | undefined>,
         locale: IObservableValue<string>,
-        types: Array<string> | null | undefined
+        types?: Array<string> | null | undefined
     ) {
         const options = {};
 
@@ -114,7 +114,7 @@ class MediaSelectionOverlay extends React.Component<Props> {
         }
     }
 
-    @action updateCollectionStore(collectionId: string | null | undefined | number) {
+    @action updateCollectionStore(collectionId?: string | null | undefined | number) {
         if (this.collectionStore) {
             this.collectionStore.destroy();
         }
@@ -122,7 +122,7 @@ class MediaSelectionOverlay extends React.Component<Props> {
         this.collectionStore = new CollectionStore(collectionId, this.props.locale);
     }
 
-    @action handleCollectionNavigate = (collectionId: string | null | undefined | number) => {
+    @action handleCollectionNavigate = (collectionId?: string | null | undefined | number) => {
         this.props.collectionId.set(collectionId);
 
         this.props.collectionListStore.clear();

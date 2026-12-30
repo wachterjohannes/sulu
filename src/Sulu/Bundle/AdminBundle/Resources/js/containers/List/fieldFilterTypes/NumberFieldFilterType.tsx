@@ -12,7 +12,7 @@ const operatorMapping = {
     gt: '>',
 };
 
-function getOperatorFromValue(value: {[key: string]: number | null | undefined} | null | undefined) {
+function getOperatorFromValue(value?: {[key: string]: number | null | undefined} | null | undefined) {
     const valueKeys = value ? Object.keys(value) : [];
 
     if (valueKeys.length > 1) {
@@ -22,7 +22,7 @@ function getOperatorFromValue(value: {[key: string]: number | null | undefined} 
     return valueKeys[0];
 }
 
-function getNumberFromValue(value: {[key: string]: number | null | undefined} | null | undefined) {
+function getNumberFromValue(value?: {[key: string]: number | null | undefined} | null | undefined) {
     if (!value) {
         return undefined;
     }
@@ -32,9 +32,9 @@ function getNumberFromValue(value: {[key: string]: number | null | undefined} | 
 
 class NumberFieldFilterType extends AbstractFieldFilterType<{[key: string]: number | null | undefined} | null | undefined> {
     constructor(
-        onChange: (value: {[key: string]: number | null | undefined} | null | undefined) => void,
-        parameters: {[key: string]: unknown} | null | undefined,
-        value: {[key: string]: number | null | undefined} | null | undefined
+        onChange: (value?: {[key: string]: number | null | undefined} | null | undefined) => void,
+        parameters?: {[key: string]: unknown} | null | undefined,
+        value?: {[key: string]: number | null | undefined} | null | undefined
     ) {
         super(onChange, parameters, value);
 
@@ -51,13 +51,13 @@ class NumberFieldFilterType extends AbstractFieldFilterType<{[key: string]: numb
         return getNumberFromValue(this.value);
     }
 
-    setInputRef(ref: HTMLInputElement | null | undefined) {
+    setInputRef(ref?: HTMLInputElement | null | undefined) {
         if (ref) {
             ref.focus();
         }
     }
 
-    handleOperatorChange = (operatorValue: string | null | undefined) => {
+    handleOperatorChange = (operatorValue?: string | null | undefined) => {
         if (!operatorValue) {
             throw new Error('The operator cannot be changed to undefined! This should not happen and is likely a bug.');
         }
@@ -66,7 +66,7 @@ class NumberFieldFilterType extends AbstractFieldFilterType<{[key: string]: numb
         onChange({[operatorValue]: this.number});
     };
 
-    handleInputChange = (inputValue: string | null | undefined) => {
+    handleInputChange = (inputValue?: string | null | undefined) => {
         const {onChange} = this;
         onChange({[this.operator]: inputValue});
     };
@@ -89,7 +89,7 @@ class NumberFieldFilterType extends AbstractFieldFilterType<{[key: string]: numb
         );
     }
 
-    getValueNode(value: {[key: string]: number | null | undefined} | null | undefined) {
+    getValueNode(value?: {[key: string]: number | null | undefined} | null | undefined) {
         return Promise.resolve(
             (operatorMapping[getOperatorFromValue(value)] || '') + ' ' + (getNumberFromValue(value) || '')
         );

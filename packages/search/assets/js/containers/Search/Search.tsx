@@ -33,11 +33,11 @@ class Search extends React.Component<Props> {
             }));
     }
 
-    @action handleSearchResourceChange = (resourceKey: string | null | undefined) => {
+    @action handleSearchResourceChange = (resourceKey?: string | null | undefined) => {
         this.resourceKey = resourceKey;
     };
 
-    @action handleQueryChange = (query: string | null | undefined) => {
+    @action handleQueryChange = (query?: string | null | undefined) => {
         this.query = query;
     };
 

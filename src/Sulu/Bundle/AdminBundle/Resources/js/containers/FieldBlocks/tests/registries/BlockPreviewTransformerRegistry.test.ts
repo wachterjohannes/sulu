@@ -6,7 +6,7 @@ beforeEach(() => {
 
 test('Clear all transformers', () => {
     const Test1 = class Test1 {
-        transform(value: any): any {
+        transform(value?: any): any {
             return value;
         }
     };
@@ -19,12 +19,12 @@ test('Clear all transformers', () => {
 
 test('Add transformer', () => {
     class Test1 {
-        transform(value: any): any {
+        transform(value?: any): any {
             return value;
         }
     }
     class Test2 {
-        transform(value: any): any {
+        transform(value?: any): any {
             return value;
         }
     }
@@ -37,7 +37,7 @@ test('Add transformer', () => {
 
 test('Get transformer keys sorted by priority', () => {
     class Test {
-        transform(value: any): any {
+        transform(value?: any): any {
             return value;
         }
     }
@@ -53,7 +53,7 @@ test('Get transformer keys sorted by priority', () => {
 
 test('Add transformer with existing key should throw', () => {
     class Test1 {
-        transform(value: any): any {
+        transform(value?: any): any {
             return value;
         }
     }
@@ -67,7 +67,7 @@ test('Get transformer of not existing key', () => {
 
 test('Has a transformer with an existing key', () => {
     const Test1 = class Test1 {
-        transform(value: any): any {
+        transform(value?: any): any {
             return value;
         }
     };

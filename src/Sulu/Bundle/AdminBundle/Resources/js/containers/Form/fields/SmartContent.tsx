@@ -153,7 +153,7 @@ class SmartContent extends React.Component<Props> {
         this.filterCriteriaChangeDisposer();
     }
 
-    handleFilterCriteriaChange = (filterCriteria: FilterCriteria | null | undefined) => {
+    handleFilterCriteriaChange = (filterCriteria?: FilterCriteria | null | undefined) => {
         const {onChange, onFinish, value} = this.props;
 
         const currentValue = toJS(value);

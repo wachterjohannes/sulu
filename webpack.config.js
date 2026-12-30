@@ -3,6 +3,7 @@
 /* eslint-disable import/no-dynamic-require */
 const fs = require('fs');
 const path = require('path');
+const {createOptions: createBabelOptions} = require('./babel.config.js');
 
 module.exports = (env, argv) => { // eslint-disable-line no-undef
     env = env ? env : {};
@@ -34,8 +35,25 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
     const MiniCssExtractPlugin = require(path.resolve(nodeModulesPath, 'mini-css-extract-plugin'));
     const MinimizerPlugin = require(path.resolve(nodeModulesPath, 'minimizer-webpack-plugin'));
 
+    // the sulu bundles are compiled with their own babel options, so projects and extensions keep their configuration
+    const resolveTool = (name) => require.resolve(name, {
+        paths: [path.resolve(nodeModulesPath, 'sulu-admin-bundle'), nodeModulesPath, __dirname],
+    });
+    const suluBabelOptions = {
+        babelrc: false,
+        configFile: false,
+        cacheDirectory: true,
+        cacheCompression: false,
+        compact: argv.mode === 'production',
+        ...createBabelOptions(resolveTool, {modules: false, bugfixes: true}),
+    };
+
+    // extensions are written for React 17 and MobX 4: the compat modules add what newer versions removed
+    const compat = (name) => path.resolve(nodeModulesPath, 'sulu-admin-bundle', 'compat', name);
+    const original = (name, file) => path.join(path.dirname(resolveTool(name + '/package.json')), file);
+
     return {
-        entry: [path.resolve(__dirname, 'index.js')], // eslint-disable-line no-undef
+        entry: [path.resolve(__dirname, 'index.ts')], // eslint-disable-line no-undef
         output: {
             clean: true,
             path: path.resolve(projectRootPath, publicDir, outputPath),
@@ -76,7 +94,22 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
             ],
         },
         resolve: {
+            extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
             alias: {
+                'mobx$': compat('mobx'),
+                'mobx/lib/mobx$': compat('mobx'),
+                'mobx-react$': compat('mobx-react'),
+                'react$': compat('react'),
+                'react/jsx-runtime$': compat('react-jsx-runtime'),
+                'react/jsx-dev-runtime$': compat('react-jsx-runtime'),
+                'react-dom$': compat('react-dom'),
+                'react-dom/client$': compat('react-dom'),
+                '@original/mobx$': original('mobx', 'dist/mobx.esm.js'),
+                '@original/mobx-react$': original('mobx-react', 'dist/mobxreact.esm.js'),
+                '@original/react$': original('react', 'index.js'),
+                '@original/react/jsx-runtime$': original('react', 'jsx-runtime.js'),
+                '@original/react-dom$': original('react-dom', 'index.js'),
+                '@original/react-dom/client$': original('react-dom', 'client.js'),
                 'fos-jsrouting': path.resolve(
                     projectRootPath,
                     'vendor/friendsofsymfony/jsrouting-bundle/Resources/public/js'
@@ -89,6 +122,13 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
         },
         module: {
             rules: [
+                {
+                    test: /\.tsx?$/,
+                    use: {
+                        loader: 'babel-loader',
+                        options: suluBabelOptions,
+                    },
+                },
                 {
                     test: /\.js$/,
                     exclude: [
@@ -138,7 +178,7 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
                 {
                     // CKEditor plugins icons
                     test: /\.svg$/,
-                    issuer: /\.js$/, // avoid problems with .svg fonts in css/scss files
+                    issuer: /\.[jt]sx?$/, // avoid problems with .svg fonts in css/scss files
                     type: 'asset/source',
                 },
                 {

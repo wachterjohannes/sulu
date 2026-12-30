@@ -59,7 +59,7 @@ function removeRecursive(items: Array<TreeItem>, identifier: string | number): b
     return false;
 }
 
-function findChildrenForParentId(tree: Array<TreeItem>, parentId: string | null | undefined | number): Array<TreeItem> | null | undefined {
+function findChildrenForParentId(tree: Array<TreeItem>, parentId?: string | null | undefined | number): Array<TreeItem> | null | undefined {
     if (parentId === undefined) {
         return tree;
     }
@@ -107,14 +107,14 @@ export default class TreeStructureStrategy implements StructureStrategyInterface
         return findRecursive(this.data, id);
     }
 
-    deactivate(id: string | null | undefined | number) {
+    deactivate(id?: string | null | undefined | number) {
         const children = findChildrenForParentId(this.data, id);
         if (children) {
             children.splice(0, children.length);
         }
     }
 
-    addItem(item: Record<string, any>, parentId: string | null | undefined | number): void {
+    addItem(item: Record<string, any>, parentId?: string | null | undefined | number): void {
         const children = findChildrenForParentId(this.data, parentId);
 
         if (!children) {
@@ -137,7 +137,7 @@ export default class TreeStructureStrategy implements StructureStrategyInterface
         }
     }
 
-    @action clear(parentId: string | null | undefined | number) {
+    @action clear(parentId?: string | null | undefined | number) {
         const children = findChildrenForParentId(this.data, parentId);
         if (!children || children.length === 0) {
             return;

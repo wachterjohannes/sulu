@@ -44,7 +44,7 @@ class DatePicker extends React.Component<FieldTypeProps<string | null | undefine
         return 'HH:mm:ss';
     }
 
-    handleChange = (value: Date | null | undefined) => {
+    handleChange = (value?: Date | null | undefined) => {
         const {onChange, onFinish} = this.props;
         const stringValue = createStringValue(value, this.format);
 

@@ -14,7 +14,7 @@ type Props = {
     defaultValue: FilterCriteria,
     disabled: boolean,
     fieldLabel: string | null | undefined,
-    onItemClick?: (id: number | string, item: Record<string, any> | null | undefined) => void,
+    onItemClick?: (id: number | string, item?: Record<string, any> | null | undefined) => void,
     presentations: Array<Presentation>,
     store: SmartContentStore,
 };

@@ -48,7 +48,7 @@ beforeEach(() => {
     symfonyRouting.generate.mockImplementation((route) => '/' + route);
 
     // @ts-ignore
-    translate.mockImplementation((key, parameters: Record<string, any> | null | undefined) => {
+    translate.mockImplementation((key, parameters?: Record<string, any> | null | undefined) => {
         if (!parameters) {
             return key;
         }

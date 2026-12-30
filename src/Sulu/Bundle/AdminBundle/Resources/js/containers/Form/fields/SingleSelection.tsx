@@ -132,7 +132,7 @@ class SingleSelection extends React.Component<Props>
         return requestOptions;
     }
 
-    handleAutoCompleteSelectionChange = (selectedItem: {id: Value} | null | undefined) => {
+    handleAutoCompleteSelectionChange = (selectedItem?: {id: Value} | null | undefined) => {
         if (!this.autoCompleteSelectionStore) {
             throw new Error(
                 'The SelectionStore has not been initialized! This should not happen and is likely a bug.'
@@ -210,7 +210,7 @@ class SingleSelection extends React.Component<Props>
         return resultToView;
     }
 
-    handleItemClick = (itemId: Value, item: Record<string, any> | null | undefined) => {
+    handleItemClick = (itemId: Value, item?: Record<string, any> | null | undefined) => {
         const {router} = this.props;
 
         const {resultToView, viewName} = this;

@@ -149,7 +149,7 @@ export default class Translator extends React.Component<Props> {
             this.loading = false;
             this.lastResponse = {error};
 
-            return readMessageKey(error).then(action((messageKey: string | null | undefined) => {
+            return readMessageKey(error).then(action((messageKey?: string | null | undefined) => {
                 if (messageKey && ACCOUNT_LIMIT_MESSAGE_KEYS.includes(messageKey)) {
                     this.accountLimit = messageKey;
 

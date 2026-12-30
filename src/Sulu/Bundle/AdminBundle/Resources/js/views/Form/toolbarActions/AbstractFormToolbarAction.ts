@@ -49,7 +49,7 @@ export default class AbstractFormToolbarAction {
     }
 
     // eslint-disable-next-line no-unused-vars
-    getNode(index: number | null | undefined): ReactNode {
+    getNode(index?: number | null | undefined): ReactNode {
         return null;
     }
 

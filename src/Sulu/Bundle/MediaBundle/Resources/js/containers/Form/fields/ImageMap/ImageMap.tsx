@@ -41,7 +41,7 @@ class ImageMap extends React.Component<FieldTypeProps<Value>> {
         onChange(value);
     };
 
-    getHotspotFormSchemaType = (type: string | null | undefined) => {
+    getHotspotFormSchemaType = (type?: string | null | undefined) => {
         const {defaultType, schemaPath, types} = this.props;
 
         if (!type) {

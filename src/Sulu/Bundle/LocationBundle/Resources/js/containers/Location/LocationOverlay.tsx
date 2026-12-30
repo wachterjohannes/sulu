@@ -13,7 +13,7 @@ import type {Location as LocationValue} from '../../types';
 type Props = {
     locale: string | null | undefined,
     onClose: () => void,
-    onConfirm: (arg0: LocationValue | null | undefined) => void,
+    onConfirm: (arg0?: LocationValue | null | undefined) => void,
     open: boolean,
     value: LocationValue | null | undefined,
 };
@@ -150,41 +150,41 @@ class LocationOverlay extends React.Component<Props> {
         this.country = null;
     };
 
-    @action handleTitleChange = (title: string | null | undefined) => {
+    @action handleTitleChange = (title?: string | null | undefined) => {
         this.title = title;
     };
 
-    @action handleStreetChange = (street: string | null | undefined) => {
+    @action handleStreetChange = (street?: string | null | undefined) => {
         this.street = street;
     };
 
-    @action handleNumberChange = (number: string | null | undefined) => {
+    @action handleNumberChange = (number?: string | null | undefined) => {
         this.number = number;
     };
 
-    @action handleCodeChange = (code: string | null | undefined) => {
+    @action handleCodeChange = (code?: string | null | undefined) => {
         this.code = code;
     };
 
-    @action handleTownChange = (town: string | null | undefined) => {
+    @action handleTownChange = (town?: string | null | undefined) => {
         this.town = town;
     };
 
-    @action handleCountryChange = (country: string | null | undefined) => {
+    @action handleCountryChange = (country?: string | null | undefined) => {
         this.country = country;
     };
 
-    @action handleLatChange = (lat: number | null | undefined) => {
+    @action handleLatChange = (lat?: number | null | undefined) => {
         this.lat = lat;
         this.updateMapToData();
     };
 
-    @action handleLongChange = (long: number | null | undefined) => {
+    @action handleLongChange = (long?: number | null | undefined) => {
         this.long = long;
         this.updateMapToData();
     };
 
-    @action handleZoomChange = (zoom: number | null | undefined) => {
+    @action handleZoomChange = (zoom?: number | null | undefined) => {
         this.zoom = zoom || 1;
         this.updateMapToData();
     };

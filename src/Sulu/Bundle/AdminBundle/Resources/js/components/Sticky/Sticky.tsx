@@ -43,7 +43,7 @@ class Sticky extends React.Component<Props> {
 
     @observable stickySentinelRef: any;
 
-    setStickySentinelRef = (ref: any) => {
+    setStickySentinelRef = (ref?: any) => {
         this.stickySentinelRef = ref;
 
         if (!this.stickySentinelRef || !this.intersectionObserver) {

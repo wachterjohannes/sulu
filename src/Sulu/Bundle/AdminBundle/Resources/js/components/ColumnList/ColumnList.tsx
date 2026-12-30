@@ -28,7 +28,7 @@ class ColumnList extends React.Component<Props> {
     container: HTMLDivElement;
     toolbar: HTMLDivElement;
 
-    setContainerRef = (ref: HTMLDivElement | null | undefined) => {
+    setContainerRef = (ref?: HTMLDivElement | null | undefined) => {
         if (!ref) {
             return;
         }
@@ -36,7 +36,7 @@ class ColumnList extends React.Component<Props> {
         this.container = ref;
     };
 
-    setToolbarRef = (ref: HTMLDivElement | null | undefined) => {
+    setToolbarRef = (ref?: HTMLDivElement | null | undefined) => {
         if (!ref) {
             return;
         }

@@ -5,7 +5,7 @@ import AbstractFieldFilterType from './AbstractFieldFilterType';
 import dateFieldFilterTypeStyles from './dateFieldFilterType.scss';
 
 
-function formatDate(date: Date | null | undefined) {
+function formatDate(date?: Date | null | undefined) {
     if (!date) {
         return '';
     }
@@ -13,7 +13,7 @@ function formatDate(date: Date | null | undefined) {
     return date.toLocaleDateString(undefined, {year: 'numeric', month: '2-digit', day: '2-digit'});
 }
 
-function formatDateTime(date: Date | null | undefined) {
+function formatDateTime(date?: Date | null | undefined) {
     if (!date) {
         return '';
     }
@@ -25,21 +25,21 @@ function formatDateTime(date: Date | null | undefined) {
 }
 
 class DateFieldFilterType extends AbstractFieldFilterType<{from?: Date, to?: Date} | null | undefined> {
-    handleChange = (field: string, fieldValue: Date | null | undefined) => {
+    handleChange = (field: string, fieldValue?: Date | null | undefined) => {
         const {onChange, value} = this;
 
         onChange({...value, [field]: fieldValue});
     };
 
-    handleFromChange = (value: Date | null | undefined) => {
+    handleFromChange = (value?: Date | null | undefined) => {
         this.handleChange('from', value);
     };
 
-    handleToChange = (value: Date | null | undefined) => {
+    handleToChange = (value?: Date | null | undefined) => {
         this.handleChange('to', value);
     };
 
-    setFromInputRef(ref: HTMLInputElement | null | undefined) {
+    setFromInputRef(ref?: HTMLInputElement | null | undefined) {
         if (ref) {
             ref.focus();
         }
@@ -69,7 +69,7 @@ class DateFieldFilterType extends AbstractFieldFilterType<{from?: Date, to?: Dat
         );
     }
 
-    getValueNode(value: {from?: Date, to?: Date} | null | undefined) {
+    getValueNode(value?: {from?: Date, to?: Date} | null | undefined) {
         if (!value) {
             return Promise.resolve(null);
         }

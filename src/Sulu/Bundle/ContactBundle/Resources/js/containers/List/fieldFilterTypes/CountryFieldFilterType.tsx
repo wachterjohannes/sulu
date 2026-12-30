@@ -9,7 +9,7 @@ class CountryFieldFilterType extends AbstractFieldFilterType<Array<string> | nul
 
     @observable searchValue: string | null | undefined;
 
-    @action handleSearchChange = (searchValue: string | null | undefined) => {
+    @action handleSearchChange = (searchValue?: string | null | undefined) => {
         this.searchValue = searchValue;
     };
 
@@ -40,7 +40,7 @@ class CountryFieldFilterType extends AbstractFieldFilterType<Array<string> | nul
         );
     }
 
-    getValueNode(values: Array<string> | null | undefined) {
+    getValueNode(values?: Array<string> | null | undefined) {
         const {countries} = CountryFieldFilterType;
 
         return Promise.resolve(values ? values.map((value) => countries[value]).join(', ') : null);

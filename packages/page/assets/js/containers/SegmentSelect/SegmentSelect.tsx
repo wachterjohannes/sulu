@@ -24,7 +24,7 @@ export default class SegmentSelect extends React.Component<Props> {
         return matchingWebspaces.filter((webspace) => webspace.segments.length > 0);
     }
 
-    handleWebspaceSegmentChange = (webspaceKey: string, segment: string | null | undefined) => {
+    handleWebspaceSegmentChange = (webspaceKey: string, segment?: string | null | undefined) => {
         const {onChange, value} = this.props;
 
         onChange({...value, [webspaceKey]: segment});

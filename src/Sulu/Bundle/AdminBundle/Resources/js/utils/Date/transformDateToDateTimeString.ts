@@ -1,4 +1,4 @@
-export default function(value: Date | null | undefined) {
+export default function(value?: Date | null | undefined) {
     if (!value) {
         return undefined;
     }

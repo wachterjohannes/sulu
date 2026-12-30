@@ -78,7 +78,7 @@ class TwoFactorSetupOverlay extends React.Component<{}> {
             }));
     };
 
-    @action handleCodeChange = (code: string | null | undefined) => {
+    @action handleCodeChange = (code?: string | null | undefined) => {
         this.code = code;
         this.codeValid = true;
     };

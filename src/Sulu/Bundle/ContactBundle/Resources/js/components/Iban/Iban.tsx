@@ -6,7 +6,7 @@ type Props = {
     id?: string,
     name?: string,
     onBlur?: () => void,
-    onChange: (value: string | null | undefined) => void,
+    onChange: (value?: string | null | undefined) => void,
     placeholder?: string,
     valid: boolean,
     value: string | null | undefined,
@@ -26,7 +26,7 @@ class Iban extends React.PureComponent<Props> {
         }
     };
 
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         const {onChange} = this.props;
 
         onChange(value);

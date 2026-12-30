@@ -16,7 +16,7 @@ type Props = {
     displayProperty: string,
     id?: string,
     loading?: boolean,
-    onChange: (value: Record<string, any> | null | undefined) => void,
+    onChange: (value?: Record<string, any> | null | undefined) => void,
     onFinish?: () => void,
     /** Called with a debounce when text is entered inside the input */
     onSearch: (query: string) => void,
@@ -54,11 +54,11 @@ class SingleAutoComplete extends React.Component<Props> {
         this.debouncedSearch.clear();
     }
 
-    @action setInputValue(value: string | null | undefined) {
+    @action setInputValue(value?: string | null | undefined) {
         this.inputValue = value;
     }
 
-    @action setInputContainerRef = (inputContainerRef: any | null | undefined) => {
+    @action setInputContainerRef = (inputContainerRef?: any | null | undefined) => {
         if (inputContainerRef) {
             this.inputContainerRef = inputContainerRef;
         }
@@ -85,7 +85,7 @@ class SingleAutoComplete extends React.Component<Props> {
         onChange(value);
     };
 
-    handleInputChange = (value: string | null | undefined) => {
+    handleInputChange = (value?: string | null | undefined) => {
         if (!value) {
             this.props.onChange(undefined);
         }

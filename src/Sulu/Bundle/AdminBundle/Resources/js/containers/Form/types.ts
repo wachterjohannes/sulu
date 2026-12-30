@@ -70,7 +70,7 @@ export type Schema = {[key: string]: SchemaEntry};
 
 export type FinishFieldHandler = (dataPath: string, schemaPath: string) => void;
 
-export type SaveHandler = (action: string | null | undefined | {[key: string]: any}) => void;
+export type SaveHandler = (action?: string | null | undefined | {[key: string]: any}) => void;
 
 export type ChangeContext = {
     isDefaultValue?: boolean,
@@ -84,7 +84,7 @@ export type ConditionDataProvider = (
 ) => {[key: string]: any};
 
 export interface FormStoreInterface {
-    readonly change: (dataPath: string, value: unknown, context?: ChangeContext) => void,
+    readonly change: (dataPath: string, value?: unknown, context?: ChangeContext) => void,
     readonly changeMultiple: (values: {[dataPath: string]: unknown}, context?: ChangeContext) => void,
     readonly changeType: (type: string, context?: ChangeContext) => void,
     // Only exists in one implementation, therefore optional. Maybe we can remove that definition one day...
@@ -127,7 +127,7 @@ export type FieldTypeProps<T> = {
     maxOccurs: number | null | undefined,
     minOccurs: number | null | undefined,
     onChange: (value: T, context?: ChangeContext) => void,
-    onFinish: (subDataPath: string | null | undefined, subSchemaPath: string | null | undefined) => void,
+    onFinish: (subDataPath?: string | null | undefined, subSchemaPath?: string | null | undefined) => void,
     onFocus?: (target: EventTarget) => void,
     onSuccess: (() => void) | null | undefined,
     router: Router | null | undefined,

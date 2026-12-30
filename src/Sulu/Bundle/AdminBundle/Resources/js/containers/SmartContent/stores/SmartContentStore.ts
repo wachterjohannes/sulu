@@ -40,7 +40,7 @@ export default class SmartContentStore {
         dataSourceResourceKey: string | null | undefined,
         id: string | null | undefined | number,
         params: Record<string, any>,
-        webspaceKey: string | null | undefined
+        webspaceKey?: string | null | undefined
     ) {
         this.provider = provider;
         this.locale = locale;

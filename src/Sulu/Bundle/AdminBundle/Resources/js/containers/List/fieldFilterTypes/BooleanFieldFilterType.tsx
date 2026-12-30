@@ -5,9 +5,9 @@ import AbstractFieldFilterType from './AbstractFieldFilterType';
 
 class BooleanFieldFilterType extends AbstractFieldFilterType<boolean | null | undefined> {
     constructor(
-        onChange: (value: boolean | null | undefined) => void,
-        parameters: {[key: string]: unknown} | null | undefined,
-        value: boolean | null | undefined
+        onChange: (value?: boolean | null | undefined) => void,
+        parameters?: {[key: string]: unknown} | null | undefined,
+        value?: boolean | null | undefined
     ) {
         super(onChange, parameters, value);
 
@@ -27,7 +27,7 @@ class BooleanFieldFilterType extends AbstractFieldFilterType<boolean | null | un
         );
     }
 
-    getValueNode(value: boolean | null | undefined) {
+    getValueNode(value?: boolean | null | undefined) {
         if (value === undefined) {
             return Promise.resolve(null);
         }

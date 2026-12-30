@@ -9,7 +9,7 @@ type Props = {
     maxCharacters?: number,
     name?: string,
     onBlur?: () => void,
-    onChange: (arg0: string | null | undefined) => void,
+    onChange: (arg0?: string | null | undefined) => void,
     onFocus?: (event: Event) => void,
     placeholder?: string,
     rows?: number,

@@ -15,7 +15,7 @@ type Props = {
     dataPath: string,
     errors?: ErrorCollection,
     formInspector: FormInspector,
-    onChange: (name: string, value: any, context?: ChangeContext) => void,
+    onChange: (name: string, value?: any, context?: ChangeContext) => void,
     onFieldFinish: ((dataPath: string, schemaPath: string) => void) | null | undefined,
     onSuccess: (() => void) | null | undefined,
     router: Router | null | undefined,

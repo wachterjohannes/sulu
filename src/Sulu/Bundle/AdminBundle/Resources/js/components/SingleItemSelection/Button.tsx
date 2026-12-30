@@ -19,7 +19,7 @@ class Button<T extends string | number> extends React.Component<Props<T>> {
         disabled: false,
     };
 
-    handleOptionClick: (option: T | null | undefined) => void = (option: T | null | undefined) => {
+    handleOptionClick: (option?: T | null | undefined) => void = (option?: T | null | undefined) => {
         const {onClick} = this.props;
 
         onClick(option);

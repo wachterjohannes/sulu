@@ -21,7 +21,7 @@ type Props = {
     enableTitle?: boolean | null | undefined,
     excludedTypes: string[],
     locale: IObservableValue<string>,
-    onChange: (value: LinkValue | null | undefined) => void,
+    onChange: (value?: LinkValue | null | undefined) => void,
     onFinish: () => void,
     types?: string[],
     value: LinkValue | null | undefined,
@@ -67,7 +67,7 @@ class Link extends Component<Props> {
         }
     }
 
-    @action load = (value: LinkValue | null | undefined) => {
+    @action load = (value?: LinkValue | null | undefined) => {
         if (!value) {
             this.titleParts = [];
 
@@ -158,27 +158,27 @@ class Link extends Component<Props> {
         this.openOverlay(provider);
     };
 
-    @action handleOverlayAnchorChange = (anchor: string | null | undefined) => {
+    @action handleOverlayAnchorChange = (anchor?: string | null | undefined) => {
         this.overlayAnchor = anchor;
     };
 
-    @action handleOverlayQueryChange = (query: string | null | undefined) => {
+    @action handleOverlayQueryChange = (query?: string | null | undefined) => {
         this.overlayQuery = query;
     };
 
-    @action handleOverlayTargetChange = (target: string | null | undefined) => {
+    @action handleOverlayTargetChange = (target?: string | null | undefined) => {
         this.overlayTarget = target;
     };
 
-    @action handleOverlayTitleChange = (title: string | null | undefined) => {
+    @action handleOverlayTitleChange = (title?: string | null | undefined) => {
         this.overlayTitle = title;
     };
 
-    @action handleOverlayRelChange = (rel: string | null | undefined) => {
+    @action handleOverlayRelChange = (rel?: string | null | undefined) => {
         this.overlayRel = rel;
     };
 
-    @action handleOverlayHrefChange = (href: string | null | undefined | number) => {
+    @action handleOverlayHrefChange = (href?: string | null | undefined | number) => {
         this.overlayHref = href;
     };
 
@@ -186,7 +186,7 @@ class Link extends Component<Props> {
         this.openedOverlayProvider = undefined;
     };
 
-    openOverlay = (provider: string | null | undefined) => {
+    openOverlay = (provider?: string | null | undefined) => {
         const {
             value,
         } = this.props;
@@ -205,13 +205,13 @@ class Link extends Component<Props> {
     };
 
     changeValue = (
-        provider: string | null | undefined,
-        href: string | null | undefined | number,
-        title: string | null | undefined,
-        target: string | null | undefined,
-        anchor: string | null | undefined,
-        query: string | null | undefined,
-        rel: string | null | undefined
+        provider?: string | null | undefined,
+        href?: string | null | undefined | number,
+        title?: string | null | undefined,
+        target?: string | null | undefined,
+        anchor?: string | null | undefined,
+        query?: string | null | undefined,
+        rel?: string | null | undefined
     ) => {
         const {
             onChange, onFinish, enableTarget, enableTitle, enableAnchor, enableQuery, enableRel, locale,

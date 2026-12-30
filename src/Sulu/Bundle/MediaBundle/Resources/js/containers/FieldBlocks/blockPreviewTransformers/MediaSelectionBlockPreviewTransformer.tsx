@@ -23,7 +23,7 @@ export default class MediaSelectionBlockPreviewTransformer implements BlockPrevi
         this.media = {};
     }
 
-    @action checkForImageError(id: any) {
+    @action checkForImageError(id?: any) {
         if (this.requestedImages[id] || this.failedImages[id] !== undefined) {
             return;
         }
@@ -44,7 +44,7 @@ export default class MediaSelectionBlockPreviewTransformer implements BlockPrevi
             }));
     }
 
-    loadMedia(id: any) {
+    loadMedia(id?: any) {
         if (this.requestedMedia[id] || this.media[id]) {
             return;
         }
@@ -58,7 +58,7 @@ export default class MediaSelectionBlockPreviewTransformer implements BlockPrevi
             .catch(() => undefined);
     }
 
-    @action transform(value: any): ReactNode {
+    @action transform(value?: any): ReactNode {
         const {ids} = value;
 
         if ((!isArrayLike(ids)) || ids.length === 0) {

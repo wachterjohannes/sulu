@@ -23,7 +23,7 @@ export default class Button extends React.PureComponent<ButtonProps> {
         this.props.onClick();
     };
 
-    setButtonRef = (ref: HTMLButtonElement | null | undefined) => {
+    setButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
         const {buttonRef} = this.props;
         if (buttonRef && ref) {
             buttonRef(ref);

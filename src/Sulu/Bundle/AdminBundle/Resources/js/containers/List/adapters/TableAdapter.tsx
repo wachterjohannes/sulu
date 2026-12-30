@@ -15,7 +15,7 @@ class TableAdapter extends AbstractTableAdapter {
 
     static icon = 'su-align-justify';
 
-    getButtons = (item: Record<string, any> | null | undefined) => {
+    getButtons = (item?: Record<string, any> | null | undefined) => {
         const {
             itemActionsProvider,
             onItemClick,

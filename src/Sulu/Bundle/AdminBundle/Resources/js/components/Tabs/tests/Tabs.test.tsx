@@ -2,7 +2,7 @@ import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import Badge from '../../Badge/Badge';
-import Tabs from '../Tabs.js';
+import Tabs from '../Tabs';
 
 jest.mock('debounce', () => jest.fn((callback) => callback));
 

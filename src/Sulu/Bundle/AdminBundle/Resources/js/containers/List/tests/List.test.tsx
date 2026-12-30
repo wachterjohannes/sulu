@@ -1153,7 +1153,7 @@ test('Correct LoadingStrategyOptions should not be passed to the LoadingStrategy
 
 test('ListStore should be updated with current active element', () => {
     class ActivatingAdapter extends TestAdapter {
-        constructor(props: any) {
+        constructor(props?: any) {
             super(props);
 
             const {onItemActivate} = this.props;

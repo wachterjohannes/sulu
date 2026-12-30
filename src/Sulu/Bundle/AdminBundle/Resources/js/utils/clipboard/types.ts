@@ -1,1 +1,1 @@
-export type Observer = (value: unknown) => void;
+export type Observer = (value?: unknown) => void;

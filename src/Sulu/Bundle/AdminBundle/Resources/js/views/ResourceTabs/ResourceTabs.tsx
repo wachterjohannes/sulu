@@ -90,7 +90,7 @@ class ResourceTabs extends React.Component<Props> {
         this.resourceStore = new ResourceStore(this.resourceKey, this.id, options);
     };
 
-    disposeCreateResourceStoreOnRouteChange = (route: Route | null | undefined) => {
+    disposeCreateResourceStoreOnRouteChange = (route?: Route | null | undefined) => {
         // This only works for the first level of childs
         if (!this.route.children.includes(route) && this.route !== route) {
             // Avoid loading data for the old resourceKey with the new ID when switching to a different form
@@ -100,7 +100,7 @@ class ResourceTabs extends React.Component<Props> {
         return true;
     };
 
-    reloadResourceStoreOnRouteChange = (route: Route | null | undefined, attributes: AttributeMap | null | undefined) => {
+    reloadResourceStoreOnRouteChange = (route?: Route | null | undefined, attributes?: AttributeMap | null | undefined) => {
         if (attributes && this.id !== attributes.id) {
             // No reload necessary, because if the ID changes the resourceStore itself will reload
             return true;

@@ -10,7 +10,7 @@ type Props = {
 };
 
 export default class AdapterSwitch extends React.PureComponent<Props> {
-    handleAdapterChange = (adapter: string | null | undefined) => {
+    handleAdapterChange = (adapter?: string | null | undefined) => {
         if (!adapter || this.props.currentAdapter === adapter) {
             return;
         }

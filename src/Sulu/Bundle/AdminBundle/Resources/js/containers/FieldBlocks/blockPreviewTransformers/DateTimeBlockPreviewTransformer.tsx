@@ -7,7 +7,7 @@ import type {BlockPreviewTransformer} from '../types';
 const format = 'YYYY-MM-DD';
 
 export default class DateTimeBlockPreviewTransformer implements BlockPreviewTransformer {
-    transform(value: any): ReactNode {
+    transform(value?: any): ReactNode {
         if (typeof value !== 'string') {
             return null;
         }

@@ -1,7 +1,7 @@
 import {translate} from 'sulu-admin-bundle/utils';
 import type {DisplayOption} from '../../types';
 
-export default function getTranslationForDisplayOption(value: DisplayOption | null | undefined) {
+export default function getTranslationForDisplayOption(value?: DisplayOption | null | undefined) {
     switch (value) {
         case 'leftTop':
             return translate('sulu_media.left_top');

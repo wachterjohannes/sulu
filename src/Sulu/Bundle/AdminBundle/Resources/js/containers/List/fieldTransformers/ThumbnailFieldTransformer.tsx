@@ -6,7 +6,7 @@ import type {FieldTransformer} from '../types';
 const IMAGE_FORMAT = 'sulu-40x40';
 
 export default class ThumbnailFieldTransformer implements FieldTransformer {
-    transform(value: any): ReactNode {
+    transform(value?: any): ReactNode {
         if (!value) {
             return null;
         }

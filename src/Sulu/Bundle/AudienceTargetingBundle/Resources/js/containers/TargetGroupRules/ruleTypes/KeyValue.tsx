@@ -4,12 +4,12 @@ import keyValueStyles from './keyValue.scss';
 import type {RuleTypeProps} from '../types';
 
 export default class KeyValue extends React.Component<RuleTypeProps> {
-    handleParameterChange = (parameter: string | null | undefined) => {
+    handleParameterChange = (parameter?: string | null | undefined) => {
         const {onChange, options} = this.props;
         onChange({...this.props.value, [options.keyName]: parameter});
     };
 
-    handleValueChange = (value: string | null | undefined) => {
+    handleValueChange = (value?: string | null | undefined) => {
         const {onChange, options} = this.props;
         onChange({...this.props.value, [options.valueName]: value});
     };

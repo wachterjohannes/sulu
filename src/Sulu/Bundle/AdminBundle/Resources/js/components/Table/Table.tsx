@@ -143,7 +143,7 @@ class Table<T extends string | number> extends React.Component<Props<T>> {
         let header;
 
         React.Children
-            .forEach(children, (child: ReactElement<typeof Header | typeof Body> | null | undefined) => {
+            .forEach(children, (child?: ReactElement<typeof Header | typeof Body> | null | undefined) => {
                 if (!child) {
                     return;
                 }

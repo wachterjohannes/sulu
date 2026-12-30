@@ -13,7 +13,7 @@ export default class FlatStructureStrategy implements StructureStrategyInterface
         this.data = [];
     }
 
-    @action clear(parentId: string | null | undefined | number) {
+    @action clear(parentId?: string | null | undefined | number) {
         if (parentId !== undefined) {
             throw new Error(
                 'This StructureStrategy does not support nesting, therefore the parentId should not be set'
@@ -43,7 +43,7 @@ export default class FlatStructureStrategy implements StructureStrategyInterface
         return this.data.find((item) => item.id === identifier);
     }
 
-    addItem(item: Record<string, any>, parentId: string | null | undefined | number): void {
+    addItem(item: Record<string, any>, parentId?: string | null | undefined | number): void {
         if (parentId !== undefined) {
             throw new Error(
                 'This StructureStrategy does not support nesting, therefore the parentId should not be set'

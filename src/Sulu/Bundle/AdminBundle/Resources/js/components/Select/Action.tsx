@@ -4,9 +4,9 @@ import actionStyles from './action.scss';
 
 type Props<T> = {
     afterAction?: () => void,
-    buttonRef?: (buttonRef: HTMLButtonElement | null | undefined) => void,
+    buttonRef?: (buttonRef?: HTMLButtonElement | null | undefined) => void,
     children: string,
-    onClick: (value: T | null | undefined) => void,
+    onClick: (value?: T | null | undefined) => void,
     requestFocus?: () => void,
     value?: T,
 };
@@ -38,7 +38,7 @@ export default class Action<T> extends React.PureComponent<Props<T>> {
         }
     };
 
-    setButtonRef = (ref: HTMLButtonElement | null | undefined) => {
+    setButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
         const {buttonRef} = this.props;
 
         if (buttonRef) {

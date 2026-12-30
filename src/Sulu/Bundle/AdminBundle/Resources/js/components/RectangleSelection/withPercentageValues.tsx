@@ -10,7 +10,7 @@ type Props = {
     containerWidth: number,
     minHeight: number | undefined,
     minWidth: number | undefined,
-    onChange: (value: SelectionData | null | undefined) => void,
+    onChange: (value?: SelectionData | null | undefined) => void,
     value: SelectionData | undefined,
 };
 
@@ -22,7 +22,7 @@ export default function withPercentageValues(Component: ComponentType<any>) {
             minWidth: undefined,
         };
 
-        handleChange = (value: SelectionData | null | undefined) => {
+        handleChange = (value?: SelectionData | null | undefined) => {
             const {onChange, containerHeight, containerWidth} = this.props;
 
             if (!value) {

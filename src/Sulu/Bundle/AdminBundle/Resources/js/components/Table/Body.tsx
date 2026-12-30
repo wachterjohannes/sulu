@@ -25,7 +25,7 @@ export default class Body<T extends number | string> extends React.PureComponent
         selectMode: 'none',
     };
 
-    cloneRows = (originalRows: ReactNode | null | undefined) => {
+    cloneRows = (originalRows?: ReactNode | null | undefined) => {
         if (!originalRows) {
             return undefined;
         }

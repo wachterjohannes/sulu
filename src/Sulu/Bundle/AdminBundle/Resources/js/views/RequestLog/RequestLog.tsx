@@ -95,7 +95,7 @@ function formatContent(content: string): string {
     }
 }
 
-function isContentLong(content: string | null | undefined): boolean {
+function isContentLong(content?: string | null | undefined): boolean {
     if (content === null || content === undefined) {
         return false;
     }
@@ -161,7 +161,7 @@ function groupChainSteps(chain: Array<ChainStep>): Array<ChainCard> {
     return cards;
 }
 
-function formatValue(value: unknown): string {
+function formatValue(value?: unknown): string {
     if (value === null || value === undefined || value === '') {
         return EMPTY_VALUE_PLACEHOLDER;
     }
@@ -171,7 +171,7 @@ function formatValue(value: unknown): string {
 
 const durationFieldTransformer = new DurationFieldTransformer();
 
-function formatDuration(durationMs: number | null | undefined): string {
+function formatDuration(durationMs?: number | null | undefined): string {
     const transformed = durationFieldTransformer.transform(durationMs);
 
     return transformed === null || transformed === undefined ? EMPTY_VALUE_PLACEHOLDER : String(transformed);
@@ -225,7 +225,7 @@ class RequestLog extends React.Component<ViewProps> {
         this.listStore.destroy();
     }
 
-    setListRef = (list: ComponentRef<typeof ListContainer> | null | undefined) => {
+    setListRef = (list?: ComponentRef<typeof ListContainer> | null | undefined) => {
         this.list = list;
     };
 

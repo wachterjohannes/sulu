@@ -99,7 +99,7 @@ class FormOverlay extends React.Component<Props> {
         }
     };
 
-    setFormRef = (formRef: ComponentRef<typeof Form> | null | undefined) => {
+    setFormRef = (formRef?: ComponentRef<typeof Form> | null | undefined) => {
         this.formRef = formRef;
     };
 

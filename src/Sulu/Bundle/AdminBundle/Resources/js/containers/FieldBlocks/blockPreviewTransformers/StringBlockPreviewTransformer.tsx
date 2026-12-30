@@ -5,7 +5,7 @@ import type {BlockPreviewTransformer} from '../types';
 const MAX_LENGTH = 50;
 
 export default class StringBlockPreviewTransformer implements BlockPreviewTransformer {
-    transform(value: any): ReactNode {
+    transform(value?: any): ReactNode {
         if (typeof value === 'number') {
             value = String(value);
         }

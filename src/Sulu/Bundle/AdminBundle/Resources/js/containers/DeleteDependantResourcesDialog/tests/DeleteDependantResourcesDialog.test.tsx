@@ -32,8 +32,8 @@ jest.mock('../../../services/ResourceRequester', () => ({
 
 type DeferredRequestPromise = {
     promise: RequestPromise<any>,
-    reject: (error: any) => void,
-    resolve: (value: any) => void,
+    reject: (error?: any) => void,
+    resolve: (value?: any) => void,
 };
 
 function getDeleteMock() {
@@ -102,7 +102,7 @@ async function resolveRequests(requests: Array<DeferredRequestPromise>) {
     });
 }
 
-async function rejectRequest(request: DeferredRequestPromise, error: any) {
+async function rejectRequest(request: DeferredRequestPromise, error?: any) {
     await act(async() => {
         request.reject(error);
         await request.promise.catch(() => undefined);

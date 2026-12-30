@@ -20,10 +20,10 @@ export default class MemoryFormStore extends AbstractFormStore implements FormSt
     constructor(
         data: {[key: string]: any},
         schema: Schema,
-        jsonSchema: Record<string, any> | null | undefined,
-        locale: IObservableValue<string> | null | undefined,
-        metadataOptions: {[key: string]: any} | null | undefined,
-        options: {[key: string]: any} | null | undefined
+        jsonSchema?: Record<string, any> | null | undefined,
+        locale?: IObservableValue<string> | null | undefined,
+        metadataOptions?: {[key: string]: any} | null | undefined,
+        options?: {[key: string]: any} | null | undefined
     ) {
         super();
 
@@ -36,7 +36,7 @@ export default class MemoryFormStore extends AbstractFormStore implements FormSt
         this.options = options || {};
     }
 
-    @action change(dataPath: string, value: unknown, context?: ChangeContext) {
+    @action change(dataPath: string, value?: unknown, context?: ChangeContext) {
         const sanitizedDataPath = !dataPath.startsWith('/') ? '/' + dataPath : dataPath;
 
         jsonpointer.set( this.data, sanitizedDataPath, value );

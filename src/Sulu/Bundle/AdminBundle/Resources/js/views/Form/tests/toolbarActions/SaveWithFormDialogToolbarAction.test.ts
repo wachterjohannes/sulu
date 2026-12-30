@@ -55,7 +55,7 @@ function createSaveWithFormDialogToolbarAction(options: {[key: string]: any}) {
     return new SaveWithFormDialogToolbarAction(formStore, form, router, locales, options, resourceStore);
 }
 
-function getDialogProps(saveWithFormDialogToolbarAction: any): Record<string, any> {
+function getDialogProps(saveWithFormDialogToolbarAction?: any): Record<string, any> {
     const node = saveWithFormDialogToolbarAction.getNode();
 
     if (!node) {

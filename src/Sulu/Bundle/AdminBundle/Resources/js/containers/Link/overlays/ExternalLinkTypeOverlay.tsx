@@ -101,23 +101,23 @@ class ExternalLinkTypeOverlay extends React.Component<LinkTypeOverlayProps> {
 
     handleUrlBlur = this.callUrlChange;
 
-    @action handleHrefChange = (href: string | null | undefined) => {
+    @action handleHrefChange = (href?: string | null | undefined) => {
         this.href = href;
     };
 
     handleMailSubjectBlur = this.callUrlChange;
 
-    @action handleProtocolChange = (protocol: string | null | undefined) => {
+    @action handleProtocolChange = (protocol?: string | null | undefined) => {
         this.protocol = protocol;
     };
 
-    @action handleMailSubjectChange = (mailSubject: string | null | undefined) => {
+    @action handleMailSubjectChange = (mailSubject?: string | null | undefined) => {
         this.mailSubject = mailSubject;
     };
 
     handleMailBodyBlur = this.callUrlChange;
 
-    @action handleMailBodyChange = (mailBody: string | null | undefined) => {
+    @action handleMailBodyChange = (mailBody?: string | null | undefined) => {
         this.mailBody = mailBody;
     };
 

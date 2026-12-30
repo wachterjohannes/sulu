@@ -35,7 +35,7 @@ class SingleAutoComplete<T extends string | number> extends React.Component<Prop
         );
     }
 
-    handleChange = (value: Record<string, any> | null | undefined) => {
+    handleChange = (value?: Record<string, any> | null | undefined) => {
         const {selectionStore} = this.props;
         selectionStore.set(value);
         this.searchStore.clearSearchResults();

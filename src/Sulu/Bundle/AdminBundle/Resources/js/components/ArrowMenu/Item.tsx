@@ -8,7 +8,7 @@ type Props = {
     children: string,
     disabled: boolean,
     icon?: string,
-    onClick?: (value: any) => void,
+    onClick?: (value?: any) => void,
     value: any,
 };
 

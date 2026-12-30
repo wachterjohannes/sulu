@@ -5,7 +5,7 @@ import Input from '../../components/Input/Input';
 import {translate} from '../../utils/Translator';
 
 type Props = {
-    onSearch: (search: string | null | undefined) => void,
+    onSearch: (search?: string | null | undefined) => void,
     value: string | null | undefined,
 };
 
@@ -18,11 +18,11 @@ class Search extends React.Component<Props> {
         this.collapsed = collapsed;
     }
 
-    @action setValue(value: string | null | undefined) {
+    @action setValue(value?: string | null | undefined) {
         this.value = value;
     }
 
-    updateValue(value: string | null | undefined) {
+    updateValue(value?: string | null | undefined) {
         this.setValue(value);
 
         if (value) {
@@ -40,11 +40,11 @@ class Search extends React.Component<Props> {
         }
     }
 
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         this.setValue(value);
     };
 
-    handleKeyPress = (key: string | null | undefined) => {
+    handleKeyPress = (key?: string | null | undefined) => {
         if (key === 'Enter') {
             this.search();
         }

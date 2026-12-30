@@ -123,7 +123,7 @@ class ImageFocusPoint extends React.Component<Props> {
         this.props.onChange(selectedPoint);
     };
 
-    setImageRef = (ref: HTMLImageElement | null | undefined) => {
+    setImageRef = (ref?: HTMLImageElement | null | undefined) => {
         this.imageRef = ref;
     };
 

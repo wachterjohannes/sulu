@@ -8,7 +8,7 @@ import {ResourceLocator} from 'sulu-route-bundle/containers';
 import {translate} from 'sulu-admin-bundle/utils';
 import type {IObservableValue} from 'mobx';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
-import type {PageTreeRouteValue} from '../../types.js';
+import type {PageTreeRouteValue} from '../../types';
 
 type Props = FieldTypeProps<PageTreeRouteValue | null | undefined>;
 
@@ -44,7 +44,7 @@ class PageTreeRoute extends Component<Props> {
         return null;
     }
 
-    handlePageChange = (value: string | null | undefined | number, page: Record<string, any> | null | undefined = {
+    handlePageChange = (value?: string | null | undefined | number, page: Record<string, any> | null | undefined = {
         path: null,
     }): void => {
         const uuid = (value && value.toString()) || undefined;
@@ -59,14 +59,14 @@ class PageTreeRoute extends Component<Props> {
         });
     };
 
-    handleSuffixChange = (value: string | null | undefined): void => {
+    handleSuffixChange = (value?: string | null | undefined): void => {
         this.handleChange({
             ...this.props.value,
             suffix: value,
         });
     };
 
-    handleChange = (value: PageTreeRouteValue | null | undefined) => {
+    handleChange = (value?: PageTreeRouteValue | null | undefined) => {
         const {onChange, onFinish} = this.props;
 
         onChange(value);

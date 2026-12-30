@@ -28,11 +28,11 @@ class Items extends React.Component<Props> {
     parentRef: HTMLDivElement | null | undefined;
     childRef: HTMLUListElement | null | undefined;
 
-    setParentRef = (ref: HTMLDivElement | null | undefined) => {
+    setParentRef = (ref?: HTMLDivElement | null | undefined) => {
         this.parentRef = ref;
     };
 
-    setChildRef = (ref: HTMLUListElement | null | undefined) => {
+    setChildRef = (ref?: HTMLUListElement | null | undefined) => {
         this.childRef = ref;
     };
 

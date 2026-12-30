@@ -82,7 +82,7 @@ class AddContactToolbarAction extends AbstractListToolbarAction {
         };
     }
 
-    @action handlePositionChange = (position: number | null | undefined) => {
+    @action handlePositionChange = (position?: number | null | undefined) => {
         this.position = position;
     };
 

@@ -317,7 +317,7 @@ class Preview extends React.Component<Props> {
         }
     };
 
-    @action setIframe = (iframeRef: Record<string, any> | null | undefined) => {
+    @action setIframe = (iframeRef?: Record<string, any> | null | undefined) => {
         this.iframeRef = iframeRef;
     };
 
@@ -333,7 +333,7 @@ class Preview extends React.Component<Props> {
         this.selectedDeviceOption = value;
     };
 
-    @action handleDateTimeChange = debounce((value: Date | null | undefined) => {
+    @action handleDateTimeChange = debounce((value?: Date | null | undefined) => {
         const {formStore} = this.props;
 
         this.previewStore.setDateTime(value || new Date());
@@ -354,7 +354,7 @@ class Preview extends React.Component<Props> {
         this.updatePreview(toJS(formStore.data));
     };
 
-    handleSegmentChange = (segmentKey: string | null | undefined) => {
+    handleSegmentChange = (segmentKey?: string | null | undefined) => {
         const {formStore} = this.props;
 
         this.previewStore.setSegment(segmentKey);

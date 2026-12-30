@@ -144,7 +144,7 @@ function createCopyLocaleToolbarAction(locales, options = {}) {
     return new CopyLocaleToolbarAction(formStore, form, router, locales, options, resourceStore);
 }
 
-function getDialogProps(copyLocaleToolbarAction: any): Record<string, any> {
+function getDialogProps(copyLocaleToolbarAction?: any): Record<string, any> {
     const node = copyLocaleToolbarAction.getNode();
 
     if (!node) {

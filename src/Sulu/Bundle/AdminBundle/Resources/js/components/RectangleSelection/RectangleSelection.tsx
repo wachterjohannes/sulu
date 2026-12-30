@@ -22,7 +22,7 @@ type Props = {
     minHeight: number | undefined,
     minSizeNotification: boolean,
     minWidth: number | undefined,
-    onChange: (s: SelectionData | null | undefined) => void,
+    onChange: (s?: SelectionData | null | undefined) => void,
     onFinish?: () => void,
     round: boolean,
     usePercentageValues: boolean,

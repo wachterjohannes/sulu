@@ -7,9 +7,9 @@ import searchFieldStyles from './searchField.scss';
 import type {SearchResource} from './types';
 
 type Props = {
-    onQueryChange: (query: string | null | undefined) => void,
+    onQueryChange: (query?: string | null | undefined) => void,
     onSearch: () => void,
-    onSearchResourceChange: (resourceKey: string | null | undefined) => void,
+    onSearchResourceChange: (resourceKey?: string | null | undefined) => void,
     query: string,
     resourceKey: string | null | undefined,
     searchResources: {[searchResource: string]: SearchResource} | null | undefined,
@@ -51,7 +51,7 @@ class SearchField extends React.Component<Props> {
         this.showSearchResources = false;
     };
 
-    @action handleSearchResourceChange = (value: string | null | undefined) => {
+    @action handleSearchResourceChange = (value?: string | null | undefined) => {
         const {onSearchResourceChange, onSearch} = this.props;
         this.showSearchResources = false;
         onSearchResourceChange(value);

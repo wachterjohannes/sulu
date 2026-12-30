@@ -210,7 +210,7 @@ class FilterOverlay extends React.Component<Props> {
         this.presentation = presentation;
     };
 
-    @action handleLimitChange = (limit: number | null | undefined) => {
+    @action handleLimitChange = (limit?: number | null | undefined) => {
         this.limit = limit;
     };
 

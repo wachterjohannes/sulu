@@ -39,7 +39,7 @@ export default class AutoCompletePopover extends React.Component<Props> {
         return this.buttons.findIndex((button) => button === document.activeElement);
     }
 
-    setSuggestionsRef = (suggestionsRef: any) => {
+    setSuggestionsRef = (suggestionsRef?: any) => {
         this.suggestionsRef = suggestionsRef;
     };
 

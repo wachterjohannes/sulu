@@ -1,7 +1,7 @@
 export type Button<T> = {
     disabled?: boolean,
     icon: string,
-    onClick: (value: T | null | undefined) => void,
+    onClick: (value?: T | null | undefined) => void,
     options?: Array<ButtonOption<T>>,
 };
 

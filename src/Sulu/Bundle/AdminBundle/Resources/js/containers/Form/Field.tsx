@@ -18,7 +18,7 @@ type Props = {
     error?: Error | ErrorCollection,
     formInspector: FormInspector,
     name: string,
-    onChange: (name: string, value: any, context?: ChangeContext) => void,
+    onChange: (name: string, value?: any, context?: ChangeContext) => void,
     onFinish: (dataPath: string, schemaPath: string) => void,
     onSuccess: (() => void) | null | undefined,
     router: Router | null | undefined,
@@ -65,7 +65,7 @@ class Field extends React.Component<Props> {
         return jexl.evalSync(schema.visibleCondition, this.conditionData);
     }
 
-    handleChange = (value: any, context?: ChangeContext) => {
+    handleChange = (value?: any, context?: ChangeContext) => {
         const {name, onChange} = this.props;
 
         if (this.disabled) {
@@ -75,7 +75,7 @@ class Field extends React.Component<Props> {
         onChange(name, value, context);
     };
 
-    handleFinish = (subDataPath: string | null | undefined, subSchemaPath: string | null | undefined) => {
+    handleFinish = (subDataPath?: string | null | undefined, subSchemaPath?: string | null | undefined) => {
         const {dataPath, onFinish, schemaPath} = this.props;
 
         // if the fields are nested the field on every path should be finished
@@ -107,7 +107,7 @@ class Field extends React.Component<Props> {
         target.dispatchEvent(focusEvent);
     };
 
-    findErrorKeyword(error: Error | null | undefined | ErrorCollection): string | null | undefined {
+    findErrorKeyword(error?: Error | null | undefined | ErrorCollection): string | null | undefined {
         if (!error) {
             return;
         }

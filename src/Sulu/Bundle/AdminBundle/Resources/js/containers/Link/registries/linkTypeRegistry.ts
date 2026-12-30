@@ -23,7 +23,7 @@ class linkTypeRegistry {
         name: string,
         overlay: ComponentType<LinkTypeOverlayProps>,
         title: string,
-        options: LinkTypeOptions | null | undefined
+        options?: LinkTypeOptions | null | undefined
     ) {
         if (name in this.titles) {
             throw new Error('The key "' + name + '" has already been used for another link type');

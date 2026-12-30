@@ -29,7 +29,7 @@ function deepMerge(base: Record<string, any>, override: Record<string, any>): Re
 }
 
 // json-pointer creates an array when the next segment is numeric; the schema always expects an object
-function setNestedProperty(data: Record<string, any>, key: string, value: unknown) {
+function setNestedProperty(data: Record<string, any>, key: string, value?: unknown) {
     const tokens = key.split('/');
     let current = data;
 

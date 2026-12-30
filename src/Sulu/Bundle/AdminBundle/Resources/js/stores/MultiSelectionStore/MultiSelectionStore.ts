@@ -14,7 +14,7 @@ export default class MultiSelectionStore<T = string | number, U extends {id: T} 
     constructor(
         resourceKey: string,
         selectedItemIds: Array<T>,
-        locale: IObservableValue<string> | null | undefined,
+        locale?: IObservableValue<string> | null | undefined,
         idFilterParameter: string = 'ids',
         requestParameters: {[key: string]: unknown} = {}
     ) {
@@ -57,7 +57,7 @@ export default class MultiSelectionStore<T = string | number, U extends {id: T} 
         this.requestParameters = requestParameters;
     }
 
-    loadItems(itemIds: Array<T> | null | undefined) {
+    loadItems(itemIds?: Array<T> | null | undefined) {
         if (!itemIds || itemIds.length === 0) {
             this.set([]);
             return;

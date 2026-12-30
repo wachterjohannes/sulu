@@ -69,7 +69,7 @@ class ContactDetails extends React.Component<Props> {
         this.addEntry('socialMedia');
     };
 
-    updateValue = (type: string, index: number, property: string, updatedValue: string | null | undefined | number) => {
+    updateValue = (type: string, index: number, property: string, updatedValue?: string | null | undefined | number) => {
         const {onChange, value} = this.props;
 
         const newValue = toJS(value);
@@ -83,23 +83,23 @@ class ContactDetails extends React.Component<Props> {
         onChange(newValue);
     };
 
-    handleEmailChange = (index: number, email: string | null | undefined) => {
+    handleEmailChange = (index: number, email?: string | null | undefined) => {
         this.updateValue('emails', index, 'email', email);
     };
 
-    handlePhoneChange = (index: number, phone: string | null | undefined) => {
+    handlePhoneChange = (index: number, phone?: string | null | undefined) => {
         this.updateValue('phones', index, 'phone', phone);
     };
 
-    handleWebsiteChange = (index: number, website: string | null | undefined) => {
+    handleWebsiteChange = (index: number, website?: string | null | undefined) => {
         this.updateValue('websites', index, 'website', website);
     };
 
-    handleFaxChange = (index: number, fax: string | null | undefined) => {
+    handleFaxChange = (index: number, fax?: string | null | undefined) => {
         this.updateValue('faxes', index, 'fax', fax);
     };
 
-    handleUsernameChange = (index: number, username: string | null | undefined) => {
+    handleUsernameChange = (index: number, username?: string | null | undefined) => {
         this.updateValue('socialMedia', index, 'username', username);
     };
 

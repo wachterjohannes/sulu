@@ -69,21 +69,21 @@ function createDeleteToolbarAction(options = {}) {
     return new DeleteToolbarAction(resourceFormStore, form, router, [], options, resourceStore);
 }
 
-function getNodeChildren(deleteToolbarAction: any): Array<any> {
+function getNodeChildren(deleteToolbarAction?: any): Array<any> {
     return deleteToolbarAction.getNode().props.children;
 }
 
-function getDeleteDialogProps(deleteToolbarAction: any): Record<string, any> {
+function getDeleteDialogProps(deleteToolbarAction?: any): Record<string, any> {
     return getNodeChildren(deleteToolbarAction)[0].props;
 }
 
-function getDeleteReferencedResourceDialogProps(deleteToolbarAction: any): Record<string, any> | null | undefined {
+function getDeleteReferencedResourceDialogProps(deleteToolbarAction?: any): Record<string, any> | null | undefined {
     const node = getNodeChildren(deleteToolbarAction)[1];
 
     return node ? node.props : null;
 }
 
-function getDeleteDependantResourcesDialogProps(deleteToolbarAction: any): Record<string, any> | null | undefined {
+function getDeleteDependantResourcesDialogProps(deleteToolbarAction?: any): Record<string, any> | null | undefined {
     const node = getNodeChildren(deleteToolbarAction)[2];
 
     return node ? node.props : null;

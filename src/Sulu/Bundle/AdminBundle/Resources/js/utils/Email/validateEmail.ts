@@ -1,4 +1,4 @@
-export default function(value: string | null | undefined): boolean {
+export default function(value?: string | null | undefined): boolean {
     if (!value) {
         return false;
     }

@@ -9,7 +9,7 @@ const LIMIT = 50;
 export default class InfiniteLoadingStrategy extends AbstractLoadingStrategy {
     lastLoadedPage: number = 0;
 
-    load(resourceKey: string, options: LoadOptions, parentId: string | null | undefined | number) {
+    load(resourceKey: string, options: LoadOptions, parentId?: string | null | undefined | number) {
         let previousPagesItemsPromise = new RequestPromise((resolve) => resolve(undefined));
         previousPagesItemsPromise.setAbortController(new AbortController());
 

@@ -21,7 +21,7 @@ class Tooltip extends React.Component<Props> {
 
     @observable tooltipRef: any | null | undefined;
 
-    @action setTooltipRef = (ref: any | null | undefined) => {
+    @action setTooltipRef = (ref?: any | null | undefined) => {
         this.tooltipRef = ref;
     };
 

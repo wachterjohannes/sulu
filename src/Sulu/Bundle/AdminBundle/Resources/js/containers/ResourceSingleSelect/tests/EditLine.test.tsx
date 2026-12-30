@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import EditLine from '../EditLine';
 
 type ControlledEditLineProps = {
-    changeSpy: (id: number, value: string | null | undefined) => void,
+    changeSpy: (id: number, value?: string | null | undefined) => void,
 };
 
 type ControlledEditLineState = {
@@ -16,7 +16,7 @@ class ControlledEditLine extends React.Component<ControlledEditLineProps, Contro
         value: 'old',
     };
 
-    handleChange = (id: number, value: string | null | undefined) => {
+    handleChange = (id: number, value?: string | null | undefined) => {
         this.setState({value: value || ''});
         this.props.changeSpy(id, value);
     };

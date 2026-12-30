@@ -1,4 +1,4 @@
-export default function buildQueryString(queryOptions: Record<string, any> | null | undefined) {
+export default function buildQueryString(queryOptions?: Record<string, any> | null | undefined) {
     const options = queryOptions;
     if (!options) {
         return '';

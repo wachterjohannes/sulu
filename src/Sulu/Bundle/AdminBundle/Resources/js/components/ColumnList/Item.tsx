@@ -70,7 +70,7 @@ class Item extends React.Component<Props> {
         }
     };
 
-    @action handleOrderChange = (order: string | null | undefined) => {
+    @action handleOrderChange = (order?: string | null | undefined) => {
         if (!order) {
             this.order = undefined;
         }

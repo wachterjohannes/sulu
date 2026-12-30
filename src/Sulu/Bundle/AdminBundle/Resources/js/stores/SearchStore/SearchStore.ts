@@ -14,7 +14,7 @@ export default class SearchStore {
         resourceKey: string,
         searchProperties: Array<string>,
         options: Record<string, any> = {},
-        locale: IObservableValue<string> | null | undefined
+        locale?: IObservableValue<string> | null | undefined
     ) {
         this.resourceKey = resourceKey;
         this.searchProperties = searchProperties;

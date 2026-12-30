@@ -5,7 +5,7 @@ export type SubscriptionConfig = {
 
 let subscriptionConfig: SubscriptionConfig | null | undefined;
 
-export function setSubscriptionConfig(config: SubscriptionConfig | null | undefined) {
+export function setSubscriptionConfig(config?: SubscriptionConfig | null | undefined) {
     subscriptionConfig = config;
 }
 

@@ -77,7 +77,7 @@ function createDeleteDraftToolbarAction(options = {}) {
     return new DeleteDraftToolbarAction(formStore, form, router, [], options, resourceStore);
 }
 
-function getDialogProps(deleteDraftToolbarAction: any): Record<string, any> {
+function getDialogProps(deleteDraftToolbarAction?: any): Record<string, any> {
     const node = deleteDraftToolbarAction.getNode();
 
     if (!node) {

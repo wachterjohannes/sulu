@@ -9,7 +9,7 @@ type Props = {
     onBlur: () => void,
     onRemove: (index: number) => void,
     onTypeChange: (index: number, type: number) => void,
-    onUsernameChange: (index: number, fax: string | null | undefined) => void,
+    onUsernameChange: (index: number, fax?: string | null | undefined) => void,
     type: number,
     username: string | null | undefined,
 };
@@ -17,7 +17,7 @@ type Props = {
 export default class SocialMedia extends React.Component<Props> {
     static types: FormFieldTypes;
 
-    handleInputChange = (username: string | null | undefined) => {
+    handleInputChange = (username?: string | null | undefined) => {
         const {index, onUsernameChange} = this.props;
 
         onUsernameChange(index, username);

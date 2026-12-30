@@ -12,7 +12,7 @@ type Props = {
 export default class Menu extends React.PureComponent<Props> {
     static Divider = Divider;
 
-    setRef = (ref: HTMLUListElement | null | undefined) => {
+    setRef = (ref?: HTMLUListElement | null | undefined) => {
         const {menuRef} = this.props;
         if (menuRef && ref) {
             menuRef(ref);

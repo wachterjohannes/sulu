@@ -7,7 +7,7 @@ export default class DetailLinkItemAction extends AbstractListItemAction {
         this.router.navigateToResourceView('detail', resourceKey, attributes);
     };
 
-    getItemActionConfig(item: Record<string, any> | null | undefined) {
+    getItemActionConfig(item?: Record<string, any> | null | undefined) {
         const {
             icon = 'su-eye',
             resource_key_property: resourceKeyProperty = 'resourceKey',

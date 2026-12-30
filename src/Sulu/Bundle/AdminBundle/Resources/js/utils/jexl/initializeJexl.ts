@@ -1,8 +1,8 @@
 import jexl from 'jexl';
 
 // See https://github.com/TomFrost/Jexl/blob/471f167b3ae77924b8eb409ad68d47f75ac930fb/lib/grammar.js#L91
-const andBinaryOpFunc = (left: any, right: any): any => {
-    return left.eval().then((leftVal: any) => {
+const andBinaryOpFunc = (left?: any, right?: any): any => {
+    return left.eval().then((leftVal?: any) => {
         if (!leftVal) {
             return leftVal;
         }
@@ -12,8 +12,8 @@ const andBinaryOpFunc = (left: any, right: any): any => {
 };
 
 // See https://github.com/TomFrost/Jexl/blob/471f167b3ae77924b8eb409ad68d47f75ac930fb/lib/grammar.js#L101
-const orBinaryOpFunc = (left: any, right: any): any => {
-    return left.eval().then((leftVal: any): any => {
+const orBinaryOpFunc = (left?: any, right?: any): any => {
+    return left.eval().then((leftVal?: any): any => {
         if (leftVal) {
             return leftVal;
         }

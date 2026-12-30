@@ -14,7 +14,7 @@ type Props = {
     disabled: boolean,
     locale: IObservableValue<string>,
     onChange: (arg0: TeaserSelectionValue) => void,
-    onItemClick?: (id: number | string, item: TeaserItem | null | undefined) => void,
+    onItemClick?: (id: number | string, item?: TeaserItem | null | undefined) => void,
     presentations?: Array<PresentationItem>,
     value: TeaserSelectionValue,
 };
@@ -183,11 +183,11 @@ class TeaserSelection extends React.Component<Props> {
         this.openedOverlay = undefined;
     };
 
-    @action handleAddClick = (provider: string | null | undefined) => {
+    @action handleAddClick = (provider?: string | null | undefined) => {
         this.openedOverlay = provider;
     };
 
-    @action handlePresentationClick = (presentation: string | null | undefined) => {
+    @action handlePresentationClick = (presentation?: string | null | undefined) => {
         const {onChange, value} = this.props;
 
         onChange({

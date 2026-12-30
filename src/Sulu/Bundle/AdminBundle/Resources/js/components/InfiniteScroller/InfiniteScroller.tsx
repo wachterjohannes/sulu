@@ -39,7 +39,7 @@ export default class InfiniteScroller extends React.PureComponent<Props> {
         this.bindScrollListener();
     }
 
-    getScrollContainer(parentContainer: any) {
+    getScrollContainer(parentContainer?: any) {
         if (!parentContainer || parentContainer === window.document) {
             return window.document.body;
         }
@@ -53,13 +53,13 @@ export default class InfiniteScroller extends React.PureComponent<Props> {
 
     // We have to check for the overflow property inside the styling to detect if the container is scrollable
     // otherwise (using scrollHeight) we would have issues with async content loads leading to wrong container sizes.
-    isScrollable(el: any): boolean {
+    isScrollable(el?: any): boolean {
         const overflowY = window.getComputedStyle(el)['overflow-y'];
 
         return overflowY === 'auto' || overflowY === 'scroll';
     }
 
-    setRef = (ref: HTMLElement | null | undefined) => {
+    setRef = (ref?: HTMLElement | null | undefined) => {
         this.elementRef = ref;
     };
 

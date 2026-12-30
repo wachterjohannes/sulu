@@ -1,6 +1,6 @@
 import {render} from '@testing-library/react';
 import React from 'react';
-import Menu from '../Menu.js';
+import Menu from '../Menu';
 
 test('The component should render a menu list', () => {
     const {container} = render(

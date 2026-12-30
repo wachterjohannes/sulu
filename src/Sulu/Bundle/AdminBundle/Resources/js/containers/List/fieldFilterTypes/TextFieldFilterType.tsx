@@ -4,12 +4,12 @@ import AbstractFieldFilterType from './AbstractFieldFilterType';
 
 
 class TextFieldFilterType extends AbstractFieldFilterType<{eq: string} | null | undefined> {
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         const {onChange} = this;
         onChange(value ? {eq: value} : undefined);
     };
 
-    setInputRef(ref: HTMLInputElement | null | undefined) {
+    setInputRef(ref?: HTMLInputElement | null | undefined) {
         if (ref) {
             ref.focus();
         }
@@ -27,7 +27,7 @@ class TextFieldFilterType extends AbstractFieldFilterType<{eq: string} | null | 
         );
     }
 
-    getValueNode(value: {eq: string} | null | undefined) {
+    getValueNode(value?: {eq: string} | null | undefined) {
         return Promise.resolve(value ? value.eq : null);
     }
 }

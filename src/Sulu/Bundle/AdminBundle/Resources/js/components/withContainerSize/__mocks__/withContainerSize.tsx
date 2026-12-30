@@ -14,7 +14,7 @@ export default function withContainerSize(Component: ComponentType<any>) {
             }
         }
 
-        setComponent = (c: any) => this.component = c;
+        setComponent = (c?: any) => this.component = c;
 
         render() {
             const props = {

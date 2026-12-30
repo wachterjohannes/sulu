@@ -31,7 +31,7 @@ class ForgotPasswordForm extends React.Component<Props> {
         return !this.user;
     }
 
-    @action setInputRef = (ref: any | null | undefined) => {
+    @action setInputRef = (ref?: any | null | undefined) => {
         this.inputRef = ref;
     };
 
@@ -41,7 +41,7 @@ class ForgotPasswordForm extends React.Component<Props> {
         }
     }
 
-    @action handleUserChange = (user: string | null | undefined) => {
+    @action handleUserChange = (user?: string | null | undefined) => {
         this.user = user;
     };
 

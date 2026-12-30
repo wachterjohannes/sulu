@@ -13,7 +13,7 @@ type Props<T, U, V, W> = {
     label?: string,
     leftButton?: Button<U>,
     loading: boolean,
-    onItemClick?: (itemId: T, value: W | null | undefined) => void,
+    onItemClick?: (itemId: T, value?: W | null | undefined) => void,
     onItemEdit?: (itemId: T) => void,
     onItemRemove?: (itemId: T) => void,
     onItemsSorted?: (oldIndex: number, newIndex: number) => void,

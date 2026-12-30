@@ -1,4 +1,3 @@
-// @flow
 import {isObservableArray, toJS} from 'mobx';
 import '@testing-library/jest-dom';
 

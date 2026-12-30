@@ -6,7 +6,7 @@ class ResourceFormStoreFactory {
         resourceStore: ResourceStore,
         formKey: string,
         options: Record<string, any> = {},
-        metadataOptions: Record<string, any> | null | undefined
+        metadataOptions?: Record<string, any> | null | undefined
     ) {
         return new ResourceFormStore(resourceStore, formKey, options, metadataOptions);
     }

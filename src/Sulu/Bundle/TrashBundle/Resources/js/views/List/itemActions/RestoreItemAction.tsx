@@ -73,7 +73,7 @@ export default class RestoreItemAction extends AbstractListItemAction {
             }));
     };
 
-    getItemActionConfig(item: Record<string, any> | null | undefined) {
+    getItemActionConfig(item?: Record<string, any> | null | undefined) {
         return {
             icon: 'su-process',
             onClick: item?.id ? () => this.handleRestoreClick(item.id, item?.resourceKey) : undefined,

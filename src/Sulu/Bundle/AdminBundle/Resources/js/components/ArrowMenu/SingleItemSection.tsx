@@ -6,7 +6,7 @@ import type {ReactNode} from 'react';
 type Props = {
     children: ReactNode,
     icon: string,
-    onChange: (value: any) => void,
+    onChange: (value?: any) => void,
     title?: string,
     value: any | null | undefined,
 };
@@ -16,7 +16,7 @@ export default class SingleItemSection extends React.PureComponent<Props> {
         icon: 'su-check',
     };
 
-    handleItemClick = (value: any) => {
+    handleItemClick = (value?: any) => {
         this.props.onChange(value);
     };
 

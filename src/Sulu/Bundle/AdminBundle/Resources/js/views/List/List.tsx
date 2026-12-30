@@ -23,7 +23,7 @@ const DEFAULT_LIMIT = 10;
 type Props = ViewProps & {
     locale?: IObservableValue<string>,
     locales?: Array<string>,
-    onItemAdd?: (parentId: string | null | undefined | number) => void,
+    onItemAdd?: (parentId?: string | null | undefined | number) => void,
     onItemClick?: (itemId: string | number) => void,
     resourceStore?: ResourceStore,
     title?: string,
@@ -194,7 +194,7 @@ class List extends React.Component<Props> {
         attributes: Record<string, any>,
         routerAttributesToListRequest: {[key: string | number]: string},
         resourceStorePropertiesToListRequest: {[key: string | number]: string},
-        resourceStore: ResourceStore | null | undefined
+        resourceStore?: ResourceStore | null | undefined
     ) {
         const listStoreOptions = requestParameters ? requestParameters : {};
         routerAttributesToListRequest = toJS(routerAttributesToListRequest);
@@ -301,7 +301,7 @@ class List extends React.Component<Props> {
         this.toolbarActions.forEach((toolbarAction) => toolbarAction.destroy());
     }
 
-    addItem = (parentId: string | null | undefined | number) => {
+    addItem = (parentId?: string | null | undefined | number) => {
         const {onItemAdd, router} = this.props;
         const {
             route: {
@@ -337,7 +337,7 @@ class List extends React.Component<Props> {
         router.navigate(editView, {id: itemId, locale: this.locale.get()});
     };
 
-    getItemActionConfigs = (item: Record<string, any> | null | undefined): Array<ItemActionConfig> => {
+    getItemActionConfigs = (item?: Record<string, any> | null | undefined): Array<ItemActionConfig> => {
         return this.itemActions.map((itemAction) => itemAction.getItemActionConfig(item));
     };
 
@@ -357,7 +357,7 @@ class List extends React.Component<Props> {
         this.showSuccess.set(true);
     };
 
-    setListRef = (list: ComponentRef<typeof ListContainer> | null | undefined) => {
+    setListRef = (list?: ComponentRef<typeof ListContainer> | null | undefined) => {
         this.list = list;
     };
 

@@ -114,7 +114,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
         super(listStore, list, router, locales, resourceStore, options);
     }
 
-    @action setDropzoneRef = (ref: ComponentRef<typeof Dropzone> | null | undefined) => {
+    @action setDropzoneRef = (ref?: ComponentRef<typeof Dropzone> | null | undefined) => {
         this.dropzoneRef = ref;
     };
 

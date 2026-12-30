@@ -15,8 +15,8 @@ type Props = {
     className?: string,
     disabled: boolean,
     id?: string,
-    inputRef?: (ref: HTMLInputElement | null | undefined) => void,
-    onChange: (value: Date | null | undefined) => void,
+    inputRef?: (ref?: HTMLInputElement | null | undefined) => void,
+    onChange: (value?: Date | null | undefined) => void,
     options: {
         dateFormat?: string | null | undefined | boolean,
         timeFormat?: string | null | undefined | boolean,
@@ -48,7 +48,7 @@ class DatePicker extends React.Component<Props> {
         this.open = open;
     }
 
-    @action setValue(value: string | null | undefined | Date | null | undefined | Moment | null | undefined) {
+    @action setValue(value?: string | null | undefined | Date | null | undefined | Moment | null | undefined) {
         this.value = value;
     }
 
@@ -56,7 +56,7 @@ class DatePicker extends React.Component<Props> {
         this.showError = showError;
     }
 
-    @action setInputRef = (ref: any | null | undefined) => {
+    @action setInputRef = (ref?: any | null | undefined) => {
         this.inputRef = ref;
     };
 
@@ -74,7 +74,7 @@ class DatePicker extends React.Component<Props> {
         this.setValue(this.props.value);
     }
 
-    handleChange = (date: Date | null | undefined) => {
+    handleChange = (date?: Date | null | undefined) => {
         this.inputChanged = false;
         this.props.onChange(date);
 

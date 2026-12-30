@@ -11,7 +11,7 @@ const LOADER_SIZE = 25;
 type Props<T> = {
     active: boolean,
     activeClassName?: string,
-    buttonRef?: (ref: HTMLButtonElement | null | undefined) => void,
+    buttonRef?: (ref?: HTMLButtonElement | null | undefined) => void,
     children?: ReactNode,
     className?: string,
     disabled: boolean,

@@ -29,7 +29,7 @@ class EditOverlay extends React.Component<Props> {
         this.updateDataDisposer = autorun(() => this.updateData(this.props.resourceListStore.data));
     }
 
-    setInputRef = (inputRef: HTMLInputElement | null | undefined) => {
+    setInputRef = (inputRef?: HTMLInputElement | null | undefined) => {
         if (inputRef) {
             inputRef.focus();
         }
@@ -43,7 +43,7 @@ class EditOverlay extends React.Component<Props> {
         this.updateDataDisposer();
     }
 
-    @action handleEditLineChange = (index: number, value: string | null | undefined) => {
+    @action handleEditLineChange = (index: number, value?: string | null | undefined) => {
         const {displayProperty} = this.props;
         this.data[index][displayProperty] = value;
     };

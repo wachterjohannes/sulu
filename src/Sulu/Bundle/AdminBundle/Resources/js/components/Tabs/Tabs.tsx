@@ -64,19 +64,19 @@ class Tabs extends React.Component<Props> {
         }
     }
 
-    setTabsRef = (ref: HTMLDivElement | null | undefined) => {
+    setTabsRef = (ref?: HTMLDivElement | null | undefined) => {
         this.tabsRef = ref;
     };
 
-    setTabsContainerWrapperRef = (ref: HTMLDivElement | null | undefined) => {
+    setTabsContainerWrapperRef = (ref?: HTMLDivElement | null | undefined) => {
         this.tabsContainerWrapperRef = ref;
     };
 
-    setTabsContainerRef = (ref: HTMLUListElement | null | undefined) => {
+    setTabsContainerRef = (ref?: HTMLUListElement | null | undefined) => {
         this.tabsContainerRef = ref;
     };
 
-    setDropdownButtonRef = (ref: HTMLButtonElement | null | undefined) => {
+    setDropdownButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
         this.dropdownButtonRef = ref;
     };
 
@@ -134,7 +134,7 @@ class Tabs extends React.Component<Props> {
         this.updateTabWidths();
     };
 
-    @action setTabRef = (index: number, ref: HTMLLIElement | null | undefined) => {
+    @action setTabRef = (index: number, ref?: HTMLLIElement | null | undefined) => {
         if (this.tabRefs.get(index) !== ref) {
             this.tabRefs.set(index, ref);
         }
@@ -148,13 +148,13 @@ class Tabs extends React.Component<Props> {
         this.dropdownOpen = false;
     };
 
-    changeTab = (selectedTabIndex: number | null | undefined) => {
+    changeTab = (selectedTabIndex?: number | null | undefined) => {
         if (selectedTabIndex !== undefined && selectedTabIndex !== null) {
             this.props.onSelect(selectedTabIndex);
         }
     };
 
-    handleTabClick = (selectedTabIndex: number | null | undefined) => {
+    handleTabClick = (selectedTabIndex?: number | null | undefined) => {
         this.changeTab(selectedTabIndex);
     };
 

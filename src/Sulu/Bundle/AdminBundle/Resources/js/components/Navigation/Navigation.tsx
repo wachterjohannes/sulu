@@ -36,7 +36,7 @@ class Navigation extends React.Component<Props> {
 
     @observable expandedChild: any = null;
 
-    @action setExpandedChild(value: any) {
+    @action setExpandedChild(value?: any) {
         this.expandedChild = value;
     }
 
@@ -67,7 +67,7 @@ class Navigation extends React.Component<Props> {
         this.setExpandedChild(newExpandedChild);
     };
 
-    handleItemClick = (value: any) => {
+    handleItemClick = (value?: any) => {
         if (this.expandedChild === value) {
             this.setExpandedChild(null);
 

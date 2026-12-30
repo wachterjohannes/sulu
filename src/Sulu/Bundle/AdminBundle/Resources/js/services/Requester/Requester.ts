@@ -109,7 +109,7 @@ function transformRequestData(data: Record<string, any> | Array<Record<string, a
     return transformRequestObject(data);
 }
 
-function handleResponse(response: Response, options: Record<string, any> | null | undefined): Response {
+function handleResponse(response: Response, options?: Record<string, any> | null | undefined): Response {
     for (const handleResponseHook of Requester.handleResponseHooks) {
         handleResponseHook(response, options);
     }
@@ -117,7 +117,7 @@ function handleResponse(response: Response, options: Record<string, any> | null 
     return response;
 }
 
-function handleJsonResponse(response: Response, options: Record<string, any> | null | undefined): Promise<Record<string, any> | Array<Record<string, any>>> {
+function handleJsonResponse(response: Response, options?: Record<string, any> | null | undefined): Promise<Record<string, any> | Array<Record<string, any>>> {
     response = handleResponse(response, options);
 
     if (!response.ok) {
@@ -138,7 +138,7 @@ function handleJsonResponse(response: Response, options: Record<string, any> | n
     });
 }
 
-function handleObjectResponse(response: Response, options: Record<string, any> | null | undefined): Promise<Record<string, any>> {
+function handleObjectResponse(response: Response, options?: Record<string, any> | null | undefined): Promise<Record<string, any>> {
     return handleJsonResponse(response, options).then((response) => {
         if (isArrayLike(response)) {
             throw Error('Response was expected to be an object, but an array was given');
@@ -179,7 +179,7 @@ export default class Requester {
             .then((response) => handleObjectResponse(response, options));
     }
 
-    static post(url: string, data: Record<string, any> | null | undefined): RequestPromise<Record<string, any>> {
+    static post(url: string, data?: Record<string, any> | null | undefined): RequestPromise<Record<string, any>> {
         const options = {
             ...defaultOptions,
             method: 'POST',

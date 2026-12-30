@@ -255,23 +255,23 @@ export default class InternalLinkPlugin extends Plugin {
         this.openOverlay = undefined;
     };
 
-    @action handleQueryChange = (query: string | null | undefined) => {
+    @action handleQueryChange = (query?: string | null | undefined) => {
         this.query = query;
     };
 
-    @action handleAnchorChange = (anchor: string | null | undefined) => {
+    @action handleAnchorChange = (anchor?: string | null | undefined) => {
         this.anchor = anchor;
     };
 
-    @action handleTargetChange = (target: string | null | undefined) => {
+    @action handleTargetChange = (target?: string | null | undefined) => {
         this.target = target;
     };
 
-    @action handleTitleChange = (title: string | null | undefined) => {
+    @action handleTitleChange = (title?: string | null | undefined) => {
         this.title = title;
     };
 
-    @action handleHrefChange = (id: string | null | undefined | number, item: Record<string, any> | null | undefined) => {
+    @action handleHrefChange = (id?: string | null | undefined | number, item?: Record<string, any> | null | undefined) => {
         this.id = id;
         this.defaultText = item ? item.title : undefined;
     };

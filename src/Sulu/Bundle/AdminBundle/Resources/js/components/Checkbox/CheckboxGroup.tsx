@@ -15,7 +15,7 @@ export default class CheckboxGroup<T extends string | number> extends React.Pure
         disabled: false,
     };
 
-    handleChange: (checked: boolean, changedValue: T | null | undefined) => void = (checked, changedValue) => {
+    handleChange: (checked: boolean, changedValue?: T | null | undefined) => void = (checked, changedValue) => {
         const {onChange, values} = this.props;
 
         if (checked && changedValue) {

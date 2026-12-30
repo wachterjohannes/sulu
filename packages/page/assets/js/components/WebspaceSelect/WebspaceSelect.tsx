@@ -39,7 +39,7 @@ class WebspaceSelect extends React.Component<Props> {
         const {children, value} = this.props;
         let displayValue = '';
 
-        React.Children.forEach(children, (child: any) => {
+        React.Children.forEach(children, (child?: any) => {
             if (value === child.props.value) {
                 displayValue = child.props.children;
             }

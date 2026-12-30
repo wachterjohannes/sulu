@@ -3,7 +3,7 @@ import type {Component, ReactElement} from 'react';
 import type {AttributeMap} from '../../services/Router';
 
 export type ViewProps = {
-    children?: (arg0: Record<string, any> | null | undefined) => ReactElement<any> | null,
+    children?: (arg0?: Record<string, any> | null | undefined) => ReactElement<any> | null,
     isRootView?: boolean,
     route: Route,
     router: Router,

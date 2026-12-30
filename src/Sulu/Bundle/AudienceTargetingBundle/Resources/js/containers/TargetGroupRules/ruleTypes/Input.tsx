@@ -3,7 +3,7 @@ import {Input as InputComponent} from 'sulu-admin-bundle/components';
 import type {RuleTypeProps} from '../types';
 
 export default class Input extends React.Component<RuleTypeProps> {
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         const {
             onChange,
             options: {

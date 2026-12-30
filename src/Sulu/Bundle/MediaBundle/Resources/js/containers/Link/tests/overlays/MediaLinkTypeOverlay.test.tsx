@@ -5,9 +5,9 @@ import MediaLinkTypeOverlay from '../../overlays/MediaLinkTypeOverlay';
 
 type Props = {
     href?: string | null | undefined | number,
-    onAnchorChange?: ((anchor: string | null | undefined) => void) | null | undefined,
+    onAnchorChange?: ((anchor?: string | null | undefined) => void) | null | undefined,
     onTargetChange?: ((target: string) => void) | null | undefined,
-    onTitleChange?: ((title: string | null | undefined) => void) | null | undefined,
+    onTitleChange?: ((title?: string | null | undefined) => void) | null | undefined,
 };
 
 const mockReact = require('react');

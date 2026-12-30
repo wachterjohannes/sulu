@@ -11,7 +11,7 @@ type Props = {
     locale: IObservableValue<string>,
     mode: string,
     onBlur?: () => void,
-    onChange: (value: string | null | undefined) => void,
+    onChange: (value?: string | null | undefined) => void,
     value: string | null | undefined,
 };
 
@@ -71,7 +71,7 @@ class ResourceLocator extends React.Component<Props> {
         return value.substring(this.fixed.length);
     }
 
-    handleChange = (value: string | null | undefined) => {
+    handleChange = (value?: string | null | undefined) => {
         const {mode, onChange, locale} = this.props;
 
         if (value) {

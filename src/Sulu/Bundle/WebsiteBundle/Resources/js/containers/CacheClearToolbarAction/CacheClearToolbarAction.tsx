@@ -11,7 +11,7 @@ export default class CacheClearToolbarAction {
     @observable cacheClearing = false;
     @observable showDialog = false;
 
-    constructor(webspaceKey: string | null | undefined) {
+    constructor(webspaceKey?: string | null | undefined) {
         this.webspaceKey = webspaceKey;
     }
 

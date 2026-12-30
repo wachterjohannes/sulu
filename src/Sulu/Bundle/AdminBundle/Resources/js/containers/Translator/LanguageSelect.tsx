@@ -34,11 +34,11 @@ class LanguageSelect extends Component<Props> {
     @observable searchTerm: string = '';
     @observable buttonRef: any | null | undefined;
 
-    setButtonRef = (ref: any | null | undefined) => {
+    setButtonRef = (ref?: any | null | undefined) => {
         this.setButtonRefAction(ref);
     };
 
-    @action setButtonRefAction = (ref: any | null | undefined) => {
+    @action setButtonRefAction = (ref?: any | null | undefined) => {
         this.buttonRef = ref;
     };
 
@@ -51,7 +51,7 @@ class LanguageSelect extends Component<Props> {
         this.open = false;
     };
 
-    @action handleSearchChange = (searchTerm: string | null | undefined) => {
+    @action handleSearchChange = (searchTerm?: string | null | undefined) => {
         this.searchTerm = searchTerm || '';
     };
 

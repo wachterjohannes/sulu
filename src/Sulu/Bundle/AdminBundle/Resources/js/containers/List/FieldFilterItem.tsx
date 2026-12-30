@@ -17,7 +17,7 @@ type Props = {
     filterType: string | null | undefined,
     filterTypeParameters: {[key: string]: unknown} | null | undefined,
     label: string,
-    onChange: (column: string, value: unknown) => void,
+    onChange: (column: string, value?: unknown) => void,
     onClick: (column: string) => void,
     onClose: () => void,
     onDelete: (column: string) => void,
@@ -115,11 +115,11 @@ class FieldFilterItem extends React.Component<Props> {
         this.valueNodeLoading = valueNodeLoading;
     }
 
-    @action setValueNode(valueNode: ReactNode | null | undefined) {
+    @action setValueNode(valueNode?: ReactNode | null | undefined) {
         this.valueNode = valueNode;
     }
 
-    @action handleFieldFilterTypeChange = (value: unknown) => {
+    @action handleFieldFilterTypeChange = (value?: unknown) => {
         this.value = value;
     };
 
