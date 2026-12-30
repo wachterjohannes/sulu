@@ -1,0 +1,23 @@
+import {Command} from '@ckeditor/ckeditor5-core';
+
+export default class ExternalUnlinkCommand extends Command {
+    attributesToRemove: Array<string>;
+
+    constructor(editor: Record<string, any>, attributeToRemove: Array<string>) {
+        super(editor);
+
+        this.attributesToRemove = attributeToRemove;
+    }
+
+    execute() {
+        this.editor.model.change((writer) => {
+            const selection = this.editor.model.document.selection;
+            const firstPosition = selection.getFirstPosition();
+            const textNode = firstPosition.textNode || firstPosition.nodeBefore;
+
+            this.attributesToRemove.forEach((attributeToRemove) => {
+                writer.removeAttribute(attributeToRemove, textNode);
+            });
+        });
+    }
+}

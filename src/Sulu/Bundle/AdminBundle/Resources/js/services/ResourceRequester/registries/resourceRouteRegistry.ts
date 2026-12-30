@@ -1,0 +1,90 @@
+import {isArrayLike, toJS} from 'mobx';
+import symfonyRouting from 'fos-jsrouting/router';
+import log from 'loglevel';
+import {transformDateForUrl} from '../../../utils/Date';
+import type {EndpointConfiguration} from '../types';
+
+function transformParameter(parameter) {
+    return isArrayLike(parameter)
+        ? parameter.map(transformParameter).join(',')
+        : parameter instanceof Date
+            ? transformDateForUrl(parameter)
+            : parameter instanceof Object ? transformParameters(parameter) : toJS(parameter);
+}
+
+function transformParameters(parameters) {
+    return Object.keys(parameters)
+        .filter((parameterKey) => parameters[parameterKey] !== undefined)
+        .reduce((transformedParameters, parameterKey) => {
+            const value = toJS(parameters[parameterKey]);
+
+            transformedParameters[parameterKey] = transformParameter(value);
+            return transformedParameters;
+        }, {});
+}
+
+// The router leaves ";" unencoded in the query. Some proxies and PHP setups treat it as a parameter separator.
+function encodeSemicolonsInQuery(url: string): string {
+    return url.replace(/\?.*/, (query) => query.replace(/;/g, '%3B'));
+}
+
+class ResourceRouteRegistry {
+    endpoints: EndpointConfiguration = {};
+
+    configurationPromises: {[key: string]: Promise<Record<string, any>>} = {};
+
+    clear() {
+        this.endpoints = {};
+        this.configurationPromises = {};
+    }
+
+    setRoutingData(data: Record<string, any>) {
+        symfonyRouting.setRoutingData(data);
+    }
+
+    setEndpoints(endpoints: EndpointConfiguration) {
+        this.endpoints = endpoints;
+    }
+
+    // @deprecated
+    getDetailUrl(resourceKey: string, parameters: Record<string, any> = {}) {
+        log.warn(
+            'The "getDetailUrl" method is deprecated since version 2.6 and will be removed. ' +
+            'Use the "getUrl" option instead.'
+        );
+
+        return this.getUrl('detail', resourceKey, parameters);
+    }
+
+    // @deprecated
+    getListUrl(resourceKey: string, parameters: Record<string, any> = {}) {
+        log.warn(
+            'The "getListUrl" method is deprecated since version 2.6 and will be removed. ' +
+            'Use the "getUrl" option instead.'
+        );
+
+        return this.getUrl('list', resourceKey, parameters);
+    }
+
+    getUrl(type: string, resourceKey: string, parameters: Record<string, any> = {}) {
+        if (!this.endpoints[resourceKey]) {
+            throw new Error(
+                'There are no routes for the resourceKey "' + resourceKey + '"!' +
+                '\n\nRegistered keys: ' + Object.keys(this.endpoints).sort().join(', ')
+            );
+        }
+
+        if (!this.endpoints[resourceKey].routes[type]) {
+            throw new Error('There is no "' + type + '" route for the resourceKey "' + resourceKey + '"');
+        }
+
+        const url = symfonyRouting.generate(
+            this.endpoints[resourceKey].routes[type],
+            transformParameters(parameters)
+        );
+
+        return encodeSemicolonsInQuery(url);
+    }
+}
+
+export default new ResourceRouteRegistry();
