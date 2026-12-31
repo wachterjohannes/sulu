@@ -257,19 +257,69 @@ test('DatePicker should change the time when the button is released', async() =>
     expect(onChange).toHaveBeenLastCalledWith(new Date(2020, 0, 31, 0, 59));
 });
 
-test('DatePicker should complete the time as soon as it is unambiguous and keep additional characters', async() => {
+test.each([
+    ['11:59 PM', '11:59 PM', 23],
+    ['11:59 pm', '11:59 PM', 23],
+    ['11:59 p.m.', '11:59 PM', 23],
+    ['11:59 AM', '11:59 AM', 11],
+])('DatePicker should not duplicate characters when typing "%s"', async(text, expectedText, expectedHours) => {
+    const user = userEvent.setup();
     const onChange = jest.fn();
     const options = {dateFormat: false, timeFormat: 'h:mm A'};
-    render(<DatePicker onChange={onChange} options={options} value={undefined} />);
+    render(<DatePicker onChange={onChange} options={options} placeholder="My placeholder" value={undefined} />);
 
-    const input: HTMLInputElement = screen.getByRole('textbox');
-    await userEvent.type(input, '11:59 ');
+    const input = screen.getByPlaceholderText('My placeholder');
+    await user.type(input, text);
+
+    expect(input).toHaveValue(expectedText);
+    expect(onChange.mock.calls[onChange.mock.calls.length - 1][0].getHours()).toBe(expectedHours);
+});
+
+test('DatePicker should complete "P" to "PM" on blur', async() => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const options = {dateFormat: false, timeFormat: 'h:mm A'};
+    render(<DatePicker onChange={onChange} options={options} placeholder="My placeholder" value={undefined} />);
+
+    const input = screen.getByPlaceholderText('My placeholder');
+    await user.type(input, '11:59 P');
+    expect(input).toHaveValue('11:59 P');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.tab();
+    expect(input).toHaveValue('11:59 PM');
+    expect(onChange.mock.calls[0][0].getHours()).toBe(23);
+});
+
+test('DatePicker should allow to change an existing value from "PM" to "AM"', async() => {
+    const user = userEvent.setup();
+    const Field = () => {
+        const [value, setValue] = React.useState<Date | null | undefined>(new Date(Date.UTC(2020, 1, 1, 22, 59)));
+
+        return (
+            <DatePicker
+                onChange={setValue}
+                options={{dateFormat: false, timeFormat: 'h:mm A'}}
+                placeholder="My placeholder"
+                value={value}
+            />
+        );
+    };
+    render(<Field />);
+
+    const input = screen.getByPlaceholderText('My placeholder');
+    expect(input).toHaveValue('11:59 PM');
+
+    await user.type(input, '{Backspace}{Backspace}');
     expect(input).toHaveValue('11:59 ');
 
-    await userEvent.type(input, 'p');
-    expect(input).toHaveValue('11:59 PM');
-    expect(onChange.mock.calls.pop()[0].getHours()).toEqual(23);
+    await user.type(input, 'AM');
+    await user.tab();
+    expect(input).toHaveValue('11:59 AM');
 
-    await userEvent.type(input, 'M');
-    expect(input).toHaveValue('11:59 PMM');
+    // the same value is entered again
+    await user.type(input, '{Backspace}');
+    expect(input).toHaveValue('11:59 A');
+    await user.tab();
+    expect(input).toHaveValue('11:59 AM');
 });

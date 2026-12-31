@@ -27,6 +27,11 @@ type Props = {
     value: Date | null | undefined,
 };
 
+// matches e.g. "11:59 P", which is already accepted, although the user is still typing "PM"
+const INCOMPLETE_MERIDIEM_REGEX = /\d\s*[ap](\.m?)?$/i;
+
+const isIncomplete = (value: unknown) => typeof value === 'string' && INCOMPLETE_MERIDIEM_REGEX.test(value);
+
 const DatePicker = extendable(function DatePicker(props: Props, self) {
     const {className, disabled, placeholder, valid} = props;
 
@@ -119,7 +124,15 @@ const DatePicker = extendable(function DatePicker(props: Props, self) {
 
         self.handleInputBlur = () => {
             if (self.inputChanged && typeof self.value === 'string') {
-                self.handleChange(parseDate(self.value, self.getFormat()));
+                const date = parseDate(self.value, self.getFormat());
+                const incomplete = isIncomplete(self.value);
+
+                self.handleChange(date);
+
+                if (incomplete && date) {
+                    // the value of the props does not change if the same time was entered again
+                    self.setValue(date);
+                }
             }
         };
 
@@ -135,6 +148,12 @@ const DatePicker = extendable(function DatePicker(props: Props, self) {
             return (value: string | null | undefined, event: React.SyntheticEvent<HTMLInputElement>) => {
                 self.inputChanged = true;
                 self.setValue(value);
+
+                if (isIncomplete(value)) {
+                    // completing the value now would append the rest of the input to it, it is parsed on blur instead
+                    return;
+                }
+
                 props.onChange(event);
             };
         };
@@ -168,6 +187,7 @@ const DatePicker = extendable(function DatePicker(props: Props, self) {
 
         self.renderInput = (props: CalendarInputProps) => {
             const handleInputChange = self.getInputChange(props);
+            const value = isIncomplete(self.value) ? self.value : props.value;
 
             if (!self.inputRef) {
                 return null;
@@ -181,6 +201,7 @@ const DatePicker = extendable(function DatePicker(props: Props, self) {
                     onBlur={self.handleInputBlur}
                     onChange={handleInputChange}
                     onIconClick={!props.disabled ? self.handleOpenOverlay : undefined}
+                    value={value}
                 />,
                 self.inputRef
             );
