@@ -256,3 +256,20 @@ test('DatePicker should change the time when the button is released', async() =>
     await user.click(increaseHours);
     expect(onChange).toHaveBeenLastCalledWith(new Date(2020, 0, 31, 0, 59));
 });
+
+test('DatePicker should complete the time as soon as it is unambiguous and keep additional characters', async() => {
+    const onChange = jest.fn();
+    const options = {dateFormat: false, timeFormat: 'h:mm A'};
+    render(<DatePicker onChange={onChange} options={options} value={undefined} />);
+
+    const input: HTMLInputElement = screen.getByRole('textbox');
+    await userEvent.type(input, '11:59 ');
+    expect(input).toHaveValue('11:59 ');
+
+    await userEvent.type(input, 'p');
+    expect(input).toHaveValue('11:59 PM');
+    expect(onChange.mock.calls.pop()[0].getHours()).toEqual(23);
+
+    await userEvent.type(input, 'M');
+    expect(input).toHaveValue('11:59 PMM');
+});

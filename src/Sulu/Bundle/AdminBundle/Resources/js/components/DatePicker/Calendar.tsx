@@ -58,7 +58,9 @@ const getComparableText = (text: string) => {
         const digit = character.charCodeAt(0) - zero;
 
         return digit >= 0 && digit < 10 ? String(digit) : character;
-    });
+    })
+        // "p" and "p.m." are the same as "pm"
+        .replace(/(\d ?[ap])\.?m?\.?(?=\W|$)/, '$1m');
 };
 
 /** Text is only accepted if it has exactly the given format. */

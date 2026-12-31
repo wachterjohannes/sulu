@@ -1,5 +1,6 @@
 import log from 'loglevel';
 import React from 'react';
+import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {configure} from 'mobx';
 import Requester from './services/Requester';
@@ -135,6 +136,7 @@ import linkTypeRegistry from './containers/Link/registries/linkTypeRegistry';
 import AiApplication from './containers/AiApplication';
 import RestoreVersionItemAction from './views/List/itemActions/RestoreVersionItemAction';
 import {setAccountLimitContactEmail} from './containers/AiApplication/accountLimits';
+import type {ReactNode} from 'react';
 
 configure({enforceActions: 'observed'});
 
@@ -390,6 +392,11 @@ function processConfig(config: Record<string, any>) {
     CKEditor5Container.contentLocales = config.textEditorContentLocales;
 }
 
+// scripts which a project places after the administration in the HTML rely on the elements being there immediately
+function renderImmediately(element: ReactNode, container: Element) {
+    flushSync(() => createRoot(container).render(element));
+}
+
 function startAdmin() {
     // eslint-disable-next-line no-console
     console.log(
@@ -460,8 +467,9 @@ function startAdmin() {
         router.reload();
     });
 
-    createRoot(applicationElement).render(
-        <Application appVersion={Config.appVersion} router={router} suluVersion={Config.suluVersion} />
+    renderImmediately(
+        <Application appVersion={Config.appVersion} router={router} suluVersion={Config.suluVersion} />,
+        applicationElement
     );
 }
 
@@ -488,14 +496,15 @@ initializer.addUpdateConfigHook('sulu_ai', (config: Record<string, any>, initial
     div.id = 'su-ai-application';
     document.body?.appendChild(div);
 
-    createRoot(div).render(
+    renderImmediately(
         <AiApplication
             feedback={config['feedback']}
             htmlFieldTypes={config['html_field_types']}
             textFieldTypes={config['text_field_types']}
             translation={config['translation']}
             writingAssistant={config['writing_assistant']}
-        />
+        />,
+        div
     );
 });
 
