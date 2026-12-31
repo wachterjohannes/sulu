@@ -1,6 +1,15 @@
 import {isObservableArray, toJS} from 'mobx';
 import '@testing-library/jest-dom';
 
+// Hooks need the instance of React that renders them, so it has to survive jest.resetModules
+globalThis.reactInstances = {};
+jest.mock('@original/react', () => globalThis.reactInstances.react
+    ||= jest.requireActual('@original/react'));
+jest.mock('@original/react-dom', () => globalThis.reactInstances.reactDom
+    ||= jest.requireActual('@original/react-dom'));
+jest.mock('@original/react-dom/client', () => globalThis.reactInstances.reactDomClient
+    ||= jest.requireActual('@original/react-dom/client'));
+
 function mobxAwareEqualityTester(a, b, customTesters) {
     const isAObservable = isObservableArray(a);
     const isBObservable = isObservableArray(b);

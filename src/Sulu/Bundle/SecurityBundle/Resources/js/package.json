@@ -13,7 +13,7 @@
     "devDependencies": {
         "sulu-admin-bundle": "file:../../../AdminBundle/Resources/js",
         "@testing-library/jest-dom": "^5.17.0",
-        "@testing-library/react": "^12.1.5",
+        "@testing-library/react": "^16.3.0",
         "@testing-library/user-event": "^14.5.2"
     },
     "peerDependencies": {

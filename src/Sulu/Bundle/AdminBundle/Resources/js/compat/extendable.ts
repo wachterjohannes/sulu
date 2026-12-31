@@ -29,22 +29,21 @@ import {_observableProperty, useObserver} from './mobx-react';
 export interface Extendable<P, S> {
     (props: P & {ref?: Ref<S>}): ReactNode,
     new (props: P, context?: any): Component<P, any> & S,
-    defaultProps?: Partial<P>,
     displayName?: string,
     prototype: any,
 }
 
-export interface ExtendableOptions<P, S, T> {
-    defaultProps?: Partial<P>,
+export interface ExtendableOptions<P, S, T, D> {
+    defaultProps?: D,
     methods?: ThisType<S & {props: P}> & Record<string, any>,
     setup?: (self: S & {props: P}) => void,
     statics?: T,
 }
 
-export const extendable = <P extends object, S extends object = any, T extends object = object>(
+export const extendable = <P extends object, S extends object = any, T extends object = object, D extends Partial<P> = object>(
     render: (props: P, self: S & {props: P}) => ReactNode,
-    {defaultProps, methods, setup, statics}: ExtendableOptions<P, S, T> = {}
-): Extendable<P, S> & T => {
+    {defaultProps, methods, setup, statics}: ExtendableOptions<P, S, T, D> = {}
+): Extendable<P, S> & T & {defaultProps: D} => {
     const Body: any = memo(({$self, $update, ref, ...props}: any) => useObserver(() => render(props, $self), $self));
 
     const Core: any = function(this: any, props: any, context: any) {
@@ -86,16 +85,26 @@ export const extendable = <P extends object, S extends object = any, T extends o
         proto[name] = proto[name] || (() => {});
     });
     // the render method of a class runs whenever the instance updates, overridden methods can depend on its state
-    proto.render = function() {
+    const renderBody = function(this: any) {
         return createElement(Body, {...this.props, $self: this, $update: {}});
     };
+    // React warns about function components with a render method on their prototype
+    Object.defineProperty(proto, 'render', {
+        configurable: true,
+        get() {
+            return this !== proto ? renderBody : undefined;
+        },
+        set(value) {
+            Object.defineProperty(this, 'render', {configurable: true, value, writable: true});
+        },
+    });
     // skips subclasses without shouldComponentUpdate like the function component if no prop changed
     proto.isPureReactComponent = true;
     _observableProperty(proto, 'props');
 
     Core.displayName = Body.displayName = render.name;
 
-    return Object.assign(Core, {defaultProps}, statics);
+    return Object.assign(Core, {defaultProps}, statics) as any;
 };
 
 /**
