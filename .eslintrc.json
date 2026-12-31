@@ -11,29 +11,36 @@
     "extends": [
         "eslint:recommended",
         "plugin:react/recommended",
-        "plugin:flowtype/recommended",
+        "plugin:@typescript-eslint/eslint-recommended",
         "plugin:testing-library/react",
         "plugin:jest-dom/recommended"
     ],
-    "parser": "@babel/eslint-parser",
+    "parser": "@typescript-eslint/parser",
     "parserOptions": {
         "ecmaFeatures": {
-            "experimentalObjectRestSpread": true,
             "jsx": true
         },
         "sourceType": "module"
     },
     "plugins": [
-        "babel",
+        "@stylistic",
+        "@typescript-eslint",
         "import",
         "react",
-        "flowtype",
+        "react-hooks",
         "jsx-a11y"
     ],
     "settings": {
+        "import/parsers": {
+            "@typescript-eslint/parser": [".ts", ".tsx"]
+        },
+        "import/resolver": {
+            "node": {
+                "extensions": [".js", ".ts", ".tsx"]
+            }
+        },
         "react": {
-            "version": "detect",
-            "flowVersion": "0.142.0"
+            "version": "detect"
         },
         "testing-library/utils-module": "off"
     },
@@ -94,7 +101,8 @@
             }
         ],
         "no-prototype-builtins": "off",
-        "no-unused-vars": ["error", {"ignoreRestSiblings": true}],
+        "no-unused-vars": "off",
+        "@typescript-eslint/no-unused-vars": ["error", {"caughtErrors": "none", "ignoreRestSiblings": true}],
         "no-useless-rename": "error",
         "padded-blocks": [
             "error",
@@ -233,33 +241,52 @@
             "multiline-multiprop"
         ],
         "react/prop-types": "off",
-        "flowtype/require-valid-file-annotation": [
+        "react-hooks/rules-of-hooks": "error",
+        "react-hooks/exhaustive-deps": "error",
+        "@stylistic/type-annotation-spacing": "error",
+        "@stylistic/member-delimiter-style": [
             "error",
-            "always",
             {
-                "annotationStyle": "line"
+                "multiline": {
+                    "delimiter": "comma",
+                    "requireLast": true
+                },
+                "singleline": {
+                    "delimiter": "comma",
+                    "requireLast": false
+                }
             }
         ],
-        "flowtype/space-after-type-colon": [
-            "error",
-            "always"
-        ],
-        "flowtype/object-type-delimiter": [
-            "error",
-            "comma"
-        ],
-        "flowtype/no-dupe-keys": "error",
-        "flowtype/delimiter-dangle": [
-            "error",
-            "always-multiline"
-        ],
-        "flowtype/sort-keys": "error",
-        "babel/semi": "error",
+        "@stylistic/semi": "error",
         "jsx-a11y/no-static-element-interactions": "error",
         "react/button-has-type": "error",
         "testing-library/no-node-access": "off",
         "testing-library/prefer-explicit-assert": "error",
         "testing-library/prefer-user-event": "error"
     },
+    "overrides": [
+        {
+            "files": ["src/Sulu/Bundle/AdminBundle/Resources/js/compat/react-dom.ts"],
+            "rules": {
+                "import/first": "off"
+            }
+        },
+        {
+            "files": ["babel*.js", "webpack*.js"],
+            "env": {
+                "node": true
+            }
+        },
+        {
+            "files": ["*.ts", "*.tsx"],
+            "rules": {
+                "import/default": "off",
+                "import/named": "off",
+                "no-dupe-class-members": "off",
+                "no-redeclare": "off",
+                "no-undef": "off"
+            }
+        }
+    ],
     "reportUnusedDisableDirectives": true
 }

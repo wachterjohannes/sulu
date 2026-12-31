@@ -1,4 +1,4 @@
-The DatePicker component builds on the top of the [react-datetime](https://github.com/arqex/react-datetime) library. 
+The DatePicker component shows an input with a calendar, a time picker or both.
 
 ```javascript
 const [value, setValue] = React.useState(null);

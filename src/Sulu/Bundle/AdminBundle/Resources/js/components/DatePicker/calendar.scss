@@ -1,0 +1,177 @@
+/* styles of react-datetime, which has been used before (https://github.com/arqex/react-datetime) */
+$hoverColor: #eee;
+$borderColor: #f9f9f9;
+$activeColor: #428bca;
+
+:global {
+    .rdt {
+        position: relative;
+    }
+
+    .rdtPicker {
+        display: none;
+        position: absolute;
+        min-width: 250px;
+        padding: 4px;
+        margin-top: 1px;
+        z-index: 99999 !important;
+        background: #fff;
+        box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+        border: 1px solid $borderColor;
+    }
+
+    .rdtOpen .rdtPicker {
+        display: block;
+    }
+
+    .rdtPicker .rdtTimeToggle {
+        text-align: center;
+    }
+
+    .rdtPicker table {
+        width: 100%;
+        margin: 0;
+    }
+
+    .rdtPicker td,
+    .rdtPicker th {
+        text-align: center;
+        height: 28px;
+    }
+
+    .rdtPicker td {
+        cursor: pointer;
+    }
+
+    .rdtPicker td.rdtDay:hover,
+    .rdtPicker .rdtTimeToggle:hover {
+        background: $hoverColor;
+        cursor: pointer;
+    }
+
+    .rdtPicker td.rdtOld,
+    .rdtPicker td.rdtNew {
+        color: #999;
+    }
+
+    .rdtPicker td.rdtToday {
+        position: relative;
+    }
+
+    .rdtPicker td.rdtToday::before {
+        content: '';
+        display: inline-block;
+        border-left: 7px solid transparent;
+        border-bottom: 7px solid $activeColor;
+        border-top-color: rgb(0 0 0 / 20%);
+        position: absolute;
+        bottom: 4px;
+        right: 4px;
+    }
+
+    .rdtPicker td.rdtActive,
+    .rdtPicker td.rdtActive:hover {
+        background-color: $activeColor;
+        color: #fff;
+        text-shadow: 0 -1px 0 rgb(0 0 0 / 25%);
+    }
+
+    .rdtPicker td.rdtActive.rdtToday::before {
+        border-bottom-color: #fff;
+    }
+
+    .rdtPicker td.rdtDisabled,
+    .rdtPicker td.rdtDisabled:hover {
+        background: none;
+        color: #999;
+        cursor: not-allowed;
+    }
+
+    .rdtPicker th {
+        border-bottom: 1px solid $borderColor;
+    }
+
+    .rdtPicker .dow {
+        width: 14.2857%;
+        border-bottom: none;
+        cursor: default;
+    }
+
+    .rdtPicker th.rdtSwitch {
+        width: 100px;
+    }
+
+    .rdtPicker th.rdtNext,
+    .rdtPicker th.rdtPrev {
+        font-size: 21px;
+        vertical-align: top;
+    }
+
+    .rdtPrev span,
+    .rdtNext span {
+        display: block;
+        user-select: none;
+    }
+
+    .rdtPicker thead tr:first-of-type th {
+        cursor: pointer;
+    }
+
+    .rdtPicker thead tr:first-of-type th:hover {
+        background: $hoverColor;
+    }
+
+    .rdtPicker tfoot {
+        border-top: 1px solid $borderColor;
+    }
+
+    td.rdtMonth,
+    td.rdtYear {
+        height: 50px;
+        width: 25%;
+        cursor: pointer;
+    }
+
+    td.rdtMonth:hover,
+    td.rdtYear:hover {
+        background: $hoverColor;
+    }
+
+    .rdtCounters {
+        display: inline-block;
+    }
+
+    .rdtCounters > div {
+        float: left;
+    }
+
+    .rdtCounter {
+        height: 100px;
+        width: 40px;
+    }
+
+    .rdtCounterSeparator {
+        line-height: 100px;
+    }
+
+    .rdtCounter .rdtBtn {
+        height: 40%;
+        line-height: 40px;
+        cursor: pointer;
+        display: block;
+        user-select: none;
+    }
+
+    .rdtCounter .rdtBtn:hover {
+        background: $hoverColor;
+    }
+
+    .rdtCounter .rdtCount {
+        height: 20%;
+        font-size: 1.2em;
+    }
+
+    .rdtTime td {
+        cursor: default;
+    }
+}

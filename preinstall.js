@@ -1,4 +1,3 @@
-/* eslint-disable flowtype/require-valid-file-annotation */
 
 if (process.env.npm_execpath.indexOf('npm') === -1
     && process.env.npm_execpath.indexOf('pnpm') === -1 // @experimental supported
