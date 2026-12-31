@@ -4,6 +4,7 @@ import ResourceListStore from './ResourceListStore';
 import ResourceStore from './ResourceStore';
 import SingleSelectionStore from './SingleSelectionStore';
 import userStore from './userStore';
+import snackbarStore from './snackbarStore';
 import type {Localization} from './localizationStore/types';
 
 export {
@@ -12,6 +13,7 @@ export {
     ResourceStore,
     SingleSelectionStore,
     localizationStore,
+    snackbarStore,
     userStore,
 };
 

@@ -34,11 +34,29 @@ Custom JavaScript has to be checked in the following cases:
 * Drag handles of `MultiItemSelection.Item.createDragHandle` have to pass their `className` on to the element, the
   `SortableHandle` of `react-sortable-hoc` has no effect there.
 
-The following is deprecated and should not be used in new code:
+The following API is stable and also available in future major versions:
 
-* The API which React 19 and MobX 6 have removed, see the upgrade guides of
-  [React](https://react.dev/blog/2024/04/25/react-19-upgrade-guide) and
-  [MobX](https://mobx.js.org/migrating-from-4-or-5.html).
+* All registries, and everything which is exported by `sulu-admin-bundle/components`, `/containers`, `/services`,
+  `/stores`, `/utils` (except `createAjv`) and `/views`. `Card`, `FolderList`, `ProgressBar`, `Radio`, `RadioGroup`,
+  `SingleItemSelection`, `Snackbar`, `TextArea`, `snackbarStore`, `toolbarStorePool` and the type `FieldTypeProps` have
+  been added there.
+* Classes extending `AbstractFormToolbarAction`, `AbstractListToolbarAction`, `AbstractListItemAction` and
+  `AbstractAdapter`, own class components, and `withToolbar`.
+
+The following is deprecated. It keeps working in Sulu 3 and will be removed in Sulu 4:
+
+* The API of MobX 4 and mobx-react 5 which does not exist in MobX 6, for example `@observable` in a class which does not
+  call `makeObservable`. See the [upgrade guide of MobX](https://mobx.js.org/migrating-from-4-or-5.html).
+
+The following is deprecated and can be removed in a future major version:
+
+* The API of React 17 which does not exist in React 19, for example `ReactDOM.render`, `findDOMNode` and string refs.
+  See the [upgrade guide of React](https://react.dev/blog/2024/04/25/react-19-upgrade-guide).
+* Extending components of Sulu, for example `class MyForm extends Form`.
+* Imports of files which are not exported as described above, for example
+  `sulu-admin-bundle/containers/Form/registries/fieldRegistry` instead of `import {fieldRegistry} from
+  'sulu-admin-bundle/containers'`.
+* `createAjv` of `sulu-admin-bundle/utils`.
 * Importing packages which are only installed because Sulu requires them. Add them to the `package.json` of your
   project or bundle instead.
 

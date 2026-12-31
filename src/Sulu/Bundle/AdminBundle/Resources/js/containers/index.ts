@@ -18,6 +18,7 @@ import FieldBlocks, {blockPreviewTransformerRegistry} from './FieldBlocks';
 import {viewRegistry} from './ViewRenderer';
 import Sidebar, {sidebarStore, sidebarRegistry} from './Sidebar';
 import {withToolbar} from './Toolbar';
+import toolbarStorePool from './Toolbar/stores/toolbarStorePool';
 import Form, {
     CardCollection,
     conditionDataProviderRegistry,
@@ -40,11 +41,12 @@ import SingleSelection from './SingleSelection';
 import TextEditor, {textEditorRegistry} from './TextEditor';
 import blockingOverlayRegistry from './Application/registries/blockingOverlayRegistry';
 import {linkTypeRegistry} from './Link';
-import type {FormStoreInterface, Schema, SchemaOption} from './Form/types';
+import type {FieldTypeProps, FormStoreInterface, Schema, SchemaOption} from './Form/types';
 import type {ViewProps} from './ViewRenderer';
 import type {ListAdapterProps, LoadingStrategyInterface, StructureStrategyInterface} from './List';
 
 export type {
+    FieldTypeProps,
     FormStoreInterface,
     ListAdapterProps,
     LoadingStrategyInterface,
@@ -95,6 +97,7 @@ export {
     sidebarRegistry,
     TextEditor,
     textEditorRegistry,
+    toolbarStorePool,
     viewRegistry,
     withToolbar,
 };
