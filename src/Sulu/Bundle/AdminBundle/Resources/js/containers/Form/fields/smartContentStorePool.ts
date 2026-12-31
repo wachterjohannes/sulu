@@ -37,7 +37,7 @@ class SmartContentStorePool {
     };
 
     findPreviousStores(store: SmartContentStore) {
-        const previousStores = [];
+        const previousStores: Array<SmartContentStore> = [];
         for (const otherStore of this.stores) {
             if (otherStore === store) {
                 break;
@@ -81,7 +81,7 @@ class SmartContentStorePool {
             () => previousStores.every((store) => !store.itemsLoading),
             (): void => {
                 const excludedIds = previousStores
-                    .reduce((ids, smartContentStore) => {
+                    .reduce<Array<string | number>>((ids, smartContentStore) => {
                         ids.push(...smartContentStore.items.map((item) => item.id));
                         return ids;
                     }, []);

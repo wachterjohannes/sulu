@@ -91,8 +91,7 @@ test('Should return the options from the ResourceFormStore', () => {
 test('Should return the value for a path by using the ResourceFormStore', () => {
     const data = [];
     const formStore = new ResourceFormStore(new ResourceStore('test', 3), 'test');
-    // @ts-ignore
-    formStore.getValueByPath.mockReturnValue(data);
+    (formStore.getValueByPath as jest.Mock).mockReturnValue(data);
     const formInspector = new FormInspector(formStore);
 
     expect(formInspector.getValueByPath('/test')).toBe(data);
@@ -102,7 +101,7 @@ test('Should return the value for a path by using the ResourceFormStore', () => 
 test('Should return the values for a given tag by using the ResourceFormStore', () => {
     const data = [];
     const formStore = new ResourceFormStore(new ResourceStore('test', 3), 'test');
-    formStore.getValuesByTag.mockReturnValue(data);
+    (formStore.getValuesByTag as jest.Mock).mockReturnValue(data);
     const formInspector = new FormInspector(formStore);
 
     expect(formInspector.getValuesByTag('/test')).toBe(data);
@@ -168,7 +167,7 @@ test('Should return the SchemaEntry for a given path by using the ResourceFormSt
         type: 'text_line',
     };
     const formStore = new ResourceFormStore(new ResourceStore('test', 3), 'test');
-    formStore.getSchemaEntryByPath.mockReturnValue(schemaEntry);
+    (formStore.getSchemaEntryByPath as jest.Mock).mockReturnValue(schemaEntry);
     const formInspector = new FormInspector(formStore);
 
     expect(formInspector.getSchemaEntryByPath('/test')).toBe(schemaEntry);
@@ -177,7 +176,7 @@ test('Should return the SchemaEntry for a given path by using the ResourceFormSt
 
 test('Should return if a field is modified by using the ResourceFormStore', () => {
     const formStore = new ResourceFormStore(new ResourceStore('test', 3), 'test');
-    formStore.isFieldModified.mockReturnValue(true);
+    (formStore.isFieldModified as jest.Mock).mockReturnValue(true);
     const formInspector = new FormInspector(formStore);
 
     expect(formInspector.isFieldModified('/test')).toBe(true);

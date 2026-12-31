@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendableGeneric} from '../../compat/extendable';
 import Icon from '../Icon';
 import cardStyles from './card.scss';
 import type {ReactNode} from 'react';
@@ -10,34 +11,34 @@ type Props<T> = {
     onRemove?: (arg0?: T | null | undefined) => void,
 };
 
-export default class Card<T extends string | number> extends React.Component<Props<T>> {
-    handleEditClick = () => {
-        const {id, onEdit} = this.props;
+export default extendableGeneric(function Card<T extends string | number>(props: Props<T>, ...[self]: Array<any>) {
+    const {children, onEdit, onRemove} = props;
 
-        if (onEdit) {
-            onEdit(id);
-        }
-    };
+    return (
+        <section className={cardStyles.card}>
+            <div className={cardStyles.icons}>
+                {onEdit && <Icon name="su-pen" onClick={self.handleEditClick} />}
+                {onRemove && <Icon name="su-trash-alt" onClick={self.handleRemoveClick} />}
+            </div>
+            {children}
+        </section>
+    );
+}, {
+    setup(self) {
+        self.handleEditClick = () => {
+            const {id, onEdit} = self.props;
 
-    handleRemoveClick = () => {
-        const {id, onRemove} = this.props;
+            if (onEdit) {
+                onEdit(id);
+            }
+        };
 
-        if (onRemove) {
-            onRemove(id);
-        }
-    };
+        self.handleRemoveClick = () => {
+            const {id, onRemove} = self.props;
 
-    render() {
-        const {children, onEdit, onRemove} = this.props;
-
-        return (
-            <section className={cardStyles.card}>
-                <div className={cardStyles.icons}>
-                    {onEdit && <Icon name="su-pen" onClick={this.handleEditClick} />}
-                    {onRemove && <Icon name="su-trash-alt" onClick={this.handleRemoveClick} />}
-                </div>
-                {children}
-            </section>
-        );
-    }
-}
+            if (onRemove) {
+                onRemove(id);
+            }
+        };
+    },
+});

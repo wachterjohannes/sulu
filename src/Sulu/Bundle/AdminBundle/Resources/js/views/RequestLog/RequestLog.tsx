@@ -1,7 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, extendObservable, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Loader from '../../components/Loader';
 import Overlay from '../../components/Overlay';
 import Snackbar from '../../components/Snackbar';
@@ -14,6 +14,7 @@ import {withToolbar} from '../../containers/Toolbar';
 import ResourceRequester from '../../services/ResourceRequester';
 import {translate} from '../../utils/Translator';
 import requestLogStyles from './requestLog.scss';
+import type {ToolbarConfig, ToolbarItemConfig} from '../../containers/Toolbar';
 import type {ViewProps} from '../../containers/ViewRenderer';
 import type {ComponentRef, ReactNode} from 'react';
 
@@ -118,7 +119,7 @@ function stripHtml(content: string): string {
 function groupTranslationSegments(chain: Array<ChainStep>): Array<TranslationSegment> {
     const originals: {[key: string]: ChainStep} = {};
     const translations: {[key: string]: ChainStep} = {};
-    const order = [];
+    const order: Array<string> = [];
 
     chain.forEach((step) => {
         const {segmentKey} = step;
@@ -183,31 +184,472 @@ function formatDateTime(startedAt: string): ReactNode {
     return dateTimeFieldTransformer.transform(startedAt, {format: 'default_with_seconds'}) ?? EMPTY_VALUE_PLACEHOLDER;
 }
 
+type Self = {
+    allowDelete: boolean,
+    detail: RequestLogDetail | null | undefined,
+    detailError: boolean,
+    detailLoading: boolean,
+    expandedChainSteps: {[key: number]: boolean},
+    expandedTranslationSegments: {[key: string]: boolean},
+    formatRequestType: (detail: RequestLogDetail) => string,
+    handleDeleteClick: () => void,
+    handleItemClick: (itemId: string | number) => void,
+    handleOverlayClose: () => void,
+    handleReadOnlyEditorChange: () => void,
+    handleRefreshClick: () => void,
+    handleToggleExpand: (event: React.SyntheticEvent<HTMLButtonElement>) => void,
+    handleToggleTranslationExpand: (event: React.SyntheticEvent<HTMLButtonElement>) => void,
+    list: ComponentRef<typeof ListContainer> | null | undefined,
+    listStore: ListStore,
+    loadDetail: (itemId: string | number) => void,
+    props: ViewProps,
+    renderChainCard: (card: ChainCard, index: number) => ReactNode,
+    renderChainStepContent: (step: ChainStep, index: number) => ReactNode,
+    renderChatFacts: (detail: RequestLogDetail) => ReactNode,
+    renderContentBox: (content: string, expanded: boolean, contentType?: 'text' | 'json' | 'html') => ReactNode,
+    renderDetailContent: (detail: RequestLogDetail) => ReactNode,
+    renderDetailOverlay: () => ReactNode,
+    renderFact: (labelKey: string, value: string) => ReactNode,
+    renderFactsCard: (detail: RequestLogDetail) => ReactNode,
+    renderHtmlContentBox: (content: string, expanded: boolean) => ReactNode,
+    renderStatusBadge: (status: string) => ReactNode,
+    renderTranslationColumn: (step: ChainStep | null | undefined, titleKey: string, expanded: boolean) => ReactNode,
+    renderTranslationFacts: (detail: RequestLogDetail) => ReactNode,
+    renderTranslationSection: (detail: RequestLogDetail, segments: Array<TranslationSegment>) => ReactNode,
+    renderTranslationSegment: (segment: TranslationSegment) => ReactNode,
+    selectedId: (string | number) | null | undefined,
+    setListRef: (list?: ComponentRef<typeof ListContainer> | null | undefined) => void,
+    translateKey: (key: string) => string,
+    translationPrefix: string,
+};
+
 /**
  * @internal
  */
-@observer
-class RequestLog extends React.Component<ViewProps> {
-    translationPrefix: string;
-    allowDelete: boolean;
-    listStore: ListStore;
-    list: ComponentRef<typeof ListContainer> | null | undefined;
+const RequestLog = extendable(function RequestLog(props: ViewProps, self: Self) {
+    return (
+        <div className={requestLogStyles.requestLog}>
+            <h1 className={requestLogStyles.title}>{self.translateKey('title')}</h1>
+            <ListContainer
+                adapters={['table']}
+                filterable={true}
+                onItemClick={self.handleItemClick}
+                paginated={true}
+                ref={self.setListRef}
+                searchable={true}
+                selectable={self.allowDelete}
+                showColumnOptions={true}
+                store={self.listStore}
+            />
+            {self.renderDetailOverlay()}
+        </div>
+    );
+}, {
+    methods: {
+        translateKey(key: string): string {
+            return translate(this.translationPrefix + key);
+        },
 
-    @observable selectedId: (string | number) | null | undefined = null;
-    @observable detail: RequestLogDetail | null | undefined;
-    @observable detailLoading: boolean = false;
-    @observable detailError: boolean = false;
-    @observable expandedChainSteps: {[key: number]: boolean} = {};
-    @observable expandedTranslationSegments: {[key: string]: boolean} = {};
+        componentWillUnmount() {
+            this.listStore.destroy();
+        },
 
-    constructor(props: ViewProps) {
-        super(props);
+        loadDetail: action(function(this: Self, itemId: string | number) {
+            this.detailLoading = true;
+            this.detailError = false;
 
-        const {allowDelete = true, translationPrefix} = props.router.route.options;
-        this.translationPrefix = translationPrefix;
-        this.allowDelete = allowDelete;
+            ResourceRequester.get(RESOURCE_KEY, {id: itemId})
+                .then(action((response) => {
+                    this.detail = response;
+                    this.detailLoading = false;
+                }))
+                .catch(action(() => {
+                    this.detailError = true;
+                    this.detailLoading = false;
+                }));
+        }),
 
-        this.listStore = new ListStore(
+        renderStatusBadge(status: string) {
+            return new BadgeFieldTransformer().transform(status, {
+                error: 'failed',
+                prefix: this.translationPrefix + 'status.',
+                success: 'succeeded',
+            });
+        },
+
+        renderFact(labelKey: string, value: string) {
+            return (
+                <div className={requestLogStyles.fact} key={labelKey}>
+                    <dt className={requestLogStyles.factLabel}>{this.translateKey(labelKey)}</dt>
+                    <dd className={requestLogStyles.factValue}>{value}</dd>
+                </div>
+            );
+        },
+
+        formatRequestType(detail: RequestLogDetail): string {
+            if (!detail.requestType) {
+                return formatValue(detail.endpoint);
+            }
+
+            return this.translateKey('request_type.' + detail.requestType);
+        },
+
+        renderChatFacts(detail: RequestLogDetail) {
+            return (
+                <React.Fragment>
+                    <dl className={requestLogStyles.facts}>
+                        {this.renderFact('request_type', this.formatRequestType(detail))}
+                        {this.renderFact('expert_title', formatValue(detail.expertName))}
+                        {this.renderFact('expert_key_label', formatValue(detail.expertKey))}
+                        {this.renderFact('model', formatValue(detail.model))}
+                        {this.renderFact('locale', formatValue(detail.locale))}
+                    </dl>
+                    <dl className={requestLogStyles.facts}>
+                        {this.renderFact('webspace_key', formatValue(detail.webspaceKey))}
+                        {this.renderFact('duration', formatDuration(detail.durationMs))}
+                        {this.renderFact(
+                            'streamed',
+                            detail.streamed ? translate('sulu_admin.yes') : translate('sulu_admin.no')
+                        )}
+                        {this.renderFact('credits', formatValue(detail.credits))}
+                        {detail.trigger &&
+                            this.renderFact('trigger', formatValue(detail.trigger))
+                        }
+                    </dl>
+                </React.Fragment>
+            );
+        },
+
+        renderTranslationFacts(detail: RequestLogDetail) {
+            return (
+                <dl className={requestLogStyles.facts}>
+                    {this.renderFact('target_language', formatValue(detail.locale))}
+                    {this.renderFact('provider', formatValue(detail.provider))}
+                    {this.renderFact('webspace_key', formatValue(detail.webspaceKey))}
+                    {this.renderFact('duration', formatDuration(detail.durationMs))}
+                    {this.renderFact('credits', formatValue(detail.credits))}
+                </dl>
+            );
+        },
+
+        renderFactsCard(detail: RequestLogDetail) {
+            return (
+                <div className={requestLogStyles.factsCard}>
+                    <div className={requestLogStyles.identity}>
+                        <div className={requestLogStyles.identityName}>
+                            <span className={requestLogStyles.featureName}>
+                                {this.translateKey('feature.' + detail.feature)}
+                            </span>
+                            {this.renderStatusBadge(detail.status)}
+                        </div>
+                        <span className={requestLogStyles.timestamp}>{formatDateTime(detail.startedAt)}</span>
+                    </div>
+                    <div className={requestLogStyles.requestId}>
+                        <span className={requestLogStyles.requestIdLabel}>
+                            {this.translateKey('request_id')}
+                        </span>
+                        <span className={requestLogStyles.requestIdValue}>{formatValue(detail.uuid)}</span>
+                    </div>
+                    <div className={requestLogStyles.divider} />
+                    {detail.requestType === 'translation'
+                        ? this.renderTranslationFacts(detail)
+                        : this.renderChatFacts(detail)
+                    }
+                </div>
+            );
+        },
+
+        renderContentBox(content: string, expanded: boolean, contentType: 'text' | 'json' | 'html' = 'text') {
+            return (
+                <div className={classNames(requestLogStyles.chainStepBody, {[requestLogStyles.collapsed]: !expanded})}>
+                    {contentType === 'html'
+                        ? this.renderHtmlContentBox(content, expanded)
+                        : <div className={requestLogStyles.contentBox}>{formatContent(content)}</div>
+                    }
+                </div>
+            );
+        },
+
+        // A collapsed row never mounts the editor: with dozens of translated fields on one page, that
+        // would mean dozens of live CKEditor instances, most of them clipped to 180px by .collapsed and
+        // never seen.
+        renderHtmlContentBox(content: string, expanded: boolean) {
+            if (!expanded) {
+                return <div className={requestLogStyles.contentBox}>{stripHtml(content)}</div>;
+            }
+
+            return (
+                <div className={requestLogStyles.contentBox}>
+                    <TextEditor
+                        adapter="ckeditor5"
+                        disabled={true}
+                        locale={observable.box((this.detail && this.detail.locale) || 'en')}
+                        onChange={this.handleReadOnlyEditorChange}
+                        value={content}
+                    />
+                </div>
+            );
+        },
+
+        renderChainStepContent(step: ChainStep, index: number) {
+            const {content} = step;
+
+            if (content === null || content === undefined) {
+                return null;
+            }
+
+            const isLong = isContentLong(content);
+            const expanded = !isLong || !!this.expandedChainSteps[index];
+            const showFullLabelKey = expanded
+                ? 'show_less'
+                : 'show_full';
+
+            return (
+                <React.Fragment>
+                    {this.renderContentBox(content, expanded)}
+                    {isLong &&
+                        <button
+                            className={requestLogStyles.showFull}
+                            data-index={index}
+                            onClick={this.handleToggleExpand}
+                            type="button"
+                        >
+                            {this.translateKey(showFullLabelKey)}
+                        </button>
+                    }
+                </React.Fragment>
+            );
+        },
+
+        renderChainCard(card: ChainCard, index: number) {
+            const {step, writeback} = card;
+            const cardClass = classNames(
+                requestLogStyles.chainStep,
+                requestLogStyles[chainStepColorModifier(step.type)]
+            );
+
+            return (
+                <li className={cardClass} key={index}>
+                    <div className={requestLogStyles.chainStepHead}>
+                        <div className={requestLogStyles.chainStepNumber}>{index + 1}</div>
+                        <span className={requestLogStyles.chainStepTitle}>{step.title}</span>
+                        {step.annotations.length > 0 &&
+                            <span className={requestLogStyles.chainStepAnnotations}>
+                                {step.annotations.join(' · ')}
+                            </span>
+                        }
+                    </div>
+                    {writeback &&
+                        <p className={requestLogStyles.writeback}>{writeback}</p>
+                    }
+                    {this.renderChainStepContent(step, index)}
+                </li>
+            );
+        },
+
+        renderTranslationColumn(step: ChainStep | null | undefined, titleKey: string, expanded: boolean) {
+            const cardClass = classNames(
+                requestLogStyles.chainStep,
+                step && requestLogStyles[chainStepColorModifier(step.type)]
+            );
+
+            return (
+                <div className={cardClass}>
+                    <div className={requestLogStyles.chainStepHead}>
+                        <span className={requestLogStyles.chainStepTitle}>{this.translateKey(titleKey)}</span>
+                    </div>
+                    {step && step.content !== null && step.content !== undefined &&
+                        this.renderContentBox(step.content, expanded, step.contentType)
+                    }
+                </div>
+            );
+        },
+
+        renderTranslationSegment(segment: TranslationSegment) {
+            const {key, original, title, translation} = segment;
+            const isLong = isContentLong(original.content) || (!!translation && isContentLong(translation.content));
+            const expanded = !isLong || !!this.expandedTranslationSegments[key];
+            const showFullLabelKey = expanded
+                ? 'show_less'
+                : 'show_full';
+
+            return (
+                <div className={requestLogStyles.translationSegment} key={key}>
+                    {title !== null &&
+                        <p className={requestLogStyles.translationSegmentTitle}>{title}</p>
+                    }
+                    <div className={requestLogStyles.translationColumns}>
+                        {this.renderTranslationColumn(original, 'translation_original', expanded)}
+                        {this.renderTranslationColumn(translation, 'translation_result', expanded)}
+                    </div>
+                    {isLong &&
+                        <button
+                            className={classNames(requestLogStyles.showFull, requestLogStyles.centered)}
+                            data-segment-key={key}
+                            onClick={this.handleToggleTranslationExpand}
+                            type="button"
+                        >
+                            {this.translateKey(showFullLabelKey)}
+                        </button>
+                    }
+                </div>
+            );
+        },
+
+        renderTranslationSection(detail: RequestLogDetail, segments: Array<TranslationSegment>) {
+            return (
+                <div className={requestLogStyles.chainSection}>
+                    <div className={requestLogStyles.chainHeader}>
+                        <p className={requestLogStyles.chainTitle}>
+                            {this.translateKey('translation')}
+                        </p>
+                        <p className={requestLogStyles.chainDescription}>
+                            {formatDateTime(detail.startedAt)}
+                            {' · '}
+                            {this.translateKey('translation_description')}
+                        </p>
+                    </div>
+                    {segments.map((segment) => this.renderTranslationSegment(segment))}
+                </div>
+            );
+        },
+
+        renderDetailContent(detail: RequestLogDetail) {
+            const chainCards = groupChainSteps(detail.chain);
+            const segments = groupTranslationSegments(detail.chain);
+            const original = detail.chain.find((step) => step.type === 'user' && !step.segmentKey);
+            const translation = detail.chain.find(
+                (step) => step.type === 'response' && !!step.content && !step.segmentKey
+            );
+            const legacySegment = original && translation
+                ? [{key: 'default', title: null, original, translation}]
+                : [];
+            const translationSegments = segments.length > 0 ? segments : legacySegment;
+            const isTranslation = detail.requestType === 'translation' && translationSegments.length > 0;
+
+            return (
+                <React.Fragment>
+                    {this.renderFactsCard(detail)}
+                    {detail.status === 'failed' &&
+                        <Snackbar
+                            message={detail.errorMessage || ''}
+                            title={detail.errorCode || undefined}
+                            type="error"
+                        />
+                    }
+                    {isTranslation && this.renderTranslationSection(detail, translationSegments)}
+                    {!isTranslation && <div className={requestLogStyles.chainSection}>
+                        <div className={requestLogStyles.chainHeader}>
+                            <p className={requestLogStyles.chainTitle}>
+                                {this.translateKey('resolved_chain')}
+                            </p>
+                            <p className={requestLogStyles.chainDescription}>
+                                {formatDateTime(detail.startedAt)}
+                                {' · '}
+                                {this.translateKey('resolved_chain_description')}
+                            </p>
+                        </div>
+                        <ol className={requestLogStyles.chain}>
+                            {chainCards.map((card, index) => this.renderChainCard(card, index))}
+                        </ol>
+                    </div>}
+                </React.Fragment>
+            );
+        },
+
+        renderDetailOverlay() {
+            const {detail, detailError, detailLoading, selectedId} = this;
+
+            const title = detail
+                ? this.translateKey('feature.' + detail.feature)
+                : this.translateKey('detail_title');
+
+            return (
+                <Overlay
+                    confirmText={translate('sulu_admin.close')}
+                    onClose={this.handleOverlayClose}
+                    onConfirm={this.handleOverlayClose}
+                    open={selectedId !== null}
+                    size="large"
+                    title={title}
+                >
+                    <div className={requestLogStyles.detail}>
+                        {detailLoading && <Loader />}
+                        {!detailLoading && detailError &&
+                            <p className={requestLogStyles.detailError}>
+                                {this.translateKey('detail_error')}
+                            </p>
+                        }
+                        {!detailLoading && !detailError && detail && this.renderDetailContent(detail)}
+                    </div>
+                </Overlay>
+            );
+        },
+    },
+    setup(self) {
+        extendObservable(self, {
+            selectedId: null,
+            detail: undefined,
+            detailLoading: false,
+            detailError: false,
+            expandedChainSteps: {},
+            expandedTranslationSegments: {},
+        });
+
+        self.setListRef = (list?: ComponentRef<typeof ListContainer> | null | undefined) => {
+            self.list = list;
+        };
+
+        self.handleRefreshClick = () => {
+            self.listStore.reload();
+        };
+
+        self.handleDeleteClick = () => {
+            if (self.list) {
+                self.list.requestSelectionDelete();
+            }
+        };
+
+        self.handleItemClick = action((itemId: string | number) => {
+            self.selectedId = itemId;
+            self.expandedChainSteps = {};
+            self.expandedTranslationSegments = {};
+            self.loadDetail(itemId);
+        });
+
+        self.handleOverlayClose = action(() => {
+            self.selectedId = null;
+            self.detail = undefined;
+            self.detailError = false;
+        });
+
+        self.handleToggleExpand = action((event: React.SyntheticEvent<HTMLButtonElement>) => {
+            const index = Number(event.currentTarget.dataset.index);
+
+            self.expandedChainSteps = {
+                ...self.expandedChainSteps,
+                [index]: !self.expandedChainSteps[index],
+            };
+        });
+
+        self.handleToggleTranslationExpand = action((event: React.SyntheticEvent<HTMLButtonElement>) => {
+            const key = String(event.currentTarget.dataset.segmentKey);
+
+            self.expandedTranslationSegments = {
+                ...self.expandedTranslationSegments,
+                [key]: !self.expandedTranslationSegments[key],
+            };
+        });
+
+        self.handleReadOnlyEditorChange = () => {
+            // the translation columns are always read-only, this exists only to satisfy TextEditor's props
+        };
+
+        const {allowDelete = true, translationPrefix} = self.props.router.route.options;
+        self.translationPrefix = translationPrefix;
+        self.allowDelete = allowDelete;
+
+        self.listStore = new ListStore(
             RESOURCE_KEY,
             RESOURCE_KEY,
             RESOURCE_KEY,
@@ -215,420 +657,11 @@ class RequestLog extends React.Component<ViewProps> {
             {},
             {}
         );
-    }
+    },
+});
 
-    translateKey(key: string): string {
-        return translate(this.translationPrefix + key);
-    }
-
-    componentWillUnmount() {
-        this.listStore.destroy();
-    }
-
-    setListRef = (list?: ComponentRef<typeof ListContainer> | null | undefined) => {
-        this.list = list;
-    };
-
-    handleRefreshClick = () => {
-        this.listStore.reload();
-    };
-
-    handleDeleteClick = () => {
-        if (this.list) {
-            this.list.requestSelectionDelete();
-        }
-    };
-
-    @action handleItemClick = (itemId: string | number) => {
-        this.selectedId = itemId;
-        this.expandedChainSteps = {};
-        this.expandedTranslationSegments = {};
-        this.loadDetail(itemId);
-    };
-
-    @action handleOverlayClose = () => {
-        this.selectedId = null;
-        this.detail = undefined;
-        this.detailError = false;
-    };
-
-    @action handleToggleExpand = (event: React.SyntheticEvent<HTMLButtonElement>) => {
-        const index = Number(event.currentTarget.dataset.index);
-
-        this.expandedChainSteps = {
-            ...this.expandedChainSteps,
-            [index]: !this.expandedChainSteps[index],
-        };
-    };
-
-    @action handleToggleTranslationExpand = (event: React.SyntheticEvent<HTMLButtonElement>) => {
-        const key = event.currentTarget.dataset.segmentKey;
-
-        this.expandedTranslationSegments = {
-            ...this.expandedTranslationSegments,
-            [key]: !this.expandedTranslationSegments[key],
-        };
-    };
-
-    handleReadOnlyEditorChange = () => {
-        // the translation columns are always read-only, this exists only to satisfy TextEditor's props
-    };
-
-    @action loadDetail(itemId: string | number) {
-        this.detailLoading = true;
-        this.detailError = false;
-
-        ResourceRequester.get(RESOURCE_KEY, {id: itemId})
-            .then(action((response) => {
-                this.detail = response;
-                this.detailLoading = false;
-            }))
-            .catch(action(() => {
-                this.detailError = true;
-                this.detailLoading = false;
-            }));
-    }
-
-    renderStatusBadge(status: string) {
-        return new BadgeFieldTransformer().transform(status, {
-            error: 'failed',
-            prefix: this.translationPrefix + 'status.',
-            success: 'succeeded',
-        });
-    }
-
-    renderFact(labelKey: string, value: string) {
-        return (
-            <div className={requestLogStyles.fact} key={labelKey}>
-                <dt className={requestLogStyles.factLabel}>{this.translateKey(labelKey)}</dt>
-                <dd className={requestLogStyles.factValue}>{value}</dd>
-            </div>
-        );
-    }
-
-    formatRequestType(detail: RequestLogDetail): string {
-        if (!detail.requestType) {
-            return formatValue(detail.endpoint);
-        }
-
-        return this.translateKey('request_type.' + detail.requestType);
-    }
-
-    renderChatFacts(detail: RequestLogDetail) {
-        return (
-            <React.Fragment>
-                <dl className={requestLogStyles.facts}>
-                    {this.renderFact('request_type', this.formatRequestType(detail))}
-                    {this.renderFact('expert_title', formatValue(detail.expertName))}
-                    {this.renderFact('expert_key_label', formatValue(detail.expertKey))}
-                    {this.renderFact('model', formatValue(detail.model))}
-                    {this.renderFact('locale', formatValue(detail.locale))}
-                </dl>
-                <dl className={requestLogStyles.facts}>
-                    {this.renderFact('webspace_key', formatValue(detail.webspaceKey))}
-                    {this.renderFact('duration', formatDuration(detail.durationMs))}
-                    {this.renderFact(
-                        'streamed',
-                        detail.streamed ? translate('sulu_admin.yes') : translate('sulu_admin.no')
-                    )}
-                    {this.renderFact('credits', formatValue(detail.credits))}
-                    {detail.trigger &&
-                        this.renderFact('trigger', formatValue(detail.trigger))
-                    }
-                </dl>
-            </React.Fragment>
-        );
-    }
-
-    renderTranslationFacts(detail: RequestLogDetail) {
-        return (
-            <dl className={requestLogStyles.facts}>
-                {this.renderFact('target_language', formatValue(detail.locale))}
-                {this.renderFact('provider', formatValue(detail.provider))}
-                {this.renderFact('webspace_key', formatValue(detail.webspaceKey))}
-                {this.renderFact('duration', formatDuration(detail.durationMs))}
-                {this.renderFact('credits', formatValue(detail.credits))}
-            </dl>
-        );
-    }
-
-    renderFactsCard(detail: RequestLogDetail) {
-        return (
-            <div className={requestLogStyles.factsCard}>
-                <div className={requestLogStyles.identity}>
-                    <div className={requestLogStyles.identityName}>
-                        <span className={requestLogStyles.featureName}>
-                            {this.translateKey('feature.' + detail.feature)}
-                        </span>
-                        {this.renderStatusBadge(detail.status)}
-                    </div>
-                    <span className={requestLogStyles.timestamp}>{formatDateTime(detail.startedAt)}</span>
-                </div>
-                <div className={requestLogStyles.requestId}>
-                    <span className={requestLogStyles.requestIdLabel}>
-                        {this.translateKey('request_id')}
-                    </span>
-                    <span className={requestLogStyles.requestIdValue}>{formatValue(detail.uuid)}</span>
-                </div>
-                <div className={requestLogStyles.divider} />
-                {detail.requestType === 'translation'
-                    ? this.renderTranslationFacts(detail)
-                    : this.renderChatFacts(detail)
-                }
-            </div>
-        );
-    }
-
-    renderContentBox(content: string, expanded: boolean, contentType: 'text' | 'json' | 'html' = 'text') {
-        return (
-            <div className={classNames(requestLogStyles.chainStepBody, {[requestLogStyles.collapsed]: !expanded})}>
-                {contentType === 'html'
-                    ? this.renderHtmlContentBox(content, expanded)
-                    : <div className={requestLogStyles.contentBox}>{formatContent(content)}</div>
-                }
-            </div>
-        );
-    }
-
-    // A collapsed row never mounts the editor: with dozens of translated fields on one page, that
-    // would mean dozens of live CKEditor instances, most of them clipped to 180px by .collapsed and
-    // never seen.
-    renderHtmlContentBox(content: string, expanded: boolean) {
-        if (!expanded) {
-            return <div className={requestLogStyles.contentBox}>{stripHtml(content)}</div>;
-        }
-
-        return (
-            <div className={requestLogStyles.contentBox}>
-                <TextEditor
-                    adapter="ckeditor5"
-                    disabled={true}
-                    locale={observable.box((this.detail && this.detail.locale) || 'en')}
-                    onChange={this.handleReadOnlyEditorChange}
-                    value={content}
-                />
-            </div>
-        );
-    }
-
-    renderChainStepContent(step: ChainStep, index: number) {
-        const {content} = step;
-
-        if (content === null || content === undefined) {
-            return null;
-        }
-
-        const isLong = isContentLong(content);
-        const expanded = !isLong || !!this.expandedChainSteps[index];
-        const showFullLabelKey = expanded
-            ? 'show_less'
-            : 'show_full';
-
-        return (
-            <React.Fragment>
-                {this.renderContentBox(content, expanded)}
-                {isLong &&
-                    <button
-                        className={requestLogStyles.showFull}
-                        data-index={index}
-                        onClick={this.handleToggleExpand}
-                        type="button"
-                    >
-                        {this.translateKey(showFullLabelKey)}
-                    </button>
-                }
-            </React.Fragment>
-        );
-    }
-
-    renderChainCard(card: ChainCard, index: number) {
-        const {step, writeback} = card;
-        const cardClass = classNames(
-            requestLogStyles.chainStep,
-            requestLogStyles[chainStepColorModifier(step.type)]
-        );
-
-        return (
-            <li className={cardClass} key={index}>
-                <div className={requestLogStyles.chainStepHead}>
-                    <div className={requestLogStyles.chainStepNumber}>{index + 1}</div>
-                    <span className={requestLogStyles.chainStepTitle}>{step.title}</span>
-                    {step.annotations.length > 0 &&
-                        <span className={requestLogStyles.chainStepAnnotations}>
-                            {step.annotations.join(' · ')}
-                        </span>
-                    }
-                </div>
-                {writeback &&
-                    <p className={requestLogStyles.writeback}>{writeback}</p>
-                }
-                {this.renderChainStepContent(step, index)}
-            </li>
-        );
-    }
-
-    renderTranslationColumn(step: ChainStep | null | undefined, titleKey: string, expanded: boolean) {
-        const cardClass = classNames(
-            requestLogStyles.chainStep,
-            step && requestLogStyles[chainStepColorModifier(step.type)]
-        );
-
-        return (
-            <div className={cardClass}>
-                <div className={requestLogStyles.chainStepHead}>
-                    <span className={requestLogStyles.chainStepTitle}>{this.translateKey(titleKey)}</span>
-                </div>
-                {step && step.content !== null && step.content !== undefined &&
-                    this.renderContentBox(step.content, expanded, step.contentType)
-                }
-            </div>
-        );
-    }
-
-    renderTranslationSegment(segment: TranslationSegment) {
-        const {key, original, title, translation} = segment;
-        const isLong = isContentLong(original.content) || (!!translation && isContentLong(translation.content));
-        const expanded = !isLong || !!this.expandedTranslationSegments[key];
-        const showFullLabelKey = expanded
-            ? 'show_less'
-            : 'show_full';
-
-        return (
-            <div className={requestLogStyles.translationSegment} key={key}>
-                {title !== null &&
-                    <p className={requestLogStyles.translationSegmentTitle}>{title}</p>
-                }
-                <div className={requestLogStyles.translationColumns}>
-                    {this.renderTranslationColumn(original, 'translation_original', expanded)}
-                    {this.renderTranslationColumn(translation, 'translation_result', expanded)}
-                </div>
-                {isLong &&
-                    <button
-                        className={classNames(requestLogStyles.showFull, requestLogStyles.centered)}
-                        data-segment-key={key}
-                        onClick={this.handleToggleTranslationExpand}
-                        type="button"
-                    >
-                        {this.translateKey(showFullLabelKey)}
-                    </button>
-                }
-            </div>
-        );
-    }
-
-    renderTranslationSection(detail: RequestLogDetail, segments: Array<TranslationSegment>) {
-        return (
-            <div className={requestLogStyles.chainSection}>
-                <div className={requestLogStyles.chainHeader}>
-                    <p className={requestLogStyles.chainTitle}>
-                        {this.translateKey('translation')}
-                    </p>
-                    <p className={requestLogStyles.chainDescription}>
-                        {formatDateTime(detail.startedAt)}
-                        {' · '}
-                        {this.translateKey('translation_description')}
-                    </p>
-                </div>
-                {segments.map((segment) => this.renderTranslationSegment(segment))}
-            </div>
-        );
-    }
-
-    renderDetailContent(detail: RequestLogDetail) {
-        const chainCards = groupChainSteps(detail.chain);
-        const segments = groupTranslationSegments(detail.chain);
-        const original = detail.chain.find((step) => step.type === 'user' && !step.segmentKey);
-        const translation = detail.chain.find(
-            (step) => step.type === 'response' && !!step.content && !step.segmentKey
-        );
-        const legacySegment = original && translation
-            ? [{key: 'default', title: null, original, translation}]
-            : [];
-        const translationSegments = segments.length > 0 ? segments : legacySegment;
-        const isTranslation = detail.requestType === 'translation' && translationSegments.length > 0;
-
-        return (
-            <React.Fragment>
-                {this.renderFactsCard(detail)}
-                {detail.status === 'failed' &&
-                    <Snackbar
-                        message={detail.errorMessage || ''}
-                        title={detail.errorCode || undefined}
-                        type="error"
-                    />
-                }
-                {isTranslation && this.renderTranslationSection(detail, translationSegments)}
-                {!isTranslation && <div className={requestLogStyles.chainSection}>
-                    <div className={requestLogStyles.chainHeader}>
-                        <p className={requestLogStyles.chainTitle}>
-                            {this.translateKey('resolved_chain')}
-                        </p>
-                        <p className={requestLogStyles.chainDescription}>
-                            {formatDateTime(detail.startedAt)}
-                            {' · '}
-                            {this.translateKey('resolved_chain_description')}
-                        </p>
-                    </div>
-                    <ol className={requestLogStyles.chain}>
-                        {chainCards.map((card, index) => this.renderChainCard(card, index))}
-                    </ol>
-                </div>}
-            </React.Fragment>
-        );
-    }
-
-    renderDetailOverlay() {
-        const {detail, detailError, detailLoading, selectedId} = this;
-
-        const title = detail
-            ? this.translateKey('feature.' + detail.feature)
-            : this.translateKey('detail_title');
-
-        return (
-            <Overlay
-                confirmText={translate('sulu_admin.close')}
-                onClose={this.handleOverlayClose}
-                onConfirm={this.handleOverlayClose}
-                open={selectedId !== null}
-                size="large"
-                title={title}
-            >
-                <div className={requestLogStyles.detail}>
-                    {detailLoading && <Loader />}
-                    {!detailLoading && detailError &&
-                        <p className={requestLogStyles.detailError}>
-                            {this.translateKey('detail_error')}
-                        </p>
-                    }
-                    {!detailLoading && !detailError && detail && this.renderDetailContent(detail)}
-                </div>
-            </Overlay>
-        );
-    }
-
-    render() {
-        return (
-            <div className={requestLogStyles.requestLog}>
-                <h1 className={requestLogStyles.title}>{this.translateKey('title')}</h1>
-                <ListContainer
-                    adapters={['table']}
-                    filterable={true}
-                    onItemClick={this.handleItemClick}
-                    paginated={true}
-                    ref={this.setListRef}
-                    searchable={true}
-                    selectable={this.allowDelete}
-                    showColumnOptions={true}
-                    store={this.listStore}
-                />
-                {this.renderDetailOverlay()}
-            </div>
-        );
-    }
-}
-
-export default withToolbar(RequestLog, function() {
-    const items = [
+export default withToolbar(RequestLog, function(): ToolbarConfig {
+    const items: Array<ToolbarItemConfig<any>> = [
         {
             icon: 'su-sync',
             label: this.translateKey('refresh'),

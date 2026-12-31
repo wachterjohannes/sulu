@@ -106,3 +106,28 @@ test('Call onFinish when if the field is blurred', async() => {
 
     expect(finishSpy).toHaveBeenCalledWith();
 });
+
+test('Call handleBlur of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class ExtendedCustomUrl extends CustomUrl {
+        handleBlur = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const finishSpy = jest.fn();
+    const formInspector = createFormInspector(undefined, 'sulu.io/*');
+
+    render(
+        <ExtendedCustomUrl
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            onFinish={finishSpy}
+            value={undefined}
+        />
+    );
+
+    await user.click(screen.getByRole('textbox'));
+    await user.tab();
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

@@ -1,12 +1,12 @@
-import {observer} from 'mobx-react';
-import {action, computed, toJS} from 'mobx';
+import {action, toJS} from 'mobx';
 import React, {Fragment} from 'react';
+import {extendable} from '../../compat/extendable';
 import ToolbarComponent from '../../components/Toolbar';
 import Snackbar from '../../components/Snackbar';
 import ToolbarStore from './stores/ToolbarStore';
 import toolbarStorePool, {DEFAULT_STORE_KEY} from './stores/toolbarStorePool';
 import toolbarStyles from './toolbar.scss';
-import type {ToolbarProps} from './types';
+import type {Button, ToolbarItemConfig, ToolbarProps} from './types';
 
 const LOCALE_SELECT_SIZE = 'small';
 
@@ -17,9 +17,9 @@ const ToolbarItemTypes = {
     Dropdown: 'dropdown',
     Select: 'select',
     Toggler: 'toggler',
-};
+} as const;
 
-function getItemComponentByType(itemConfig, key) {
+function getItemComponentByType(itemConfig: ToolbarItemConfig<any>, key: number) {
     switch (itemConfig.type) {
         case ToolbarItemTypes.Select:
             const {type: selectType, ...selectConfig} = itemConfig;
@@ -36,148 +36,151 @@ function getItemComponentByType(itemConfig, key) {
     }
 }
 
-@observer
-class Toolbar extends React.Component<ToolbarProps> {
-    static defaultProps = {
+type Self = {
+    backButtonConfig: Button | undefined,
+    disableAllButtons: boolean,
+    handleErrorSnackbarCloseClick: () => void,
+    itemsConfig: Array<ToolbarItemConfig<any>>,
+    props: ToolbarProps,
+    setStore: (storeKey?: string) => void,
+    toolbarStore: ToolbarStore,
+};
+
+export default extendable(function Toolbar(props: ToolbarProps, self: Self) {
+    const {onNavigationButtonClick, navigationOpen} = props;
+    const {errors, showSuccess, warnings} = self.toolbarStore;
+    const lastError = errors[errors.length - 1];
+    const lastWarning = warnings[warnings.length - 1];
+
+    const iconsConfig = self.toolbarStore.getIconsConfig();
+    const itemsConfig = self.toolbarStore.getItemsConfig();
+    const localeConfig = self.toolbarStore.getLocaleConfig();
+
+    return (
+        <Fragment>
+            <Snackbar
+                actions={typeof lastError === 'object' ? lastError.actions : undefined}
+                message={typeof lastError === 'object' ? lastError.message : lastError}
+                onCloseClick={self.handleErrorSnackbarCloseClick}
+                title={typeof lastError === 'object' ? lastError.title : undefined}
+                type="error"
+                visible={errors.length > 0}
+            />
+            <Snackbar
+                actions={typeof lastWarning === 'object' ? lastWarning.actions : undefined}
+                message={typeof lastWarning === 'object' ? lastWarning.message : lastWarning}
+                onCloseClick={self.toolbarStore.config?.onWarningCloseClick}
+                title={typeof lastWarning === 'object' ? lastWarning.title : undefined}
+                type="warning"
+                visible={warnings.length > 0}
+            />
+            <ToolbarComponent>
+                <ToolbarComponent.Controls grow={true}>
+                    {!!onNavigationButtonClick &&
+                        <ToolbarComponent.Button
+                            disabled={!onNavigationButtonClick}
+                            icon={showSuccess
+                                ? SUCCESS_ICON
+                                : navigationOpen
+                                    ? 'su-times'
+                                    : 'su-bars'
+                            }
+                            onClick={onNavigationButtonClick}
+                            primary={true}
+                            success={showSuccess}
+                        />
+                    }
+                    {!!self.backButtonConfig &&
+                        <ToolbarComponent.Button
+                            {...self.backButtonConfig}
+                            icon={!onNavigationButtonClick && showSuccess ? SUCCESS_ICON : 'su-angle-left'}
+                            success={!onNavigationButtonClick && showSuccess}
+                        />
+                    }
+                    {itemsConfig.length > 0 &&
+                        <ToolbarComponent.Items>
+                            {self.itemsConfig.map((itemConfig, index) => getItemComponentByType(itemConfig, index))}
+                        </ToolbarComponent.Items>
+                    }
+                </ToolbarComponent.Controls>
+                <ToolbarComponent.Controls>
+                    {iconsConfig.length > 0 &&
+                        <ToolbarComponent.Icons>
+                            {iconsConfig.map((icon) => {
+                                // TODO this creates a deep copy and has a performance impact.
+                                // Would be better to return functional components in withToolbar.
+                                return toJS(icon);
+                            })}
+                        </ToolbarComponent.Icons>
+                    }
+                    {!!localeConfig &&
+                        <ToolbarComponent.Select
+                            className={toolbarStyles.locale}
+                            size={LOCALE_SELECT_SIZE}
+                            {...localeConfig}
+                        />
+                    }
+                </ToolbarComponent.Controls>
+            </ToolbarComponent>
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         navigationOpen: false,
-    };
+    },
+    methods: {
+        componentDidUpdate(prevProps: ToolbarProps) {
+            const {storeKey} = this.props;
 
-    toolbarStore: ToolbarStore;
+            if (prevProps.storeKey !== storeKey) {
+                this.setStore(storeKey);
+            }
+        },
 
-    constructor(props?: any) {
-        super(props);
+        get disableAllButtons(): boolean {
+            const loadingItems = this.toolbarStore.getItemsConfig().filter((item) => item.loading);
+            return this.toolbarStore.disableAll || loadingItems.length > 0;
+        },
 
-        this.setStore(this.props.storeKey);
-    }
+        get backButtonConfig(): Button | undefined {
+            const backButtonConfig = this.toolbarStore.getBackButtonConfig();
 
-    componentDidUpdate(nextProps: ToolbarProps) {
-        if (nextProps.storeKey) {
-            this.setStore(nextProps.storeKey);
-        }
-    }
+            if (!backButtonConfig) {
+                return undefined;
+            }
 
-    setStore = (storeKey: string = DEFAULT_STORE_KEY) => {
-        if (toolbarStorePool.hasStore(storeKey)) {
-            this.toolbarStore = toolbarStorePool.getStore(storeKey);
-        } else {
-            this.toolbarStore = toolbarStorePool.createStore(storeKey);
-        }
-    };
+            if (this.disableAllButtons) {
+                backButtonConfig.disabled = true;
+            }
 
-    @action handleErrorSnackbarCloseClick = () => {
-        this.toolbarStore.errors.pop();
-    };
+            return backButtonConfig;
+        },
 
-    @computed get disableAllButtons() {
-        const loadingItems = this.toolbarStore.getItemsConfig().filter((item) => item.loading);
-        return this.toolbarStore.disableAll || loadingItems.length > 0;
-    }
+        get itemsConfig(): Array<ToolbarItemConfig<any>> {
+            const itemsConfig = this.toolbarStore.getItemsConfig();
 
-    @computed get backButtonConfig() {
-        const backButtonConfig = this.toolbarStore.getBackButtonConfig();
+            if (this.disableAllButtons) {
+                itemsConfig.forEach((item) => {
+                    item.disabled = true;
+                });
+            }
 
-        if (!backButtonConfig) {
-            return undefined;
-        }
+            return itemsConfig;
+        },
+    },
+    setup(self) {
+        self.setStore = (storeKey: string = DEFAULT_STORE_KEY) => {
+            if (toolbarStorePool.hasStore(storeKey)) {
+                self.toolbarStore = toolbarStorePool.getStore(storeKey);
+            } else {
+                self.toolbarStore = toolbarStorePool.createStore(storeKey);
+            }
+        };
 
-        if (this.disableAllButtons) {
-            backButtonConfig.disabled = true;
-        }
+        self.handleErrorSnackbarCloseClick = action(() => {
+            self.toolbarStore.errors.pop();
+        });
 
-        return backButtonConfig;
-    }
-
-    @computed get itemsConfig() {
-        const itemsConfig = this.toolbarStore.getItemsConfig();
-
-        if (this.disableAllButtons) {
-            itemsConfig.forEach((item) => {
-                item.disabled = true;
-            });
-        }
-
-        return itemsConfig;
-    }
-
-    render() {
-        const {onNavigationButtonClick, navigationOpen} = this.props;
-        const {errors, showSuccess, warnings} = this.toolbarStore;
-        const lastError = errors[errors.length - 1];
-        const lastWarning = warnings[warnings.length - 1];
-
-        const iconsConfig = this.toolbarStore.getIconsConfig();
-        const itemsConfig = this.toolbarStore.getItemsConfig();
-        const localeConfig = this.toolbarStore.getLocaleConfig();
-
-        return (
-            <Fragment>
-                <Snackbar
-                    actions={typeof lastError === 'object' ? lastError.actions : undefined}
-                    message={typeof lastError === 'object' ? lastError.message : lastError}
-                    onCloseClick={this.handleErrorSnackbarCloseClick}
-                    title={typeof lastError === 'object' ? lastError.title : undefined}
-                    type="error"
-                    visible={errors.length > 0}
-                />
-                <Snackbar
-                    actions={typeof lastWarning === 'object' ? lastWarning.actions : undefined}
-                    message={typeof lastWarning === 'object' ? lastWarning.message : lastWarning}
-                    onCloseClick={this.toolbarStore.config?.onWarningCloseClick}
-                    title={typeof lastWarning === 'object' ? lastWarning.title : undefined}
-                    type="warning"
-                    visible={warnings.length > 0}
-                />
-                <ToolbarComponent>
-                    <ToolbarComponent.Controls grow={true}>
-                        {!!onNavigationButtonClick &&
-                            <ToolbarComponent.Button
-                                disabled={!onNavigationButtonClick}
-                                icon={showSuccess
-                                    ? SUCCESS_ICON
-                                    : navigationOpen
-                                        ? 'su-times'
-                                        : 'su-bars'
-                                }
-                                onClick={onNavigationButtonClick}
-                                primary={true}
-                                success={showSuccess}
-                            />
-                        }
-                        {!!this.backButtonConfig &&
-                            <ToolbarComponent.Button
-                                {...this.backButtonConfig}
-                                icon={!onNavigationButtonClick && showSuccess ? SUCCESS_ICON : 'su-angle-left'}
-                                success={!onNavigationButtonClick && showSuccess}
-                            />
-                        }
-                        {itemsConfig.length > 0 &&
-                            <ToolbarComponent.Items>
-                                {this.itemsConfig.map((itemConfig, index) => getItemComponentByType(itemConfig, index))}
-                            </ToolbarComponent.Items>
-                        }
-                    </ToolbarComponent.Controls>
-                    <ToolbarComponent.Controls>
-                        {iconsConfig.length > 0 &&
-                            <ToolbarComponent.Icons>
-                                {iconsConfig.map((icon) => {
-                                    // TODO this creates a deep copy and has a performance impact.
-                                    // Would be better to return functional components in withToolbar.
-                                    return toJS(icon);
-                                })}
-                            </ToolbarComponent.Icons>
-                        }
-                        {!!localeConfig &&
-                            <ToolbarComponent.Select
-                                className={toolbarStyles.locale}
-                                size={LOCALE_SELECT_SIZE}
-                                {...localeConfig}
-                            />
-                        }
-                    </ToolbarComponent.Controls>
-                </ToolbarComponent>
-            </Fragment>
-        );
-    }
-}
-
-export default Toolbar;
+        self.setStore(self.props.storeKey);
+    },
+});

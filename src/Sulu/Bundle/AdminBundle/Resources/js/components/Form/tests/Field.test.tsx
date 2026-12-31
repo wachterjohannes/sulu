@@ -89,11 +89,25 @@ test('Change type of field', async() => {
 
     const field = screen.queryByText('Work');
     expect(screen.queryByTestId('backdrop')).not.toBeInTheDocument();
-    await user.click(field);
+    await user.click(field!);
     expect(screen.getByTestId('backdrop')).toBeInTheDocument();
 
     const changeItem = screen.queryByText('Private');
-    await user.click(changeItem);
+    await user.click(changeItem!);
     expect(typeChangeSpy).toHaveBeenCalledWith(2);
     expect(screen.queryByTestId('backdrop')).not.toBeInTheDocument();
+});
+
+test('Subclasses can override members', () => {
+    // the type of generic components has no constructor
+    class CustomField extends (Field as any) {
+        get selectedType() {
+            return {label: 'Custom', value: 3};
+        }
+    }
+
+    render(React.createElement(CustomField as any, {label: 'Test', type: 1, types: [{label: 'Work', value: 1}]}));
+
+    expect(screen.getByText('Custom')).toBeInTheDocument();
+    expect(screen.queryByText('Work')).not.toBeInTheDocument();
 });

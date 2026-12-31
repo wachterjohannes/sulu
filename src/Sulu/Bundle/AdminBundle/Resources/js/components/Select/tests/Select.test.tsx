@@ -1,4 +1,4 @@
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import Select from '../Select';
@@ -288,4 +288,21 @@ test('The component should not focus itself after closing already closed option 
     expect(outsideButton).toHaveFocus();
     expect(displayButton).not.toHaveFocus();
     outsideButton.remove();
+});
+
+test('A subclass can override openOptionList', () => {
+    const spy = jest.fn();
+    class ExtendedSelect extends (Select as any) {
+        openOptionList = spy;
+    }
+    const Component = ExtendedSelect as unknown as typeof Select;
+    render(
+        <Component displayValue="Value" isOptionSelected={jest.fn()} onSelect={jest.fn()}>
+            <Select.Option value="1">Option 1</Select.Option>
+        </Component>
+    );
+
+    fireEvent.keyDown(screen.getByText('Value'), {key: 'ArrowDown'});
+
+    expect(spy).toHaveBeenCalled();
 });

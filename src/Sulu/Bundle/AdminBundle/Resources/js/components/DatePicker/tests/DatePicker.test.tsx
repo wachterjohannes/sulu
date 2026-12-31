@@ -1,14 +1,12 @@
+/** @jest-environment ./tests/js/viennaEnvironment.js */
 import React from 'react';
 import {render, screen} from '@testing-library/react';
-import moment from 'moment-timezone';
 import userEvent from '@testing-library/user-event';
 import DatePicker from '../DatePicker';
 
 beforeEach(() => {
     const constantDate = new Date(Date.UTC(2017, 3, 15, 6, 32, 20));
     (Date as any).now = jest.fn().mockReturnValue(constantDate);
-
-    moment.tz.setDefault('Europe/Vienna');
 });
 
 test('DatePicker should render', () => {
@@ -67,7 +65,7 @@ test('DatePicker should show disabled Input when disabled', () => {
     const value = new Date('2017-05-23');
     render(<DatePicker disabled={true} onChange={onChange} value={value} />);
 
-    const input = screen.queryByDisplayValue('05/23/2017');
+    const input = screen.getByDisplayValue('05/23/2017');
     expect(input).toBeDisabled();
 });
 
@@ -76,7 +74,7 @@ test('DatePicker should pass input to inputRef prop', () => {
     const value = new Date('2017-05-23');
     render(<DatePicker disabled={true} inputRef={inputRefSpy} onChange={jest.fn()} value={value} />);
 
-    const input = screen.queryByDisplayValue('05/23/2017');
+    const input = screen.getByDisplayValue('05/23/2017');
     expect(inputRefSpy).toHaveBeenCalledWith(input);
 });
 
@@ -89,7 +87,7 @@ test('DatePicker should open overlay on icon-click', async() => {
     expect(overlay).toBeInTheDocument();
     expect(overlay).not.toHaveClass('rdtOpen');
 
-    const icon = screen.queryByLabelText('su-calendar');
+    const icon = screen.getByLabelText('su-calendar');
     await user.click(icon);
 
     expect(overlay).toHaveClass('rdtOpen');
@@ -104,7 +102,7 @@ test('DatePicker should not open overlay on icon-click when disabled', async() =
     expect(overlay).toBeInTheDocument();
     expect(overlay).not.toHaveClass('rdtOpen');
 
-    const icon = screen.queryByLabelText('su-calendar');
+    const icon = screen.getByLabelText('su-calendar');
     await user.click(icon);
 
     expect(overlay).not.toHaveClass('rdtOpen');
@@ -114,7 +112,7 @@ test('DatePicker should render with placeholder', () => {
     const onChange = jest.fn();
     render(<DatePicker onChange={onChange} placeholder="My placeholder" value={null} />);
 
-    const input = screen.queryByPlaceholderText('My placeholder');
+    const input = screen.getByPlaceholderText('My placeholder');
     expect(input).toBeInTheDocument();
 });
 
@@ -123,7 +121,7 @@ test('DatePicker should render with value', () => {
     const value = new Date('2017-05-23');
     render(<DatePicker onChange={onChange} value={value} />);
 
-    const input = screen.queryByDisplayValue('05/23/2017');
+    const input = screen.getByDisplayValue('05/23/2017');
     expect(input).toBeInTheDocument();
 });
 
@@ -136,19 +134,15 @@ test('DatePicker should try to guess incomplete value using format on blur.', as
     };
     render(<DatePicker onChange={onChange} options={options} placeholder="My placeholder" value={null} />);
 
-    const input = screen.queryByPlaceholderText('My placeholder');
+    const input = screen.getByPlaceholderText('My placeholder');
     await user.type(input, '9');
     await user.tab(); // tab away from input
 
     expect(onChange).toHaveBeenCalledWith(expect.any(Date));
     const newValue = onChange.mock.calls[0][0];
 
-    const expectedMoment = moment('09:00', options.timeFormat);
-    expect(expectedMoment.isValid()).toBe(true);
-
-    const expectedDate = expectedMoment.toDate();
-    expect(newValue && newValue.getHours()).toBe(expectedDate.getHours());
-    expect(newValue && newValue.getMinutes()).toBe(expectedDate.getMinutes());
+    expect(newValue && newValue.getHours()).toBe(9);
+    expect(newValue && newValue.getMinutes()).toBe(0);
 });
 
 test('DatePicker should render error when invalid value is set', async() => {
@@ -160,7 +154,7 @@ test('DatePicker should render error when invalid value is set', async() => {
     render(<DatePicker onChange={onChange} options={options} placeholder="My placeholder" value={null} />);
 
     // check if showError is set correctly
-    const input = screen.queryByPlaceholderText('My placeholder');
+    const input = screen.getByPlaceholderText('My placeholder');
     await user.type(input, 'xxx');
     await user.tab(); // tab away from input
 
@@ -185,16 +179,60 @@ test('DatePicker should set class correctly when overlay was opened/closed', asy
     expect(overlay).not.toHaveClass('rdtOpen');
 
     // open dialog and check if class is set
-    const icon = screen.queryByLabelText('su-calendar');
+    const icon = screen.getByLabelText('su-calendar');
     await user.click(icon);
     expect(overlay).toHaveClass('rdtOpen');
 
     // choose a date and check if class was removed again
-    const dateCell = screen.queryAllByText('26');
+    const dateCell = screen.getAllByText('26');
     await user.click(dateCell[0]);
     expect(overlay).not.toHaveClass('rdtOpen');
 
     // check if value is in input
-    const input = screen.queryByPlaceholderText('My placeholder');
+    const input = screen.getByPlaceholderText('My placeholder');
     expect(input).toHaveValue('03/26/2017');
+});
+
+test('An extension should be able to override a method', () => {
+    const ExtendedDatePicker = class extends (DatePicker as any) {
+        getDateFormat = () => 'DD-MM-YYYY';
+    } as unknown as typeof DatePicker;
+
+    render(<ExtendedDatePicker onChange={jest.fn()} value={new Date(2017, 4, 23)} />);
+
+    expect(screen.getByDisplayValue('23-05-2017')).toBeInTheDocument();
+});
+
+test('DatePicker should navigate through the views and choose a date', async() => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<DatePicker onChange={onChange} options={{timeFormat: true}} value={new Date(2020, 0, 31, 23, 59)} />);
+
+    await user.click(screen.getByText('January 2020'));
+    await user.click(screen.getByText('2020'));
+    expect(screen.getByText('2020-2029')).toBeInTheDocument();
+    await user.click(screen.getByText('2021'));
+    await user.click(screen.getByText('Feb'));
+    expect(screen.getByText('February 2021')).toBeInTheDocument();
+    await user.click(screen.getByText('›'));
+    await user.click(screen.getByText('17'));
+
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2021, 2, 17, 23, 59));
+});
+
+test('DatePicker should change the time when the button is released', async() => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(<DatePicker onChange={onChange} options={{timeFormat: 'HH:mm'}} value={new Date(2020, 0, 31, 23, 59)} />);
+
+    await user.click(screen.getByText('23:59'));
+    const [increaseHours, increaseMinutes] = screen.getAllByText('▲');
+    await user.pointer({keys: '[MouseLeft>]', target: increaseMinutes});
+    expect(screen.getByText('00')).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    await user.pointer({keys: '[/MouseLeft]'});
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2020, 0, 31, 23, 0));
+
+    await user.click(increaseHours);
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2020, 0, 31, 0, 59));
 });

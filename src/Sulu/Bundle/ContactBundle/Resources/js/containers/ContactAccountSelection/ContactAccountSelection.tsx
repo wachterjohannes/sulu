@@ -1,7 +1,7 @@
 import React, {Fragment} from 'react';
-import {observer} from 'mobx-react';
-import {action, computed, observable, toJS} from 'mobx';
+import {action, decorate, observable, toJS} from 'mobx';
 import equals from 'fast-deep-equal';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {MultiItemSelection} from 'sulu-admin-bundle/components';
 import {MultiListOverlay} from 'sulu-admin-bundle/containers';
 import {translate} from 'sulu-admin-bundle/utils';
@@ -10,159 +10,167 @@ import contactAccountSelectionStyles from './contactAccountSelection.scss';
 
 type Props = {
     disabled: boolean,
-    onChange: (value: Array<Record<string, any>>) => void,
-    onItemClick?: (itemId: string, item: Record<string, any>) => void,
-    value: Array<Record<string, any>>,
+    onChange: (value: Array<string>) => void,
+    onItemClick?: (itemId: string, item?: Record<string, any> | null | undefined) => void,
+    value: Array<string>,
 };
 
-@observer
-class ContactAccountSelection extends React.Component<Props> {
-    static defaultProps = {
+type Self = {
+    openedOverlayType: string | null | undefined,
+    store: ContactAccountSelectionStore,
+    get loadedIds(): Array<string>,
+    handleAddButtonClick: (type?: string | null | undefined) => void,
+    handleOverlayClose: () => void,
+    handleConfirm(items: Array<Record<string, any>>, prefix: string): void,
+    handleContactConfirm: (contacts: Array<Record<string, any>>) => void,
+    handleAccountConfirm: (accounts: Array<Record<string, any>>) => void,
+    callChange(): void,
+    handleRemove: (id: string) => void,
+    handleSorted: (oldItemIndex: number, newItemIndex: number) => void,
+    handleItemClick: (itemId: string, item?: Record<string, any> | null | undefined) => void,
+};
+
+const ContactAccountSelection = extendable(function ContactAccountSelection({disabled, value}: Props, self: Self) {
+    return (
+        <Fragment>
+            <MultiItemSelection
+                disabled={disabled || false}
+                label={translate('sulu_contact.contact_account_selection_label', {count: value ? value.length : 0})}
+                leftButton={{
+                    icon: 'su-plus-circle',
+                    onClick: self.handleAddButtonClick,
+                    options: [
+                        {label: translate('sulu_contact.people'), value: 'contacts'},
+                        {label: translate('sulu_contact.organizations'), value: 'accounts'},
+                    ],
+                }}
+                loading={self.store.loading}
+                onItemClick={self.handleItemClick}
+                onItemsSorted={self.handleSorted}
+            >
+                {self.store.items.map((item, index) => (
+                    <MultiItemSelection.Item
+                        id={item.id}
+                        index={index + 1}
+                        key={item.id}
+                        onRemove={self.handleRemove}
+                        value={item}
+                    >
+                        <div className={contactAccountSelectionStyles.item}>
+                            {item.fullName || item.name}
+                        </div>
+                    </MultiItemSelection.Item>
+                ))}
+            </MultiItemSelection>
+            <MultiListOverlay
+                adapter="table"
+                listKey="contacts"
+                onClose={self.handleOverlayClose}
+                onConfirm={self.handleContactConfirm}
+                open={self.openedOverlayType === 'contacts'}
+                preloadSelectedItems={false}
+                preSelectedItems={self.store.contactItems}
+                resourceKey="contacts"
+                title={translate('sulu_contact.contact_selection_overlay_title')}
+            />
+            <MultiListOverlay
+                adapter="table"
+                listKey="accounts"
+                onClose={self.handleOverlayClose}
+                onConfirm={self.handleAccountConfirm}
+                open={self.openedOverlayType === 'accounts'}
+                preloadSelectedItems={false}
+                preSelectedItems={self.store.accountItems}
+                resourceKey="accounts"
+                title={translate('sulu_contact.account_selection_overlay_title')}
+            />
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         value: [],
-    };
+    },
+    setup(self) {
+        self.handleAddButtonClick = action((type) => {
+            self.openedOverlayType = type;
+        });
 
-    @observable openedOverlayType: string | null | undefined = undefined;
-    store: ContactAccountSelectionStore;
+        self.handleOverlayClose = action(() => {
+            self.openedOverlayType = undefined;
+        });
 
-    constructor(props: Props) {
-        super(props);
+        self.handleContactConfirm = action((contacts) => {
+            self.handleConfirm(contacts, ContactAccountSelectionStore.contactPrefix);
+        });
 
-        const {value} = this.props;
+        self.handleAccountConfirm = action((accounts) => {
+            self.handleConfirm(accounts, ContactAccountSelectionStore.accountPrefix);
+        });
 
-        this.store = new ContactAccountSelectionStore();
-        this.store.loadItems(value);
-    }
+        self.handleRemove = (id) => {
+            self.store.remove(id);
+            self.callChange();
+        };
 
-    componentDidUpdate(prevProps: Props) {
-        const {value} = this.props;
+        self.handleSorted = (oldItemIndex, newItemIndex) => {
+            self.store.move(oldItemIndex, newItemIndex);
+            self.callChange();
+        };
 
-        const oldIds = toJS(prevProps.value);
-        const newIds = toJS(value);
+        self.handleItemClick = (itemId, item) => {
+            const {onItemClick} = self.props;
 
-        if (!equals(oldIds, newIds) && !this.store.loading) {
-            this.store.loadItems(value);
-        }
-    }
+            if (!onItemClick) {
+                return;
+            }
 
-    @computed get loadedIds(): Array<string> {
-        return toJS(this.store.items.map((item) => item.id));
-    }
+            onItemClick(itemId, item);
+        };
 
-    @action handleAddButtonClick = (type?: string | null | undefined) => {
-        this.openedOverlayType = type;
-    };
+        const {value} = self.props;
 
-    @action handleOverlayClose = () => {
-        this.openedOverlayType = undefined;
-    };
+        self.store = new ContactAccountSelectionStore();
+        self.store.loadItems(value);
+    },
+    methods: {
+        openedOverlayType: undefined,
 
-    @action handleConfirm(items: Array<Record<string, any>>, prefix: string) {
-        const {onChange, value} = this.props;
+        componentDidUpdate(prevProps: Props) {
+            const {value} = this.props;
 
-        const itemIds = items.map((item) => prefix + item.id);
+            if (!equals(toJS(prevProps.value), toJS(value)) && !this.store.loading) {
+                this.store.loadItems(value);
+            }
+        },
 
-        onChange([
-            ...value.filter((id) => !id.startsWith(prefix) || itemIds.includes(id)),
-            ...itemIds.filter((id) => !value.includes(id)),
-        ]);
+        get loadedIds(): Array<string> {
+            return toJS(this.store.items.map((item) => item.id));
+        },
 
-        this.openedOverlayType = undefined;
-    }
+        handleConfirm: action(function(this: Self & {props: Props}, items: Array<Record<string, any>>, prefix: string) {
+            const {onChange, value} = this.props;
 
-    @action handleContactConfirm = (contacts: Array<Record<string, any>>) => {
-        this.handleConfirm(contacts, ContactAccountSelectionStore.contactPrefix);
-    };
+            const itemIds = items.map((item) => prefix + item.id);
 
-    @action handleAccountConfirm = (accounts: Array<Record<string, any>>) => {
-        this.handleConfirm(accounts, ContactAccountSelectionStore.accountPrefix);
-    };
+            onChange([
+                ...value.filter((id) => !id.startsWith(prefix) || itemIds.includes(id)),
+                ...itemIds.filter((id) => !value.includes(id)),
+            ]);
 
-    callChange() {
-        const {onChange} = this.props;
+            this.openedOverlayType = undefined;
+        }),
 
-        onChange(this.loadedIds);
-    }
+        callChange() {
+            const {onChange} = this.props;
 
-    handleRemove = (id: string) => {
-        this.store.remove(id);
-        this.callChange();
-    };
+            onChange(this.loadedIds);
+        },
+    },
+});
 
-    handleSorted = (oldItemIndex: number, newItemIndex: number) => {
-        this.store.move(oldItemIndex, newItemIndex);
-        this.callChange();
-    };
-
-    handleItemClick = (itemId: string, item?: Record<string, any> | null | undefined) => {
-        const {onItemClick} = this.props;
-
-        if (!onItemClick) {
-            return;
-        }
-
-        onItemClick(itemId, item);
-    };
-
-    render() {
-        const {disabled, value} = this.props;
-
-        return (
-            <Fragment>
-                <MultiItemSelection
-                    disabled={disabled || false}
-                    label={translate('sulu_contact.contact_account_selection_label', {count: value ? value.length : 0})}
-                    leftButton={{
-                        icon: 'su-plus-circle',
-                        onClick: this.handleAddButtonClick,
-                        options: [
-                            {label: translate('sulu_contact.people'), value: 'contacts'},
-                            {label: translate('sulu_contact.organizations'), value: 'accounts'},
-                        ],
-                    }}
-                    loading={this.store.loading}
-                    onItemClick={this.handleItemClick}
-                    onItemsSorted={this.handleSorted}
-                >
-                    {this.store.items.map((item, index) => (
-                        <MultiItemSelection.Item
-                            id={item.id}
-                            index={index + 1}
-                            key={item.id}
-                            onRemove={this.handleRemove}
-                            value={item}
-                        >
-                            <div className={contactAccountSelectionStyles.item}>
-                                {item.fullName || item.name}
-                            </div>
-                        </MultiItemSelection.Item>
-                    ))}
-                </MultiItemSelection>
-                <MultiListOverlay
-                    adapter="table"
-                    listKey="contacts"
-                    onClose={this.handleOverlayClose}
-                    onConfirm={this.handleContactConfirm}
-                    open={this.openedOverlayType === 'contacts'}
-                    preloadSelectedItems={false}
-                    preSelectedItems={this.store.contactItems}
-                    resourceKey="contacts"
-                    title={translate('sulu_contact.contact_selection_overlay_title')}
-                />
-                <MultiListOverlay
-                    adapter="table"
-                    listKey="accounts"
-                    onClose={this.handleOverlayClose}
-                    onConfirm={this.handleAccountConfirm}
-                    open={this.openedOverlayType === 'accounts'}
-                    preloadSelectedItems={false}
-                    preSelectedItems={this.store.accountItems}
-                    resourceKey="accounts"
-                    title={translate('sulu_contact.account_selection_overlay_title')}
-                />
-            </Fragment>
-        );
-    }
-}
+decorate(ContactAccountSelection, {
+    openedOverlayType: observable,
+});
 
 export default ContactAccountSelection;

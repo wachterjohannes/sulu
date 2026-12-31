@@ -19,7 +19,7 @@ test('The component should call the callbacks after a click', async() => {
     const afterAction = jest.fn();
     render(<Action afterAction={afterAction} onClick={onClick} value="my-option">My action</Action>);
 
-    const button = screen.queryByText('My action');
+    const button = screen.getByText('My action');
     await user.click(button);
 
     expect(onClick).toHaveBeenCalled();
@@ -31,7 +31,7 @@ test('The component should call the onClick callbacks without a value', async() 
     const onClick = jest.fn();
     render(<Action onClick={onClick}>My action</Action>);
 
-    const button = screen.queryByText('My action');
+    const button = screen.getByText('My action');
     await user.click(button);
 
     expect(onClick).toHaveBeenCalledWith(undefined);
@@ -42,7 +42,7 @@ test('The component should call the onClick callbacks with its value', async() =
     const onClick = jest.fn();
     render(<Action onClick={onClick} value="my-value">My action</Action>);
 
-    const button = screen.queryByText('My action');
+    const button = screen.getByText('My action');
     await user.click(button);
 
     expect(onClick).toHaveBeenCalledWith('my-value');
@@ -56,7 +56,7 @@ test('A hover on the component should fire the callback', async() => {
         <Action onClick={onClick} requestFocus={requestFocusSpy} value="my-value">My action</Action>
     );
 
-    const item = screen.queryByRole('listitem');
+    const item = screen.getByRole('listitem');
     await user.hover(item);
 
     expect(requestFocusSpy).toHaveBeenCalled();

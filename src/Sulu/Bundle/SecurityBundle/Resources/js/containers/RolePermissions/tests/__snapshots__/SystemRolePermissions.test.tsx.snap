@@ -22,7 +22,6 @@ exports[`Render permissions for a single system 1`] = `
         >
           <input
             type="checkbox"
-            value=""
           />
           <span />
         </span>

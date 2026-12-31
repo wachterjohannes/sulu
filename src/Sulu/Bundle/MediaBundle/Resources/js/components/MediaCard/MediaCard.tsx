@@ -1,12 +1,11 @@
 import React, {Fragment} from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import classNames from 'classnames';
-import {observer} from 'mobx-react';
-import {action, observable} from 'mobx';
+import {action, decorate, observable} from 'mobx';
 import {Checkbox, CroppedText, GhostIndicator, Icon, Loader} from 'sulu-admin-bundle/components';
 import MimeTypeIndicator from '../MimeTypeIndicator';
 import DownloadList from './DownloadList';
 import mediaCardStyles from './mediaCard.scss';
-
 
 const DOWNLOAD_ICON = 'su-download';
 
@@ -29,248 +28,271 @@ type Props = {
     title: string,
 };
 
-@observer
-class MediaCard extends React.Component<Props> {
-    static defaultProps = {
+interface MediaCardSelf {
+    image: HTMLImageElement | undefined,
+    downloadButtonRef: HTMLButtonElement | null | undefined,
+    downloadListOpen: boolean,
+    imageLoading: boolean,
+    imageError: boolean,
+    setDownloadButtonRef: (ref?: HTMLButtonElement | null | undefined) => void,
+    openDownloadList(): void,
+    closeDownloadList(): void,
+    handleClick: () => void,
+    handleKeypress: (event: React.KeyboardEvent<HTMLElement>) => void,
+    handleHeaderClick: () => void,
+    handleHeaderKeypress: (event: React.KeyboardEvent<HTMLElement>) => void,
+    handleDownloadButtonClick: () => void,
+    handleDownloadListClose: () => void,
+    handleDownload: (url: string) => void,
+    handleImageLoad: () => void,
+    handleImageError: () => void,
+}
+
+const MediaCard = extendable(function MediaCard(props: Props, self: MediaCardSelf) {
+    const {
+        downloadCopyText,
+        downloadText,
+        downloadUrl,
+        ghostLocale,
+        icon,
+        id,
+        image,
+        imageSizes,
+        meta,
+        mimeType,
+        onSelectionChange,
+        selected,
+        title,
+        showCover,
+    } = props;
+
+    const mediaCardClass = classNames(
+        mediaCardStyles.mediaCard,
+        {
+            [mediaCardStyles.selected]: !!selected,
+            [mediaCardStyles.showCover]: !!showCover,
+            [mediaCardStyles.noDownloadList]: !imageSizes.length,
+        }
+    );
+    const downloadButtonClass = classNames(
+        mediaCardStyles.downloadButton,
+        {
+            [mediaCardStyles.active]: !!self.downloadListOpen,
+        }
+    );
+
+    const mediaTitle = (
+        <div className={mediaCardStyles.titleText}>
+            {ghostLocale && <GhostIndicator className={mediaCardStyles.ghostIndicator} locale={ghostLocale} />}
+            <CroppedText>{title}</CroppedText>
+        </div>
+    );
+
+    return (
+        <div className={mediaCardClass}>
+            <div className={mediaCardStyles.header}>
+                <div
+                    className={mediaCardStyles.description}
+                    onClick={self.handleHeaderClick}
+                    onKeyPress={self.handleHeaderKeypress}
+                    role="button"
+                    tabIndex={0}
+                >
+                    <div className={mediaCardStyles.title}>
+                        {onSelectionChange
+                            ? <Checkbox
+                                checked={!!selected}
+                                className={mediaCardStyles.checkbox}
+                                value={id}
+                            >
+                                {mediaTitle}
+                            </Checkbox>
+                            : mediaTitle
+                        }
+                    </div>
+                    {meta &&
+                        <div className={mediaCardStyles.meta}>
+                            <CroppedText>{meta}</CroppedText>
+                        </div>
+                    }
+                </div>
+                {(!!imageSizes.length && !!downloadUrl && !!downloadText) &&
+                    <div>
+                        <button
+                            className={downloadButtonClass}
+                            onClick={self.handleDownloadButtonClick}
+                            ref={self.setDownloadButtonRef}
+                            type="button"
+                        >
+                            <Icon name={DOWNLOAD_ICON} />
+                        </button>
+                        <DownloadList
+                            buttonRef={self.downloadButtonRef}
+                            copyText={downloadCopyText}
+                            downloadText={downloadText}
+                            downloadUrl={downloadUrl}
+                            imageSizes={imageSizes}
+                            onClose={self.handleDownloadListClose}
+                            onDownload={self.handleDownload}
+                            open={self.downloadListOpen}
+                        />
+                    </div>
+                }
+            </div>
+            <div
+                className={mediaCardStyles.media}
+                onClick={self.handleClick}
+                onKeyPress={self.handleKeypress}
+                role="button"
+                tabIndex={0}
+            >
+                {image && !self.imageError
+                    ? (
+                        <Fragment>
+                            <img alt={title} src={self.image?.src} />
+                            {self.imageLoading && <Loader />}
+                        </Fragment>
+                    )
+                    : <MimeTypeIndicator height={200} mimeType={mimeType} />
+                }
+                <div className={mediaCardStyles.cover}>
+                    {!!icon &&
+                        <Icon className={mediaCardStyles.mediaIcon} name={icon} />
+                    }
+                </div>
+            </div>
+        </div>
+    );
+}, {
+    defaultProps: {
         downloadCopyText: '',
         imageSizes: [],
         selected: false,
         showCover: false,
-    };
+    },
+    setup(self) {
+        self.setDownloadButtonRef = action((ref?: HTMLButtonElement | null | undefined) => {
+            self.downloadButtonRef = ref;
+        });
 
-    image: Image;
+        self.handleClick = () => {
+            const {
+                id,
+                onClick,
+                selected,
+            } = self.props;
 
-    @observable downloadButtonRef: HTMLButtonElement | null | undefined;
-    @observable downloadListOpen: boolean = false;
-    @observable imageLoading: boolean = true;
-    @observable imageError: boolean = false;
+            if (onClick) {
+                onClick(id, !selected);
+            }
+        };
 
-    constructor(props: Props) {
-        super(props);
+        self.handleKeypress = (event: React.KeyboardEvent<HTMLElement>) => {
+            const {
+                id,
+                onClick,
+                selected,
+            } = self.props;
 
-        const {image: src} = this.props;
+            if (!onClick) {
+                return;
+            }
+
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.stopPropagation();
+                onClick(id, !selected);
+            }
+        };
+
+        self.handleHeaderClick = () => {
+            const {
+                id,
+                selected,
+                onSelectionChange,
+            } = self.props;
+
+            if (onSelectionChange) {
+                onSelectionChange(id, !selected);
+            }
+        };
+
+        self.handleHeaderKeypress = (event: React.KeyboardEvent<HTMLElement>) => {
+            const {
+                id,
+                selected,
+                onSelectionChange,
+            } = self.props;
+
+            if (!onSelectionChange) {
+                return;
+            }
+
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.stopPropagation();
+                onSelectionChange(id, !selected);
+            }
+        };
+
+        self.handleDownloadButtonClick = () => {
+            self.openDownloadList();
+        };
+
+        self.handleDownloadListClose = () => {
+            self.closeDownloadList();
+        };
+
+        self.handleDownload = (url: string) => {
+            const {onDownload} = self.props;
+
+            if (onDownload) {
+                onDownload(url);
+                self.closeDownloadList();
+            }
+        };
+
+        self.handleImageLoad = action(() => {
+            self.imageLoading = false;
+        });
+
+        self.handleImageError = action(() => {
+            self.imageError = true;
+        });
+
+        const {image: src} = self.props;
 
         if (src) {
-            this.image = new Image();
-            this.image.onload = this.handleImageLoad;
-            this.image.onerror = this.handleImageError;
-            this.image.src = src;
+            self.image = new Image();
+            self.image.onload = self.handleImageLoad;
+            self.image.onerror = self.handleImageError;
+            self.image.src = src;
         } else {
-            this.handleImageLoad();
+            self.handleImageLoad();
         }
-    }
+    },
+    methods: {
+        downloadListOpen: false,
 
-    @action setDownloadButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
-        this.downloadButtonRef = ref;
-    };
+        imageLoading: true,
 
-    @action openDownloadList() {
-        this.downloadListOpen = true;
-    }
+        imageError: false,
 
-    @action closeDownloadList() {
-        this.downloadListOpen = false;
-    }
+        openDownloadList() {
+            this.downloadListOpen = true;
+        },
 
-    handleClick = () => {
-        const {
-            id,
-            onClick,
-            selected,
-        } = this.props;
+        closeDownloadList() {
+            this.downloadListOpen = false;
+        },
+    },
+});
 
-        if (onClick) {
-            onClick(id, !selected);
-        }
-    };
-
-    handleKeypress = (event: React.KeyboardEvent<HTMLElement>) => {
-        const {
-            id,
-            onClick,
-            selected,
-        } = this.props;
-
-        if (!onClick) {
-            return;
-        }
-
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.stopPropagation();
-            onClick(id, !selected);
-        }
-    };
-
-    handleHeaderClick = () => {
-        const {
-            id,
-            selected,
-            onSelectionChange,
-        } = this.props;
-
-        if (onSelectionChange) {
-            onSelectionChange(id, !selected);
-        }
-    };
-
-    handleHeaderKeypress = (event: React.KeyboardEvent<HTMLElement>) => {
-        const {
-            id,
-            selected,
-            onSelectionChange,
-        } = this.props;
-
-        if (!onSelectionChange) {
-            return;
-        }
-
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.stopPropagation();
-            onSelectionChange(id, !selected);
-        }
-    };
-
-    handleDownloadButtonClick = () => {
-        this.openDownloadList();
-    };
-
-    handleDownloadListClose = () => {
-        this.closeDownloadList();
-    };
-
-    handleDownload = (url: string) => {
-        const {onDownload} = this.props;
-
-        if (onDownload) {
-            onDownload(url);
-            this.closeDownloadList();
-        }
-    };
-
-    @action handleImageLoad = () => {
-        this.imageLoading = false;
-    };
-
-    @action handleImageError = () => {
-        this.imageError = true;
-    };
-
-    render() {
-        const {
-            downloadCopyText,
-            downloadText,
-            downloadUrl,
-            ghostLocale,
-            icon,
-            id,
-            image,
-            imageSizes,
-            meta,
-            mimeType,
-            onSelectionChange,
-            selected,
-            title,
-            showCover,
-        } = this.props;
-
-        const mediaCardClass = classNames(
-            mediaCardStyles.mediaCard,
-            {
-                [mediaCardStyles.selected]: !!selected,
-                [mediaCardStyles.showCover]: !!showCover,
-                [mediaCardStyles.noDownloadList]: !imageSizes.length,
-            }
-        );
-        const downloadButtonClass = classNames(
-            mediaCardStyles.downloadButton,
-            {
-                [mediaCardStyles.active]: !!this.downloadListOpen,
-            }
-        );
-
-        const mediaTitle = (
-            <div className={mediaCardStyles.titleText}>
-                {ghostLocale && <GhostIndicator className={mediaCardStyles.ghostIndicator} locale={ghostLocale} />}
-                <CroppedText>{title}</CroppedText>
-            </div>
-        );
-
-        return (
-            <div className={mediaCardClass}>
-                <div className={mediaCardStyles.header}>
-                    <div
-                        className={mediaCardStyles.description}
-                        onClick={this.handleHeaderClick}
-                        onKeyPress={this.handleHeaderKeypress}
-                        role="button"
-                        tabIndex="0"
-                    >
-                        <div className={mediaCardStyles.title}>
-                            {onSelectionChange
-                                ? <Checkbox
-                                    checked={!!selected}
-                                    className={mediaCardStyles.checkbox}
-                                    value={id}
-                                >
-                                    {mediaTitle}
-                                </Checkbox>
-                                : mediaTitle
-                            }
-                        </div>
-                        {meta &&
-                            <div className={mediaCardStyles.meta}>
-                                <CroppedText>{meta}</CroppedText>
-                            </div>
-                        }
-                    </div>
-                    {(!!imageSizes.length && !!downloadUrl && !!downloadText) &&
-                        <div>
-                            <button
-                                className={downloadButtonClass}
-                                onClick={this.handleDownloadButtonClick}
-                                ref={this.setDownloadButtonRef}
-                                type="button"
-                            >
-                                <Icon name={DOWNLOAD_ICON} />
-                            </button>
-                            <DownloadList
-                                buttonRef={this.downloadButtonRef}
-                                copyText={downloadCopyText}
-                                downloadText={downloadText}
-                                downloadUrl={downloadUrl}
-                                imageSizes={imageSizes}
-                                onClose={this.handleDownloadListClose}
-                                onDownload={this.handleDownload}
-                                open={this.downloadListOpen}
-                            />
-                        </div>
-                    }
-                </div>
-                <div
-                    className={mediaCardStyles.media}
-                    onClick={this.handleClick}
-                    onKeyPress={this.handleKeypress}
-                    role="button"
-                    tabIndex="0"
-                >
-                    {image && !this.imageError
-                        ? (
-                            <Fragment>
-                                <img alt={title} src={this.image.src} />
-                                {this.imageLoading && <Loader />}
-                            </Fragment>
-                        )
-                        : <MimeTypeIndicator height={200} mimeType={mimeType} />
-                    }
-                    <div className={mediaCardStyles.cover}>
-                        {!!icon &&
-                            <Icon className={mediaCardStyles.mediaIcon} name={icon} />
-                        }
-                    </div>
-                </div>
-            </div>
-        );
-    }
-}
+decorate(MediaCard, {
+    downloadButtonRef: observable,
+    downloadListOpen: observable,
+    imageLoading: observable,
+    imageError: observable,
+    openDownloadList: action,
+    closeDownloadList: action,
+});
 
 export default MediaCard;

@@ -235,3 +235,48 @@ test('Should trigger onChange correctly', async() => {
     ];
     expect(onChange).toHaveBeenCalledWith(expectedContextPermissions);
 });
+
+test('Call getMatrixValueFromContextPermission of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomPermissionMatrix extends PermissionMatrix {
+        getMatrixValueFromContextPermission = overrideSpy;
+    }
+
+    const contextPermissions: Array<ContextPermission> = [
+        {
+            id: 1,
+            context: 'sulu.contact.people',
+            permissions: {
+                'view': true,
+                'delete': true,
+                'add': true,
+                'edit': true,
+            },
+        },
+        {
+            id: 2,
+            context: 'sulu.contact.organizations',
+            permissions: {
+                'view': true,
+                'delete': true,
+                'add': true,
+                'edit': true,
+            },
+        },
+    ];
+
+    const securityContexts: SecurityContexts = {
+        'sulu.contact.people': ['view', 'add', 'edit', 'delete'],
+        'sulu.contact.organizations': ['view', 'add', 'edit', 'delete'],
+    };
+
+    render(
+        <CustomPermissionMatrix
+            contextPermissions={contextPermissions}
+            onChange={jest.fn()}
+            securityContexts={securityContexts}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

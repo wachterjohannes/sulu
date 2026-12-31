@@ -1,13 +1,15 @@
 import React from 'react';
 import {SortableContainer, SortableElement} from 'react-sortable-hoc';
 import classNames from 'classnames';
+import {extendableGeneric} from '../../compat/extendable';
 import Header from './Header';
 import Item from './Item';
 import multiItemSelectionStyles from './multiItemSelection.scss';
-import type {Button} from './types';
-import type {ComponentProps, ReactElement, ReactNode} from 'react';
+import type {Button, ItemProps} from './types';
+import type {ComponentType, ReactElement, ReactNode} from 'react';
+import type {SortableContainerProps, SortableElementProps} from 'react-sortable-hoc';
 
-type Props<T, U, V, W> = {
+type Props<T, U extends string | number, V extends string | number, W> = {
     children?: ReactNode,
     disabled: boolean,
     label?: string,
@@ -22,7 +24,7 @@ type Props<T, U, V, W> = {
 };
 
 type ItemWrapperProps = {
-    children: ReactElement<ComponentProps<typeof Item>>,
+    children: ReactNode,
     isDisabled: boolean,
 };
 
@@ -42,109 +44,96 @@ const ItemWrapper = ({children, isDisabled: disabled}: ItemWrapperProps) => {
     );
 };
 
-const SortableItemWrapper = SortableElement(ItemWrapper);
+const SortableItemWrapper = SortableElement<ItemWrapperProps>(ItemWrapper);
 
-const ListWrapper = ({children}: Record<string, any>) => (
+type ListWrapperProps = {
+    children?: ReactNode,
+};
+
+const ListWrapper = ({children}: ListWrapperProps) => (
     <ul className={multiItemSelectionStyles.list}>
         {children}
     </ul>
 );
 
-const SortableListWrapper = SortableContainer(ListWrapper);
+const SortableListWrapper = SortableContainer<ListWrapperProps>(ListWrapper);
 
-class MultiItemSelection<T, U extends string | number, V extends string | number, W> extends React.PureComponent<Props<T, U, V, W>> {
-    static defaultProps = {
+interface MultiItemSelectionSelf {
+    handleItemEdit: (itemId: any) => void,
+    handleItemRemove: (itemId: any) => void,
+    handleItemsSorted: (indexes: {newIndex: number, oldIndex: number}) => void,
+}
+
+export default extendableGeneric(function MultiItemSelection<T, U extends string | number, V extends string | number, W>({
+    children,
+    disabled,
+    label,
+    leftButton,
+    loading,
+    onItemClick,
+    onItemEdit,
+    onItemRemove,
+    rightButton,
+    sortable,
+}: Props<T, U, V, W>, ...[self]: Array<MultiItemSelectionSelf>) {
+    const ItemWrapperComponent: ComponentType<ItemWrapperProps & SortableElementProps> = sortable
+        ? SortableItemWrapper
+        : ItemWrapper;
+    const ListWrapperComponent: ComponentType<ListWrapperProps & SortableContainerProps> = sortable
+        ? SortableListWrapper
+        : ListWrapper;
+
+    const multiItemSelectionClass = classNames(
+        multiItemSelectionStyles.multiItemSelectionClass,
+        {
+            [multiItemSelectionStyles.disabled]: disabled,
+        }
+    );
+
+    return (
+        <div className={multiItemSelectionClass}>
+            <Header
+                disabled={disabled}
+                emptyList={!React.Children.count(children)}
+                label={label}
+                leftButton={leftButton ? {disabled, ...leftButton} : undefined}
+                loading={loading}
+                rightButton={rightButton ? {disabled, ...rightButton} : undefined}
+            />
+            <ListWrapperComponent
+                axis="y"
+                helperClass={multiItemSelectionStyles.dragging}
+                lockAxis="y"
+                onSortEnd={self.handleItemsSorted}
+                useDragHandle={true}
+            >
+                {React.Children.map(children as ReactElement<ItemProps<T, W>>[], (item, index) => (
+                    <ItemWrapperComponent index={index} isDisabled={disabled}>
+                        {React.cloneElement(item, {
+                            onClick: onItemClick || item.props.onClick,
+                            onEdit: onItemEdit ? self.handleItemEdit : item.props.onEdit,
+                            onRemove: onItemRemove ? self.handleItemRemove : item.props.onRemove,
+                            sortable,
+                        })}
+                    </ItemWrapperComponent>
+                ))}
+            </ListWrapperComponent>
+        </div>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         loading: false,
         sortable: true,
-    };
+    },
+    setup(self) {
+        self.handleItemEdit = (itemId: any) => self.props.onItemEdit?.(itemId);
 
-    static Item = Item;
+        self.handleItemRemove = (itemId: any) => self.props.onItemRemove?.(itemId);
 
-    handleItemEdit: (itemId: T) => void = (itemId) => {
-        const {onItemEdit} = this.props;
-        if (onItemEdit) {
-            onItemEdit(itemId);
-        }
-    };
-
-    handleItemRemove: (itemId: T) => void = (itemId) => {
-        const {onItemRemove} = this.props;
-        if (onItemRemove) {
-            onItemRemove(itemId);
-        }
-    };
-
-    handleItemsSorted = ({newIndex, oldIndex}: {newIndex: number, oldIndex: number}) => {
-        const {onItemsSorted} = this.props;
-
-        if (onItemsSorted) {
-            onItemsSorted(oldIndex, newIndex);
-        }
-    };
-
-    render() {
-        const {
-            disabled,
-            children,
-            label,
-            leftButton,
-            loading,
-            rightButton,
-            onItemClick,
-            onItemEdit,
-            onItemRemove,
-            sortable,
-        } = this.props;
-
-        const emptyList = !React.Children.count(children);
-        const ItemWrapperComponent = sortable ? SortableItemWrapper : ItemWrapper;
-        const ListWrapperComponent = sortable ? SortableListWrapper : ListWrapper;
-
-        const multiItemSelectionClass = classNames(
-            multiItemSelectionStyles.multiItemSelectionClass,
-            {
-                [multiItemSelectionStyles.disabled]: disabled,
-            }
-        );
-
-        return (
-            <div className={multiItemSelectionClass}>
-                <Header
-                    disabled={disabled}
-                    emptyList={emptyList}
-                    label={label}
-                    leftButton={leftButton ? {disabled, ...leftButton} : undefined}
-                    loading={loading}
-                    rightButton={rightButton ? {disabled, ...rightButton} : undefined}
-                />
-                <ListWrapperComponent
-                    axis="y"
-                    helperClass={multiItemSelectionStyles.dragging}
-                    lockAxis="y"
-                    onSortEnd={this.handleItemsSorted}
-                    useDragHandle={true}
-                >
-                    {children && React.Children.map(children, (item, index) => (
-                        <ItemWrapperComponent index={index} isDisabled={disabled}>
-                            {
-                                React.cloneElement(
-                                    item,
-                                    {
-                                        ...item.props,
-                                        onClick: onItemClick ? onItemClick : item.props.onClick,
-                                        onEdit: onItemEdit ? this.handleItemEdit : item.props.onEdit,
-                                        onRemove: onItemRemove ? this.handleItemRemove : item.props.onRemove,
-                                        sortable,
-                                    }
-                                )
-                            }
-                        </ItemWrapperComponent>
-                    ))}
-                </ListWrapperComponent>
-            </div>
-        );
-    }
-}
-
-export default MultiItemSelection;
+        self.handleItemsSorted = ({newIndex, oldIndex}: {newIndex: number, oldIndex: number}) => {
+            self.props.onItemsSorted?.(oldIndex, newIndex);
+        };
+    },
+    statics: {Item},
+});

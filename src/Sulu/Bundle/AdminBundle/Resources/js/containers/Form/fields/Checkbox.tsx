@@ -1,33 +1,71 @@
 import React from 'react';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {computed, decorate} from 'mobx';
+import {extendable} from '../../../compat/extendable';
 import CheckboxComponent from '../../../components/Checkbox';
 import Toggler from '../../../components/Toggler';
 import Heading from './Heading';
 import type {FieldTypeProps} from '../../../types';
+import type {SchemaOption, SchemaOptions} from '../types';
 
-@observer
-class Checkbox extends React.Component<FieldTypeProps<boolean>> {
-    @computed get schemaOptions() {
-        return this.props.schemaOptions;
+interface CheckboxSelf {
+    readonly schemaOptions: SchemaOptions,
+    readonly label: string | undefined,
+    readonly skin: SchemaOption['value'],
+    readonly type: SchemaOption['value'],
+    handleChange: (checked: boolean) => void,
+    handleHeadingChange: () => void,
+}
+
+const Checkbox = extendable(function Checkbox(props: FieldTypeProps<boolean>, self: CheckboxSelf) {
+    const {
+        disabled,
+        value,
+    } = props;
+
+    const field = self.type === 'toggler'
+        ? (
+            <Toggler
+                checked={!!value}
+                disabled={!!disabled}
+                onChange={self.handleChange}
+            >
+                {self.skin !== 'heading' && self.label}
+            </Toggler>
+        )
+        : (
+            <CheckboxComponent
+                checked={!!value}
+                disabled={!!disabled}
+                onChange={self.handleChange}
+            >
+                {self.skin !== 'heading' && self.label}
+            </CheckboxComponent>
+        );
+
+    if (self.skin === 'heading') {
+        return (
+            <Heading
+                {...props}
+                onChange={self.handleHeadingChange}
+                value={undefined}
+            >
+                {field}
+            </Heading>
+        );
     }
 
-    @computed get label() {
-        return this.schemaOptions.label?.title;
-    }
+    return field;
+}, {
+    setup(self) {
+        self.handleChange = (checked: boolean) => {
+            const {onChange, onFinish} = self.props;
+            onChange(checked);
+            onFinish();
+        };
 
-    @computed get skin() {
-        return this.schemaOptions.skin?.value;
-    }
+        self.handleHeadingChange = () => {};
 
-    @computed get type() {
-        return this.schemaOptions.type?.value;
-    }
-
-    constructor(props: FieldTypeProps<boolean>) {
-        super(props);
-
-        const {onChange, schemaOptions, value} = this.props;
+        const {onChange, schemaOptions, value} = self.props;
 
         const {
             default_value: {
@@ -46,56 +84,31 @@ class Checkbox extends React.Component<FieldTypeProps<boolean>> {
         if (value === undefined) {
             onChange(defaultValue, {isDefaultValue: true});
         }
-    }
+    },
+    methods: {
+        get schemaOptions(): SchemaOptions {
+            return this.props.schemaOptions;
+        },
 
-    handleChange = (checked: boolean) => {
-        const {onChange, onFinish} = this.props;
-        onChange(checked);
-        onFinish();
-    };
+        get label(): string | undefined {
+            return this.schemaOptions.label?.title;
+        },
 
-    handleHeadingChange = () => {};
+        get skin(): SchemaOption['value'] {
+            return this.schemaOptions.skin?.value;
+        },
 
-    render() {
-        const {
-            disabled,
-            value,
-        } = this.props;
+        get type(): SchemaOption['value'] {
+            return this.schemaOptions.type?.value;
+        },
+    },
+});
 
-        const field = this.type === 'toggler'
-            ? (
-                <Toggler
-                    checked={!!value}
-                    disabled={!!disabled}
-                    onChange={this.handleChange}
-                >
-                    {this.skin !== 'heading' && this.label}
-                </Toggler>
-            )
-            : (
-                <CheckboxComponent
-                    checked={!!value}
-                    disabled={!!disabled}
-                    onChange={this.handleChange}
-                >
-                    {this.skin !== 'heading' && this.label}
-                </CheckboxComponent>
-            );
-
-        if (this.skin === 'heading') {
-            return (
-                <Heading
-                    {...this.props}
-                    onChange={this.handleHeadingChange}
-                    value={undefined}
-                >
-                    {field}
-                </Heading>
-            );
-        }
-
-        return field;
-    }
-}
+decorate(Checkbox, {
+    schemaOptions: computed,
+    label: computed,
+    skin: computed,
+    type: computed,
+});
 
 export default Checkbox;

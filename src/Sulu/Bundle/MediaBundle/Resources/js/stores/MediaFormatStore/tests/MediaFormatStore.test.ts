@@ -18,7 +18,7 @@ test('Load media formats', () => {
         },
     };
     const promise = Promise.resolve(mediaFormats);
-    ResourceRequester.getList.mockReturnValue(promise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(promise);
     const mediaFormatStore = new MediaFormatStore(4, 'de');
     expect(ResourceRequester.getList).toHaveBeenCalledWith('media_formats', {id: 4, locale: 'de'});
     expect(mediaFormatStore.loading).toEqual(true);
@@ -45,7 +45,7 @@ test('Update media formats', () => {
         },
     };
     const listPromise = Promise.resolve(mediaFormats);
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
     const mediaFormatStore = new MediaFormatStore(4, 'de');
 
     return listPromise.then(() => {
@@ -54,7 +54,7 @@ test('Update media formats', () => {
             'x300': {cropX: 30, cropY: 140, cropHeight: 120, cropWidth: 220},
         };
         const patchPromise = Promise.resolve(cropData);
-        ResourceRequester.patch.mockReturnValue(patchPromise);
+        (ResourceRequester.patch as jest.Mock).mockReturnValue(patchPromise);
         mediaFormatStore.updateFormatOptions(cropData);
 
         expect(mediaFormatStore.saving).toEqual(true);
@@ -83,7 +83,7 @@ test('Delete empty media formats', () => {
         },
     };
     const listPromise = Promise.resolve(mediaFormats);
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
     const mediaFormatStore = new MediaFormatStore(4, 'de');
 
     return listPromise.then(() => {
@@ -92,7 +92,7 @@ test('Delete empty media formats', () => {
             'x300': {},
         };
         const patchPromise = Promise.resolve(cropData);
-        ResourceRequester.patch.mockReturnValue(patchPromise);
+        (ResourceRequester.patch as jest.Mock).mockReturnValue(patchPromise);
         // @ts-ignore
         mediaFormatStore.updateFormatOptions(cropData);
 

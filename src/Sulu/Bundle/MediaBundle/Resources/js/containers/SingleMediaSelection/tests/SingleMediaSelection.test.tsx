@@ -54,7 +54,7 @@ function getLatestSingleSelectionStore() {
 }
 
 function mockSingleSelectionStoreOnce(implementation) {
-    SingleSelectionStoreMock.mockImplementationOnce(function(...args) {
+    SingleSelectionStoreMock.mockImplementationOnce(function(this: any, ...args) {
         implementation.apply(this, args);
         mockSingleSelectionStoreInstances.push(this);
     });
@@ -101,7 +101,7 @@ test('Component should render with display options and correctly selected icon',
 
 test('Component should render with selected media', () => {
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.item = {
             id: 33,
             title: 'test media',
@@ -126,7 +126,7 @@ test('Component should render with selected media', () => {
 
 test('Component should render with selected media without thumbnails with MimeTypeIndicator', () => {
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.item = {
             id: 33,
             title: 'test media',
@@ -187,7 +187,7 @@ test('Click on media-button should open an overlay', async() => {
 test('Media that is selected in the overlay should be set to the selection store on confirm', async() => {
     const user = userEvent.setup();
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.set = jest.fn();
     });
 
@@ -209,7 +209,7 @@ test('Media that is selected in the overlay should be set to the selection store
 test('Click on remove-button should clear the selection store', async() => {
     const user = userEvent.setup();
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.item = {
             id: 33,
             title: 'test media',
@@ -254,7 +254,7 @@ test('Should call the onChange handler if the displayOption changes', async() =>
 
 test('Should call given onChange handler if value of selection store changes', () => {
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.loadItem = jest.fn();
         mockExtendObservable(this, {
             item: undefined,
@@ -277,7 +277,7 @@ test('Should call given onChange handler if value of selection store changes', (
 
 test('Should not call onChange callback if an unrelated observable that is accessed in the callback changes', () => {
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.loadItem = jest.fn();
         mockExtendObservable(this, {
             item: undefined,
@@ -303,7 +303,7 @@ test('Should not call onChange callback if an unrelated observable that is acces
 
 test('Should not call the onChange callback if the component props change', () => {
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.loadItem = jest.fn();
     });
 
@@ -331,7 +331,7 @@ test('Should not call the onChange callback if the component props change', () =
 test('Should not call the onItemClick callback if no item is available', async() => {
     const user = userEvent.setup();
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.item = undefined;
     });
 
@@ -354,7 +354,7 @@ test('Should call the onItemClick callback if the item is clicked', async() => {
     const user = userEvent.setup();
 
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.item = {id: 6, title: 'test media', mimeType: 'image/jpeg'};
     });
 
@@ -375,7 +375,7 @@ test('Should call the onItemClick callback if the item is clicked', async() => {
 
 test('Should not call the loadItem callback if the component props id change to same value', () => {
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.loadItem = jest.fn();
     });
 
@@ -418,7 +418,7 @@ test('Correct props should be passed to SingleItemSelection component', () => {
 
 test('Set loading prop of SingleItemSelection component if SingleSelectionStore is loading', () => {
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         mockExtendObservable(this, {
             loading: false,
         });
@@ -431,4 +431,17 @@ test('Set loading prop of SingleItemSelection component if SingleSelectionStore 
     expect(screen.getByText('sulu_media.select_media_singular')).toBeInTheDocument();
     getLatestSingleSelectionStore().loading = true;
     expect(screen.getByText('…')).toBeInTheDocument();
+});
+
+test('Should call a member overridden by a subclass of SingleMediaSelection', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomSingleMediaSelection extends SingleMediaSelection {
+        handleOverlayOpen = spy;
+    }
+
+    render(<CustomSingleMediaSelection locale={observable.box('en')} onChange={jest.fn()} />);
+    await user.click(screen.getByRole('button', {name: 'su-image'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

@@ -1,6 +1,7 @@
 import React from 'react';
+import {extendableGeneric} from '../../compat/extendable';
 import Checkbox from './Checkbox';
-import type {ReactNode} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 
 type Props<T> = {
     children: ReactNode,
@@ -10,34 +11,36 @@ type Props<T> = {
     values: Array<T>,
 };
 
-export default class CheckboxGroup<T extends string | number> extends React.PureComponent<Props<T>> {
-    static defaultProps = {
+export default extendableGeneric(function CheckboxGroup<T extends string | number>(
+    props: Props<T>,
+    ...[self]: Array<any>
+) {
+    const {className, disabled, values} = props;
+
+    return (
+        <div className={className}>
+            {React.Children.map(props.children as Array<ReactElement<any>>, (child) => {
+                return React.cloneElement(child, {
+                    checked: values.includes(child.props.value),
+                    disabled,
+                    onChange: self.handleChange,
+                });
+            })}
+        </div>
+    );
+}, {
+    defaultProps: {
         disabled: false,
-    };
+    },
+    setup(self) {
+        self.handleChange = (checked: boolean, changedValue?: string | number | null) => {
+            const {onChange, values} = self.props;
 
-    handleChange: (checked: boolean, changedValue?: T | null | undefined) => void = (checked, changedValue) => {
-        const {onChange, values} = this.props;
-
-        if (checked && changedValue) {
-            onChange([...values, changedValue]);
-        } else {
-            onChange(values.filter((value) => value !== changedValue));
-        }
-    };
-
-    render() {
-        const {className, disabled, values} = this.props;
-
-        return (
-            <div className={className}>
-                {React.Children.map(this.props.children, (child) => {
-                    return React.cloneElement(child, {
-                        checked: values.includes(child.props.value),
-                        disabled,
-                        onChange: this.handleChange,
-                    });
-                })}
-            </div>
-        );
-    }
-}
+            if (checked && changedValue) {
+                onChange([...values, changedValue]);
+            } else {
+                onChange(values.filter((value) => value !== changedValue));
+            }
+        };
+    },
+});

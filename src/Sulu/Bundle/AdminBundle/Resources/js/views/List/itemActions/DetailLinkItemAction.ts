@@ -1,4 +1,5 @@
 import AbstractListItemAction from './AbstractListItemAction';
+import type {ItemActionConfig} from '../../../containers/List/types';
 
 export default class DetailLinkItemAction extends AbstractListItemAction {
     handleClick = (resourceKey: string, resourceId: string, viewAttributes: Record<string, any> = {}) => {
@@ -7,7 +8,7 @@ export default class DetailLinkItemAction extends AbstractListItemAction {
         this.router.navigateToResourceView('detail', resourceKey, attributes);
     };
 
-    getItemActionConfig(item?: Record<string, any> | null | undefined) {
+    getItemActionConfig(item?: Record<string, any> | null | undefined): ItemActionConfig {
         const {
             icon = 'su-eye',
             resource_key_property: resourceKeyProperty = 'resourceKey',

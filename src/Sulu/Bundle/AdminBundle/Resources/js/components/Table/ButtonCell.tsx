@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import Cell from './Cell';
 import tableStyles from './table.scss';
@@ -11,31 +12,33 @@ type Props = {
     rowIndex: number,
 };
 
-export default class ButtonCell extends React.PureComponent<Props> {
-    static defaultProps = {
-        disabled: false,
-    };
-
-    handleClick = () => {
-        const {rowIndex, onClick, rowId} = this.props;
-
-        if (onClick) {
-            onClick(rowId, rowIndex);
-        }
-    };
-
-    render() {
-        const {
-            disabled,
-            icon,
-        } = this.props;
-
-        return (
-            <Cell className={tableStyles.buttonCell}>
-                <button disabled={disabled} onClick={this.handleClick} type="button">
-                    <Icon name={icon} />
-                </button>
-            </Cell>
-        );
-    }
+interface ButtonCellSelf {
+    handleClick: () => void,
+    props: Props,
 }
+
+export default extendable(function ButtonCell({
+    disabled,
+    icon,
+}: Props, self: ButtonCellSelf) {
+    return (
+        <Cell className={tableStyles.buttonCell}>
+            <button disabled={disabled} onClick={self.handleClick} type="button">
+                <Icon name={icon} />
+            </button>
+        </Cell>
+    );
+}, {
+    defaultProps: {
+        disabled: false,
+    },
+    setup(self) {
+        self.handleClick = () => {
+            const {rowIndex, onClick, rowId} = self.props;
+
+            if (onClick) {
+                onClick(rowId, rowIndex);
+            }
+        };
+    },
+});

@@ -2,6 +2,7 @@ import {observable} from 'mobx';
 import SmartContentStore from '../../stores/SmartContentStore';
 import ResourceRequester from '../../../../services/ResourceRequester';
 import Requester from '../../../../services/Requester';
+import type {FilterCriteria} from '../../types';
 
 jest.mock('../../../../services/Config', () => ({
     endpoints: {
@@ -32,7 +33,7 @@ test('Load categories and datasource when constructed', () => {
             categories,
         },
     });
-    ResourceRequester.get.mockImplementation((resourceKey) => {
+    (ResourceRequester.get as jest.Mock).mockImplementation((resourceKey) => {
         switch (resourceKey) {
             case 'pages':
                 return dataSourcePromise;
@@ -78,7 +79,7 @@ test('Reset dataSourceLoading if loading of dataSource fails', (done) => {
     const locale = observable.box('en');
 
     const dataSourcePromise = Promise.reject();
-    ResourceRequester.get.mockReturnValue(dataSourcePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(dataSourcePromise);
 
     const smartContentStore = new SmartContentStore(
         'content',
@@ -114,7 +115,7 @@ test('Reset dataSourceLoading if loading of dataSource fails', (done) => {
 
 test('Load items if FilterCriteria is given with datasource', () => {
     const locale = observable.box('en');
-    const filterCriteria = {
+    const filterCriteria: FilterCriteria = {
         dataSource: 3,
         includeSubFolders: undefined,
         categories: undefined,
@@ -130,7 +131,7 @@ test('Load items if FilterCriteria is given with datasource', () => {
     };
 
     const datasourcePromise = Promise.resolve({id: 3});
-    ResourceRequester.get.mockReturnValue(datasourcePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(datasourcePromise);
 
     const smartContentStore = new SmartContentStore('content', filterCriteria, locale, 'pages', 4, {}, 'sulu_io');
     smartContentStore.start();
@@ -146,7 +147,7 @@ test('Load items if FilterCriteria is given with datasource', () => {
 test('Load items if FilterCriteria is given with categories', () => {
     const locale = observable.box('en');
     const params = {provider: {name: 'provider', value: 'content'}};
-    const filterCriteria = {
+    const filterCriteria: FilterCriteria = {
         dataSource: undefined,
         includeSubFolders: undefined,
         categories: [1, 5],
@@ -166,7 +167,7 @@ test('Load items if FilterCriteria is given with categories', () => {
             categories: [{id: 1}, {id: 5}],
         },
     });
-    ResourceRequester.get.mockReturnValue(categoriesPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(categoriesPromise);
 
     const smartContentStore = new SmartContentStore('content', filterCriteria, locale, 'pages', 4, params);
     smartContentStore.start();
@@ -182,7 +183,7 @@ test('Load items if FilterCriteria is given with categories', () => {
 test('Load items if FilterCriteria is given with tags', () => {
     const locale = observable.box('en');
     const params = {provider: {name: 'provider', value: 'content'}};
-    const filterCriteria = {
+    const filterCriteria: FilterCriteria = {
         dataSource: undefined,
         includeSubFolders: undefined,
         categories: undefined,
@@ -209,7 +210,7 @@ test('Load items if FilterCriteria is given with tags', () => {
 test('Load items if FilterCriteria is given with types', () => {
     const locale = observable.box('en');
     const params = {provider: {name: 'provider', value: 'content'}};
-    const filterCriteria = {
+    const filterCriteria: FilterCriteria = {
         dataSource: undefined,
         includeSubFolders: undefined,
         categories: undefined,
@@ -235,7 +236,7 @@ test('Load items if FilterCriteria is given with types', () => {
 
 test('Load items excluding given ids', () => {
     const locale = observable.box('en');
-    const filterCriteria = {
+    const filterCriteria: FilterCriteria = {
         dataSource: undefined,
         includeSubFolders: undefined,
         categories: undefined,
@@ -259,7 +260,7 @@ test('Load items excluding given ids', () => {
 
 test('Do not load items if FilterCriteria is given with empty categories and tags arrays', () => {
     const locale = observable.box('en');
-    const filterCriteria = {
+    const filterCriteria: FilterCriteria = {
         dataSource: undefined,
         includeSubFolders: undefined,
         categories: [],
@@ -281,7 +282,7 @@ test('Do not load items if FilterCriteria is given with empty categories and tag
 
 test('Load items and store them in the items variable', () => {
     const locale = observable.box('en');
-    const filterCriteria = {
+    const filterCriteria: FilterCriteria = {
         dataSource: undefined,
         includeSubFolders: true,
         categories: undefined,
@@ -306,7 +307,7 @@ test('Load items and store them in the items variable', () => {
             items,
         },
     });
-    Requester.get.mockReturnValue(itemsPromise);
+    (Requester.get as jest.Mock).mockReturnValue(itemsPromise);
     const smartContentStore = new SmartContentStore('content', filterCriteria, locale, 'pages', 4);
     smartContentStore.start();
 
@@ -327,7 +328,7 @@ test('Load items and store them in the items variable', () => {
                 items: updatedItems,
             },
         });
-        Requester.get.mockReturnValue(updatedItemsPromise);
+        (Requester.get as jest.Mock).mockReturnValue(updatedItemsPromise);
 
         smartContentStore.limit = 1;
 

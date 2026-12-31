@@ -16,7 +16,7 @@ class SearchResourceStore {
         return this.searchResourcePromise;
     }
 
-    loadSearchResources(): Promise<Array<SearchResource>> {
+    loadSearchResources(): Promise<{[resourceKey: string]: SearchResource}> {
         return this.sendRequest().then((response: Record<string, any>) => {
             return response._embedded.search_resources;
         });

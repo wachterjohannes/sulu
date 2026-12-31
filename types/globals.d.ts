@@ -21,5 +21,5 @@ declare const SULU_ADMIN_BUILD_VERSION: string;
 type Class<T> = abstract new (...args: any[]) => T;
 
 interface Window {
-    [key: string]: any;
+    [key: string]: any,
 }

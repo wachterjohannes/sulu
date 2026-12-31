@@ -1,5 +1,6 @@
 import React from 'react';
 import {render, fireEvent, screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/extend-expect';
 import symfonyRouting from 'fos-jsrouting/router';
 import {translate} from '../../../utils';
@@ -38,13 +39,11 @@ describe('AiApplication', () => {
             },
         };
 
-        symfonyRouting.generate.mockImplementation((route, params: {[key: string]: string}) => {
-            // @ts-ignore
+        jest.mocked(symfonyRouting.generate).mockImplementation((route, params = {}) => {
             return `${route}?${Object.entries(params).map(([key, value]) => `${key}=${value}`).join('&')}`;
         });
 
-        // @ts-ignore
-        translate.mockImplementation((key) => key);
+        jest.mocked(translate).mockImplementation((key) => key);
     });
 
     test('renders without crashing initially', () => {
@@ -59,7 +58,6 @@ describe('AiApplication', () => {
         // Create a mock HTMLElement
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0,
@@ -77,7 +75,6 @@ describe('AiApplication', () => {
         Object.defineProperty(event, 'target', {
             value: mockElement,
         });
-        // @ts-ignore
         Object.defineProperty(event, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -101,7 +98,6 @@ describe('AiApplication', () => {
 
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0,
@@ -111,7 +107,6 @@ describe('AiApplication', () => {
 
         const event = new Event('sulu.focus');
         Object.defineProperty(event, 'target', {value: mockElement});
-        // @ts-ignore
         Object.defineProperty(event, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -137,7 +132,6 @@ describe('AiApplication', () => {
 
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0,
@@ -147,7 +141,6 @@ describe('AiApplication', () => {
 
         const event = new Event('sulu.focus');
         Object.defineProperty(event, 'target', {value: mockElement});
-        // @ts-ignore
         Object.defineProperty(event, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -196,7 +189,6 @@ describe('AiApplication', () => {
         // Create a mock HTMLElement
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0,
@@ -214,7 +206,6 @@ describe('AiApplication', () => {
         Object.defineProperty(event, 'target', {
             value: mockElement,
         });
-        // @ts-ignore
         Object.defineProperty(event, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -230,15 +221,13 @@ describe('AiApplication', () => {
         fireEvent.scroll(window);
 
         // Check if getBoundingClientRect was called
-        // @ts-ignore
-        expect(mockElement.parentElement.getBoundingClientRect).toHaveBeenCalledTimes(2);
+        expect(mockElement.parentElement?.getBoundingClientRect).toHaveBeenCalledTimes(2);
 
         // Simulate resize event
         fireEvent.resize(window);
 
         // Check if getBoundingClientRect was called again
-        // @ts-ignore
-        expect(mockElement.parentElement.getBoundingClientRect).toHaveBeenCalledTimes(3);
+        expect(mockElement.parentElement?.getBoundingClientRect).toHaveBeenCalledTimes(3);
     });
 
     test('handles global click event', () => {
@@ -247,7 +236,6 @@ describe('AiApplication', () => {
         // Create a mock HTMLElement
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0,
@@ -265,7 +253,6 @@ describe('AiApplication', () => {
         Object.defineProperty(focusEvent, 'target', {
             value: mockElement,
         });
-        // @ts-ignore
         Object.defineProperty(focusEvent, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -280,7 +267,6 @@ describe('AiApplication', () => {
         // Create a mock click event
         const clickEvent = new Event('click');
         Object.defineProperty(clickEvent, 'target', {
-            // @ts-ignore
             value: {
                 matches: jest.fn().mockReturnValue(false),
                 closest: jest.fn().mockReturnValue(null),
@@ -301,7 +287,6 @@ describe('AiApplication', () => {
         // Simulate the sulu.focus event to set hasFocus to true and select the element
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0,
@@ -318,7 +303,6 @@ describe('AiApplication', () => {
         Object.defineProperty(focusEvent, 'target', {
             value: mockElement,
         });
-        // @ts-ignore
         Object.defineProperty(focusEvent, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -332,8 +316,7 @@ describe('AiApplication', () => {
 
         // Simulate the writing assistant close action
         const instance = new AiApplication(props);
-        // @ts-ignore
-        instance.selectedComponent = {getValue: jest.fn().mockReturnValue('text')};
+        instance.selectedComponent = {getValue: jest.fn().mockReturnValue('text')} as any;
         instance.handleWritingAssistantClose();
 
         // Check the state changes
@@ -348,7 +331,6 @@ describe('AiApplication', () => {
         // Simulate the sulu.focus event to set hasFocus to true and select the element
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0,
@@ -365,7 +347,6 @@ describe('AiApplication', () => {
         Object.defineProperty(focusEvent, 'target', {
             value: mockElement,
         });
-        // @ts-ignore
         Object.defineProperty(focusEvent, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -379,15 +360,13 @@ describe('AiApplication', () => {
 
         // Simulate the writing assistant confirm action
         const instance = new AiApplication(props);
-        // @ts-ignore
-        instance.selectedComponent = {setValue: jest.fn()};
-        // @ts-ignore
+        instance.selectedComponent = {setValue: jest.fn()} as any;
         instance.selectedElement = {
             focus: jest.fn(),
             selectionStart: 0,
             selectionEnd: 0,
             value: {length: 0},
-        };
+        } as any;
         instance.handleWritingAssistantConfirm('optimizedText');
 
         // Check the state changes
@@ -402,7 +381,6 @@ describe('AiApplication', () => {
         // Simulate the sulu.focus event to set hasFocus to true and select the element
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0,
@@ -419,7 +397,6 @@ describe('AiApplication', () => {
         Object.defineProperty(focusEvent, 'target', {
             value: mockElement,
         });
-        // @ts-ignore
         Object.defineProperty(focusEvent, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -433,8 +410,7 @@ describe('AiApplication', () => {
 
         // Simulate the translate close action
         const instance = new AiApplication(props);
-        // @ts-ignore
-        instance.selectedComponent = {getValue: jest.fn().mockReturnValue('text')};
+        instance.selectedComponent = {getValue: jest.fn().mockReturnValue('text')} as any;
         instance.handleTranslateClose();
 
         // Check the state changes
@@ -446,13 +422,12 @@ describe('AiApplication', () => {
     test('isInsideBlock returns false when schema lookup throws on a path segment', () => {
         const instance = new AiApplication(props);
 
-        const formInspector = {
+        const formInspector: any = {
             getSchemaEntryByPath: jest.fn().mockImplementation(() => {
                 throw new Error('Invalid reference token: excerpt');
             }),
-        };
+        } as any;
 
-        // @ts-ignore - only the methods used by isInsideBlock are relevant here
         const result = instance.isInsideBlock(formInspector, '/excerpt/description');
 
         expect(result).toBe(false);
@@ -462,7 +437,7 @@ describe('AiApplication', () => {
     test('isInsideBlock returns true when any ancestor in the schema path is a block', () => {
         const instance = new AiApplication(props);
 
-        const formInspector = {
+        const formInspector: any = {
             getSchemaEntryByPath: jest.fn().mockImplementation((path) => {
                 if (path === '/content') {
                     return {type: 'block'};
@@ -472,7 +447,6 @@ describe('AiApplication', () => {
             }),
         };
 
-        // @ts-ignore - only the methods used by isInsideBlock are relevant here
         const result = instance.isInsideBlock(formInspector, '/content/0/title');
 
         expect(result).toBe(true);
@@ -481,11 +455,10 @@ describe('AiApplication', () => {
     test('isInsideBlock returns false when no ancestor is a block', () => {
         const instance = new AiApplication(props);
 
-        const formInspector = {
+        const formInspector: any = {
             getSchemaEntryByPath: jest.fn().mockReturnValue({type: 'section'}),
         };
 
-        // @ts-ignore - only the methods used by isInsideBlock are relevant here
         const result = instance.isInsideBlock(formInspector, '/details/title');
 
         expect(result).toBe(false);
@@ -496,7 +469,6 @@ describe('AiApplication', () => {
 
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0, right: 0, bottom: 0, left: 0, width: 0, height: 0,
@@ -506,7 +478,6 @@ describe('AiApplication', () => {
 
         const event = new Event('sulu.focus');
         Object.defineProperty(event, 'target', {value: mockElement});
-        // @ts-ignore
         Object.defineProperty(event, 'detail', {
             value: {
                 dataPath: '/block/0/text',
@@ -525,9 +496,7 @@ describe('AiApplication', () => {
 
     test('contentData computed leaves out what the resource records about itself', () => {
         const instance = new AiApplication(props);
-        // @ts-ignore
         instance.selectedComponent = {
-            // @ts-ignore
             formInspector: {
                 formStore: {
                     data: {
@@ -544,7 +513,7 @@ describe('AiApplication', () => {
                     },
                 },
             },
-        };
+        } as any;
 
         const result = instance.contentData;
 
@@ -557,9 +526,7 @@ describe('AiApplication', () => {
 
     test('contentData computed offers content the open form does not describe', () => {
         const instance = new AiApplication(props);
-        // @ts-ignore
         instance.selectedComponent = {
-            // @ts-ignore
             formInspector: {
                 formStore: {
                     // the seo tab describes only its own fields, yet writing seo text needs the page content
@@ -575,7 +542,7 @@ describe('AiApplication', () => {
                     },
                 },
             },
-        };
+        } as any;
 
         const result = instance.contentData;
 
@@ -588,20 +555,16 @@ describe('AiApplication', () => {
 
     test('contentData computed returns undefined when no formStore', () => {
         const instance = new AiApplication(props);
-        // @ts-ignore
         instance.selectedComponent = {
-            // @ts-ignore
             formInspector: {},
-        };
+        } as any;
 
         expect(instance.contentData).toBeUndefined();
     });
 
     test('contentData computed returns undefined when data is empty', () => {
         const instance = new AiApplication(props);
-        // @ts-ignore
         instance.selectedComponent = {
-            // @ts-ignore
             formInspector: {
                 formStore: {
                     schema: {
@@ -610,7 +573,7 @@ describe('AiApplication', () => {
                     data: {},
                 },
             },
-        };
+        } as any;
 
         expect(instance.contentData).toBeUndefined();
     });
@@ -621,7 +584,6 @@ describe('AiApplication', () => {
         // Simulate the sulu.focus event to set hasFocus to true and select the element
         const mockElement = document.createElement('div');
         Object.defineProperty(mockElement, 'parentElement', {
-            // @ts-ignore
             value: {
                 getBoundingClientRect: jest.fn().mockReturnValue({
                     top: 0,
@@ -638,7 +600,6 @@ describe('AiApplication', () => {
         Object.defineProperty(focusEvent, 'target', {
             value: mockElement,
         });
-        // @ts-ignore
         Object.defineProperty(focusEvent, 'detail', {
             value: {
                 formInspector: {locale: {get: () => 'en'}},
@@ -652,20 +613,30 @@ describe('AiApplication', () => {
 
         // Simulate the translate confirm action
         const instance = new AiApplication(props);
-        // @ts-ignore
-        instance.selectedComponent = {setValue: jest.fn()};
-        // @ts-ignore
+        instance.selectedComponent = {setValue: jest.fn()} as any;
         instance.selectedElement = {
             focus: jest.fn(),
             selectionStart: 0,
             selectionEnd: 0,
             value: {length: 0},
-        };
+        } as any;
         instance.handleTranslateConfirm('translatedText');
 
         // Check the state changes
         expect(instance.selectedComponent.setValue).toHaveBeenCalledWith('translatedText');
         expect(instance.translateOpen).toBe(false);
         expect(instance.hasFocus).toBe(true);
+    });
+
+    test('Should call "handleGlobalClick" overridden by a subclass', async() => {
+        const spy = jest.fn();
+        class ExtendedAiApplication extends AiApplication {
+            handleGlobalClick = spy;
+        }
+
+        render(<ExtendedAiApplication {...props} />);
+        await userEvent.click(document.body);
+
+        expect(spy).toHaveBeenCalled();
     });
 });

@@ -26,7 +26,7 @@ beforeEach(() => {
             {url: '*.sulu.io'},
         ],
     };
-    webspaceStore.getWebspace.mockReturnValue(webspace);
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue(webspace);
 });
 
 test('Pass correct props to MultiSelect', async() => {
@@ -86,4 +86,31 @@ test('Call onChange and onBlur if the value is changed', async() => {
 
     expect(changeSpy).toHaveBeenCalledWith('*.sulu.io');
     expect(finishSpy).toHaveBeenCalledWith();
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class ExtendedCustomUrlsDomainSelect extends CustomUrlsDomainSelect {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const finishSpy = jest.fn();
+    const formInspector = createFormInspector();
+
+    render(
+        <ExtendedCustomUrlsDomainSelect
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            onChange={changeSpy}
+            onFinish={finishSpy}
+            value="www.sulu.io/*"
+        />
+    );
+
+    await user.click(screen.getByLabelText('su-angle-down'));
+    await user.click(screen.getByRole('button', {name: '*.sulu.io'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

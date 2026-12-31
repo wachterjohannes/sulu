@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import textVersion from 'textversionjs';
 import {Icon} from 'sulu-admin-bundle/components';
 import searchResultStyles from './searchResult.scss';
@@ -14,46 +15,50 @@ type Props = {
     title: string,
 };
 
-export default class SearchResult extends React.Component<Props> {
-    handleClick = () => {
-        const {index, onClick} = this.props;
-        onClick(index);
-    };
-
-    render() {
-        const {description, icon, image, locale, resource, title} = this.props;
-
-        return (
-            <div className={searchResultStyles.searchResult} onClick={this.handleClick} role="button">
-                <div className={searchResultStyles.imageContainer}>
-                    {image &&
-                        <img className={searchResultStyles.image} src={image} />
-                    }
-                    {!image && icon &&
-                        <div className={searchResultStyles.icon}>
-                            <Icon name={icon} />
-                        </div>
-                    }
-                </div>
-                <div className={searchResultStyles.resultContainer}>
-                    {resource &&
-                        <div className={searchResultStyles.resource}>
-                            {resource}
-                        </div>
-                    }
-                    <div className={searchResultStyles.titleContainer}>
-                        <div className={searchResultStyles.title}>
-                            {title}
-                        </div>
-                        {locale && <div className={searchResultStyles.locale}> ({locale})</div>}
-                    </div>
-                    {description &&
-                        <div className={searchResultStyles.description}>
-                            {textVersion(description)}
-                        </div>
-                    }
-                </div>
-            </div>
-        );
-    }
+interface SearchResultSelf {
+    handleClick: () => void,
 }
+
+export default extendable(function SearchResult(props: Props, self: SearchResultSelf) {
+    const {description, icon, image, locale, resource, title} = props;
+
+    return (
+        <div className={searchResultStyles.searchResult} onClick={self.handleClick} role="button">
+            <div className={searchResultStyles.imageContainer}>
+                {image &&
+                    <img className={searchResultStyles.image} src={image} />
+                }
+                {!image && icon &&
+                    <div className={searchResultStyles.icon}>
+                        <Icon name={icon} />
+                    </div>
+                }
+            </div>
+            <div className={searchResultStyles.resultContainer}>
+                {resource &&
+                    <div className={searchResultStyles.resource}>
+                        {resource}
+                    </div>
+                }
+                <div className={searchResultStyles.titleContainer}>
+                    <div className={searchResultStyles.title}>
+                        {title}
+                    </div>
+                    {locale && <div className={searchResultStyles.locale}> ({locale})</div>}
+                </div>
+                {description &&
+                    <div className={searchResultStyles.description}>
+                        {textVersion(description)}
+                    </div>
+                }
+            </div>
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleClick = () => {
+            const {index, onClick} = self.props;
+            onClick(index);
+        };
+    },
+});

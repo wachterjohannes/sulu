@@ -1,5 +1,6 @@
 import classNames from 'classnames';
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import optionStyles from './option.scss';
 import type {Skin} from './types';
@@ -16,43 +17,47 @@ type Props = {
     value: Record<string, any>,
 };
 
-export default class Option extends React.PureComponent<Props> {
-    handleOnClick = () => {
-        const {onClick} = this.props;
-
-        onClick(this.props.value);
-    };
-
-    render() {
-        const {
-            skin,
-            size,
-            label,
-            selected,
-            disabled,
-        } = this.props;
-        const optionClass = classNames(
-            optionStyles.option,
-            optionStyles[skin],
-            {
-                [optionStyles[size]]: size,
-                [optionStyles.isSelected]: selected,
-            }
-        );
-
-        return (
-            <li className={optionClass}>
-                <button
-                    disabled={disabled}
-                    onClick={this.handleOnClick}
-                    type="button"
-                >
-                    {selected &&
-                        <Icon className={optionStyles.selectedIcon} name={ICON_CHECKMARK} />
-                    }
-                    {label}
-                </button>
-            </li>
-        );
-    }
+interface OptionSelf {
+    handleOnClick: () => void,
+    props: Props,
 }
+
+export default extendable(function Option({
+    skin,
+    size,
+    label,
+    selected,
+    disabled,
+}: Props, self: OptionSelf) {
+    const optionClass = classNames(
+        optionStyles.option,
+        skin && optionStyles[skin],
+        size && optionStyles[size],
+        {
+            [optionStyles.isSelected]: selected,
+        }
+    );
+
+    return (
+        <li className={optionClass}>
+            <button
+                disabled={disabled}
+                onClick={self.handleOnClick}
+                type="button"
+            >
+                {selected &&
+                    <Icon className={optionStyles.selectedIcon} name={ICON_CHECKMARK} />
+                }
+                {label}
+            </button>
+        </li>
+    );
+}, {
+    setup(self) {
+        self.handleOnClick = () => {
+            const {onClick} = self.props;
+
+            onClick(self.props.value);
+        };
+    },
+});

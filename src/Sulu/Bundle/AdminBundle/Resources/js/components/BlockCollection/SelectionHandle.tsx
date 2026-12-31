@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Checkbox from '../Checkbox';
 import selectionHandleStyles from './selectionHandle.scss';
 
@@ -7,31 +8,29 @@ type Props= {
     onChange: () => void,
 };
 
-class SelectionHandle extends React.Component<Props> {
-    handleChange = () => {
-        const {onChange} = this.props;
+export default extendable(function SelectionHandle(props: Props, self) {
+    const {checked} = props;
 
-        if (onChange) {
-            onChange();
-        }
-    };
+    return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+        <div className={selectionHandleStyles.container} onClick={self.handleContainerClick}>
+            <Checkbox checked={checked} onChange={self.handleChange} skin={checked ? 'light' : 'dark'} />
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleChange = () => {
+            const {onChange} = self.props;
 
-    handleContainerClick = (event: Event) => {
-        event.stopPropagation();
+            if (onChange) {
+                onChange();
+            }
+        };
 
-        this.handleChange();
-    };
+        self.handleContainerClick = (event: Event) => {
+            event.stopPropagation();
 
-    render() {
-        const {checked} = this.props;
-
-        return (
-            // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-            <div className={selectionHandleStyles.container} onClick={this.handleContainerClick}>
-                <Checkbox checked={checked} onChange={this.handleChange} skin={checked ? 'light' : 'dark'} />
-            </div>
-        );
-    }
-}
-
-export default SelectionHandle;
+            self.handleChange();
+        };
+    },
+});

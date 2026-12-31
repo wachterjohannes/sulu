@@ -12,3 +12,16 @@ test('The component should render a menu list', () => {
     );
     expect(container).toMatchSnapshot();
 });
+
+test('Subclasses can override members', () => {
+    const refSpy = jest.fn();
+    class CustomMenu extends Menu {
+        setRef = (ref: HTMLUListElement | null | undefined) => {
+            refSpy(ref);
+        };
+    }
+
+    const {container} = render(<CustomMenu />);
+
+    expect(refSpy).toHaveBeenCalledWith(container.firstChild);
+});

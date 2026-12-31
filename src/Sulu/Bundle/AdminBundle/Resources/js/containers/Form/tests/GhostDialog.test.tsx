@@ -73,8 +73,8 @@ jest.mock('../stores/metadataStore', () => ({
 
 beforeEach(() => {
     jest.clearAllMocks();
-    metadataStore.getSchema.mockReturnValue(Promise.resolve(FORM));
-    metadataStore.getJsonSchema.mockReturnValue(Promise.resolve({}));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(Promise.resolve(FORM));
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(Promise.resolve({}));
 });
 
 afterEach(() => {
@@ -120,7 +120,7 @@ test('Should call onConfirm callback with chosen locale if user chooses to copy 
     expect(confirmSpy).toHaveBeenCalledWith('en', {});
 });
 
-test('Should call onConfirm callback with chosen locale if user chooses to copy content (with additional fields)', async() => { // eslint-disable-line max-len
+test('Should call onConfirm callback with chosen locale if user chooses to copy content (with additional fields)', async() => {
     const user = userEvent.setup();
     const formMetadata = {
         ...FORM,
@@ -133,7 +133,7 @@ test('Should call onConfirm callback with chosen locale if user chooses to copy 
             colSpan: 6,
         },
     };
-    metadataStore.getSchema.mockReturnValue(Promise.resolve(formMetadata));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(Promise.resolve(formMetadata));
 
     const confirmSpy = jest.fn();
     render(<GhostDialog locales={['en', 'de']} onCancel={jest.fn()} onConfirm={confirmSpy} open={true} />);

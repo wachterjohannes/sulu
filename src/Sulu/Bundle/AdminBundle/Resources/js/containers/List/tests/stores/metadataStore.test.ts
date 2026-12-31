@@ -7,7 +7,7 @@ jest.mock('../../../../stores/metadataStore', () => ({
 
 test('Return list fields for given resourceKey from MetadataStore', () => {
     const promise = Promise.resolve();
-    generalMetadataStore.loadMetadata.mockReturnValue(promise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(promise);
 
     const snippetPromise = metadataStore.getSchema('snippets', {id: 10});
     expect(generalMetadataStore.loadMetadata).toHaveBeenLastCalledWith('list', 'snippets', {id: 10});

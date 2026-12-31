@@ -47,11 +47,11 @@ jest.mock('../../../List', () => jest.fn((props) => {
 }));
 
 jest.mock('../../../List/stores/ListStore',
-    () => function(
+    () => function(this: any,
         resourceKey,
         listKey,
         userSettingsKey,
-        observableOptions = {},
+        observableOptions: Record<string, any> = {},
         options,
         metadataOptions,
         initialSelectionIds
@@ -125,8 +125,7 @@ beforeEach(() => {
     mockMultiSelectionProps = {};
     mockListProps = {};
     mockMultiAutoCompleteProps = {};
-    // @ts-ignore
-    userStore.contentLocale = undefined;
+    (userStore as any).contentLocale = undefined;
 });
 
 function expectSelectionToThrow(props, error) {
@@ -252,8 +251,7 @@ test('Should pass locale from userStore to MultiSelection component if form has 
     };
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('pages', 1), 'pages'));
 
-    // @ts-ignore
-    userStore.contentLocale = 'de';
+    (userStore as any).contentLocale = 'de';
 
     render(
         <Selection
@@ -314,7 +312,7 @@ test('Should pass props with schema-options correctly to MultiSelection componen
         )
     );
     const formInspectorValues = {'/otherPropertyName': 'value-returned-by-form-inspector'};
-    formInspector.getValueByPath.mockImplementation((path) => formInspectorValues[path]);
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
     render(
         <Selection
@@ -351,7 +349,6 @@ test('Should pass props with schema-options correctly to MultiSelection componen
     }));
 });
 
-// eslint-disable-next-line max-len
 test('Should update props of MultiSelection component when value of "resource_store_properties_to_request" property is changed', async() => {
     const value = [1, 6, 8];
     const fieldTypeOptions = {
@@ -381,7 +378,7 @@ test('Should update props of MultiSelection component when value of "resource_st
         )
     );
     const formInspectorValues = {'/otherPropertyName': 'first-value'};
-    formInspector.getValueByPath.mockImplementation((path) => formInspectorValues[path]);
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
     render(
         <Selection
@@ -401,7 +398,7 @@ test('Should update props of MultiSelection component when value of "resource_st
     });
 
     formInspectorValues['/otherPropertyName'] = 'second-value';
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
     finishFieldHandler('/otherPropertyName');
 
     await waitFor(() => expect(mockMultiSelectionProps.options).toEqual({
@@ -506,7 +503,7 @@ test('Should not pass an onItemClick callback to MultiSelection without configur
         },
     };
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('snippets'), 'pages'));
-    const router = new Router();
+    const router = new Router({} as any);
 
     render(
         <Selection
@@ -540,7 +537,7 @@ test('Should navigate to view when MultiSelection item is clicked with configure
         },
     };
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('snippets'), 'pages'));
-    const router = new Router();
+    const router = new Router({} as any);
 
     render(
         <Selection
@@ -713,7 +710,7 @@ test('Should call the disposers for list selections and locale and ListStore if 
     selection.changeAutoCompleteSelectionDisposer = changeAutoCompleteSelectionDisposerSpy;
     const listStoreDestroy = (selection.listStore as any).destroy;
 
-    selection.componentWillUnmount();
+    selection.componentWillUnmount!();
 
     expect(changeListDisposerSpy).toHaveBeenCalledWith();
     expect(changeLocaleDisposerSpy).toHaveBeenCalledWith();
@@ -815,7 +812,7 @@ test('Should pass correct parameters to listStore', () => {
         )
     );
     const formInspectorValues = {'/otherPropertyName': 'value-returned-by-form-inspector'};
-    formInspector.getValueByPath.mockImplementation((path) => formInspectorValues[path]);
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
     render(
         <Selection
@@ -867,8 +864,7 @@ test('Should pass locale from userStore to listStore if form has no locale', () 
     const fieldTypeOptions = {default_type: 'list', resource_key: 'snippets', types: {list: {adapter: 'table'}}};
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('pages', 1), 'pages'));
 
-    // @ts-ignore
-    userStore.contentLocale = 'en';
+    (userStore as any).contentLocale = 'en';
 
     render(
         <Selection
@@ -940,7 +936,6 @@ test('Should not call onChange and onFinish prop while list is still loading', (
     expect(finishSpy).not.toHaveBeenCalled();
 });
 
-// eslint-disable-next-line max-len
 test('Should update listStore when the value of a "resource_store_properties_to_request" property is changed', async() => {
     const value = [1, 6, 8];
     const fieldTypeOptions = {
@@ -962,7 +957,7 @@ test('Should update listStore when the value of a "resource_store_properties_to_
         )
     );
     const formInspectorValues = {'/otherPropertyName': 'first-value'};
-    formInspector.getValueByPath.mockImplementation((path) => formInspectorValues[path]);
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
     render(
         <Selection
@@ -982,7 +977,7 @@ test('Should update listStore when the value of a "resource_store_properties_to_
 
     mockListProps.store.selectionIds = [12, 14];
     formInspectorValues['/otherPropertyName'] = 'second-value';
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
     finishFieldHandler('/otherPropertyName');
 
     await waitFor(() => expect(mockListProps.store.options).toEqual({
@@ -992,7 +987,6 @@ test('Should update listStore when the value of a "resource_store_properties_to_
     expect(mockListProps.store.initialSelectionIds).toEqual([12, 14]);
 });
 
-// eslint-disable-next-line max-len
 test('Should not call onChange and onFinish if an observable that is accessed in one of the callbacks changes', async() => {
     const unrelatedObservable = observable.box(22);
     const changeSpy = jest.fn(() => {
@@ -1090,8 +1084,7 @@ test('Should pass locale from userStore to MultiAutoComplete component if form h
     };
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('pages', 1), 'pages'));
 
-    // @ts-ignore
-    userStore.contentLocale = 'de';
+    (userStore as any).contentLocale = 'de';
 
     render(
         <Selection
@@ -1135,7 +1128,7 @@ test('Should pass props with schema-options type correctly to MultiAutoComplete 
         )
     );
     const formInspectorValues = {'/otherPropertyName': 'value-returned-by-form-inspector'};
-    formInspector.getValueByPath.mockImplementation((path) => formInspectorValues[path]);
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
     const schemaOptions = {
         type: {name: 'type', value: 'auto_complete'},
         request_parameters: {
@@ -1190,8 +1183,7 @@ test('Should trigger a reload of the auto_complete items if the value prop chang
     };
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('pages', 1), 'pages'));
 
-    // @ts-ignore
-    userStore.contentLocale = 'de';
+    (userStore as any).contentLocale = 'de';
 
     const {rerender} = render(
         <Selection
@@ -1235,8 +1227,7 @@ test('Should not trigger a reload of the auto_complete items if the value prop c
     };
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('pages', 1), 'pages'));
 
-    // @ts-ignore
-    userStore.contentLocale = 'de';
+    (userStore as any).contentLocale = 'de';
 
     const {rerender} = render(
         <Selection

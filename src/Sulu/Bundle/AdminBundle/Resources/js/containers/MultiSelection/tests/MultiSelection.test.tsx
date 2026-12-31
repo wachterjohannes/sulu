@@ -148,7 +148,14 @@ beforeEach(() => {
     mockPublishIndicatorProps = [];
     mockOverlaySelectedItems = [{id: 3}, {id: 7}, {id: 2}];
 
-    (MultiSelectionStore as any).mockImplementation(function(resourceKey, value, locale, idFilterParameter, options) {
+    (MultiSelectionStore as any).mockImplementation(function(
+        this: any,
+        resourceKey,
+        value,
+        locale,
+        idFilterParameter,
+        options
+    ) {
         createMultiSelectionStoreMock(this, resourceKey, value, locale, idFilterParameter, options, []);
     });
 });
@@ -184,7 +191,14 @@ function createMultiSelectionStoreMock(
 }
 
 function mockMultiSelectionStore(items: Array<Record<string, any>>) {
-    (MultiSelectionStore as any).mockImplementationOnce(function(resourceKey, value, locale, idFilterParameter, options) {
+    (MultiSelectionStore as any).mockImplementationOnce(function(
+        this: any,
+        resourceKey,
+        value,
+        locale,
+        idFilterParameter,
+        options
+    ) {
         createMultiSelectionStoreMock(this, resourceKey, value, locale, idFilterParameter, options, items);
     });
 }
@@ -387,7 +401,9 @@ test('Update requestParameters and reload items of MultiSelectionStore when opti
         />
     );
 
-    await waitFor(() => expect((getSelectionStore() as any).setRequestParameters).toHaveBeenCalledWith({key: 'value-2'}));
+    await waitFor(() => {
+        expect((getSelectionStore() as any).setRequestParameters).toHaveBeenCalledWith({key: 'value-2'});
+    });
     expect((getSelectionStore() as any).loadItems).toHaveBeenCalledWith([1, 2, 5]);
 });
 
@@ -776,4 +792,27 @@ test('PublishIndicator should be rendered if necessary', () => {
             published: false,
         }),
     ]);
+});
+
+test('Should call the overridden handleOverlayOpen of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedMultiSelection extends MultiSelection {
+        handleOverlayOpen = overrideSpy;
+    }
+
+    render(
+        <ExtendedMultiSelection
+            adapter="table"
+            listKey="test"
+            onChange={jest.fn()}
+            overlayTitle="Test"
+            resourceKey="test"
+        />
+    );
+    await user.click(screen.getByLabelText('left-button'));
+
+    expect(overrideSpy).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

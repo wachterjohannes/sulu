@@ -1,6 +1,6 @@
 import React from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Icon, Loader} from 'sulu-admin-bundle/components';
 import Pagination from 'sulu-admin-bundle/components/Pagination';
 import {Router} from 'sulu-admin-bundle/services';
@@ -18,138 +18,157 @@ type Props = {
     router: Router,
 };
 
-@observer
-class Search extends React.Component<Props> {
-    @observable query: string | null | undefined = undefined;
-    @observable searchResources: {[resourceKey: string]: SearchResource} | null | undefined = undefined;
-    @observable resourceKey: string | null | undefined = undefined;
+type Self = {
+    query: string | null | undefined,
+    searchResources: {[resourceKey: string]: SearchResource} | null | undefined,
+    resourceKey: string | null | undefined,
+    handleSearchResourceChange: (resourceKey?: string | null | undefined) => void,
+    handleQueryChange: (query?: string | null | undefined) => void,
+    handleLimitChange: (limit: number) => void,
+    handlePageChange: (page: number) => void,
+    handleSearch: () => void,
+    handleResultClick: (index: number) => void,
+};
 
-    @action componentDidMount() {
-        this.query = searchStore.query;
-        this.resourceKey = searchStore.resourceKey;
-        searchResourceStore.loadSearchResources()
-            .then(action((searchResources: {[resourceKey: string]: SearchResource}) => {
-                this.searchResources = {...searchResources};
-            }));
+const Search = extendable(function Search(props: Props, self: Self) {
+    const {searchResources} = self;
+
+    if (!searchResources) {
+        return <Loader />;
     }
 
-    @action handleSearchResourceChange = (resourceKey?: string | null | undefined) => {
-        this.resourceKey = resourceKey;
-    };
+    const results = searchStore.result.map((result, index) => (
+        <SearchResult
+            description={result.description || ''}
+            icon={searchResources[result.resourceKey] ? searchResources[result.resourceKey].icon : null}
+            image={result.imageUrl || null}
+            index={index}
+            key={result.id}
+            locale={result.locale || null}
+            onClick={self.handleResultClick}
+            resource={
+                searchResources[result.resourceKey]
+                    ? translate(searchResources[result.resourceKey].name)
+                    : ''
+            }
+            title={result.title}
+        />
+    ));
 
-    @action handleQueryChange = (query?: string | null | undefined) => {
-        this.query = query;
-    };
-
-    handleLimitChange = (limit: number) => {
-        searchStore.setLimit(limit);
-    };
-
-    handlePageChange = (page: number) => {
-        searchStore.setPage(page);
-    };
-
-    handleSearch = () => {
-        searchStore.search(this.query, this.resourceKey);
-    };
-
-    handleResultClick = (index: number) => {
-        if (!this.searchResources) {
-            throw new Error(
-                'The indexes must be available to route to a search result! This should not happen and is likely a bug.'
-            );
-        }
-
-        const result = searchStore.result[index];
-        const {
-            route: {
-                name: routeName,
-                resultToRoute,
-                resultToRouteName,
-            },
-        } = this.searchResources[result.resourceKey];
-
-        let route = routeName;
-
-        if (resultToRouteName) {
-            Object.keys(resultToRouteName).forEach((resultPath) => {
-                route = route.replace(`{${resultToRouteName[resultPath]}}`, `${jexl.evalSync(resultPath, result)}`);
-            });
-        }
-
-        const {router} = this.props;
-        router.navigate(
-            route,
-            Object.keys(resultToRoute).reduce((parameters, resultPath) => {
-                parameters[resultToRoute[resultPath]] = jexl.evalSync(resultPath, result);
-                return parameters;
-            }, {})
-        );
-    };
-
-    render() {
-        const {searchResources} = this;
-
-        if (!searchResources) {
-            return <Loader />;
-        }
-
-        const results = searchStore.result.map((result, index) => (
-            <SearchResult
-                description={result.description || ''}
-                icon={searchResources[result.resourceKey] ? searchResources[result.resourceKey].icon : null}
-                image={result.imageUrl || null}
-                index={index}
-                key={result.id}
-                locale={result.locale || null}
-                onClick={this.handleResultClick}
-                resource={
-                    searchResources[result.resourceKey]
-                        ? translate(searchResources[result.resourceKey].name)
-                        : ''
-                }
-                title={result.title}
+    return (
+        <div className={searchStyles.search}>
+            <SearchField
+                onQueryChange={self.handleQueryChange}
+                onSearch={self.handleSearch}
+                onSearchResourceChange={self.handleSearchResourceChange}
+                query={self.query || undefined}
+                resourceKey={self.resourceKey}
+                searchResources={searchResources}
             />
-        ));
+            {searchStore.loading &&
+                <Loader />
+            }
+            {!searchStore.loading && searchStore.query && searchStore.result.length === 0 &&
+                <div className={searchStyles.nothingHint}>
+                    <div className={searchStyles.nothingIcon}>
+                        <Icon name="su-battery-low" />
+                    </div>
+                    {translate('sulu_search.nothing_found')}
+                </div>
+            }
+            {!searchStore.loading && searchStore.result.length > 0 &&
+                <div className={searchResultStyles.searchResultsOuterContainer}>
+                    <Pagination
+                        currentLimit={searchStore.limit}
+                        currentPage={searchStore.page}
+                        loading={searchStore.loading}
+                        onLimitChange={self.handleLimitChange}
+                        onPageChange={self.handlePageChange}
+                        totalPages={searchStore.pages}
+                    >
+                        {results}
+                    </Pagination>
+                </div>
+            }
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleSearchResourceChange = action((resourceKey) => {
+            self.resourceKey = resourceKey;
+        });
 
-        return (
-            <div className={searchStyles.search}>
-                <SearchField
-                    onQueryChange={this.handleQueryChange}
-                    onSearch={this.handleSearch}
-                    onSearchResourceChange={this.handleSearchResourceChange}
-                    query={this.query || undefined}
-                    resourceKey={this.resourceKey}
-                    searchResources={searchResources}
-                />
-                {searchStore.loading &&
-                    <Loader />
-                }
-                {!searchStore.loading && searchStore.query && searchStore.result.length === 0 &&
-                    <div className={searchStyles.nothingHint}>
-                        <div className={searchStyles.nothingIcon}>
-                            <Icon name="su-battery-low" />
-                        </div>
-                        {translate('sulu_search.nothing_found')}
-                    </div>
-                }
-                {!searchStore.loading && searchStore.result.length > 0 &&
-                    <div className={searchResultStyles.searchResultsOuterContainer}>
-                        <Pagination
-                            currentLimit={searchStore.limit}
-                            currentPage={searchStore.page}
-                            loading={searchStore.loading}
-                            onLimitChange={this.handleLimitChange}
-                            onPageChange={this.handlePageChange}
-                            totalPages={searchStore.pages}
-                        >
-                            {results}
-                        </Pagination>
-                    </div>
-                }
-            </div>
-        );
-    }
-}
+        self.handleQueryChange = action((query) => {
+            self.query = query;
+        });
+
+        self.handleLimitChange = (limit) => {
+            searchStore.setLimit(limit);
+        };
+
+        self.handlePageChange = (page) => {
+            searchStore.setPage(page);
+        };
+
+        self.handleSearch = () => {
+            searchStore.search(self.query, self.resourceKey);
+        };
+
+        self.handleResultClick = (index) => {
+            if (!self.searchResources) {
+                throw new Error(
+                    'The indexes must be available to route to a search result! '
+                    + 'This should not happen and is likely a bug.'
+                );
+            }
+
+            const result = searchStore.result[index];
+            const {
+                route: {
+                    name: routeName,
+                    resultToRoute,
+                    resultToRouteName,
+                },
+            } = self.searchResources[result.resourceKey];
+
+            let route = routeName;
+
+            if (resultToRouteName) {
+                Object.keys(resultToRouteName).forEach((resultPath) => {
+                    route = route.replace(`{${resultToRouteName[resultPath]}}`, `${jexl.evalSync(resultPath, result)}`);
+                });
+            }
+
+            const {router} = self.props;
+            router.navigate(
+                route,
+                Object.keys(resultToRoute).reduce((parameters, resultPath) => {
+                    parameters[resultToRoute[resultPath]] = jexl.evalSync(resultPath, result);
+                    return parameters;
+                }, {})
+            );
+        };
+    },
+    methods: {
+        query: undefined,
+        searchResources: undefined,
+        resourceKey: undefined,
+
+        componentDidMount: action(function(this: Self & {props: Props}) {
+            this.query = searchStore.query;
+            this.resourceKey = searchStore.resourceKey;
+            searchResourceStore.loadSearchResources()
+                .then(action((searchResources: {[resourceKey: string]: SearchResource}) => {
+                    this.searchResources = {...searchResources};
+                }));
+        }),
+    },
+});
+
+decorate(Search, {
+    query: observable,
+    searchResources: observable,
+    resourceKey: observable,
+});
 
 export default Search;

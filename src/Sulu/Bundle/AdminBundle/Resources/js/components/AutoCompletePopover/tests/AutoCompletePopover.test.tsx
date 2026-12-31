@@ -163,3 +163,26 @@ test('Should focus suggestions when pressing up and down key', () => {
     expect(suggestionElements[0]).toHaveFocus();
     expect(suggestionElements[1]).not.toHaveFocus();
 });
+
+test('An extension should be able to override a handler', () => {
+    const downSpy = jest.fn();
+
+    const ExtendedAutoCompletePopover = class extends (AutoCompletePopover as any) {
+        handleDown = downSpy;
+    } as unknown as typeof AutoCompletePopover;
+
+    render(
+        <ExtendedAutoCompletePopover
+            anchorElement={document.body}
+            onSelect={jest.fn()}
+            open={true}
+            query="Test"
+            searchProperties={['name']}
+            suggestions={[{id: 1, name: 'Test 1'}]}
+        />
+    );
+
+    Mousetrap.trigger('down');
+
+    expect(downSpy).toHaveBeenCalledTimes(1);
+});

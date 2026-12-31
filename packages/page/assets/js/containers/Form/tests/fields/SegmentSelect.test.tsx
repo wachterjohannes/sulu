@@ -69,7 +69,7 @@ test('Pass correct props to SegmentSelect', () => {
             {key: 's', title: 'Summer'},
         ],
     };
-    webspaceStore.getWebspace.mockReturnValue(webspace);
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue(webspace);
 
     render(
         <SegmentSelect
@@ -118,4 +118,40 @@ test('Call onChange and onBlur if the value is changed', async() => {
         'webspace-3': 'a',
     });
     expect(finishSpy).toHaveBeenCalledWith();
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomSegmentSelect extends SegmentSelect {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const finishSpy = jest.fn();
+
+    const formInspector = new FormInspector(
+        new ResourceFormStore(
+            new ResourceStore('test'),
+            'test'
+        )
+    );
+
+    render(
+        <CustomSegmentSelect
+            {...fieldTypeDefaultProps}
+            disabled={false}
+            formInspector={formInspector}
+            onChange={changeSpy}
+            onFinish={finishSpy}
+            value={{
+                'webspace-1': 's',
+            }}
+        />
+    );
+
+    await user.click(screen.getAllByLabelText('su-angle-down')[1]);
+    await user.click(screen.getByRole('button', {name: 'Autumn'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

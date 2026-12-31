@@ -69,7 +69,7 @@ function getLatestMultiSelectionStore() {
 }
 
 function mockMultiSelectionStoreOnce(implementation) {
-    MultiSelectionStoreMock.mockImplementationOnce(function(...args) {
+    MultiSelectionStoreMock.mockImplementationOnce(function(this: any, ...args) {
         implementation.apply(this, args);
         mockMultiSelectionStoreInstances.push(this);
     });
@@ -196,7 +196,7 @@ test('Pass correct props for given schema-options to MultiMediaSelection compone
     );
 
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.loadItems = jest.fn();
         this.items = [
             {
@@ -300,7 +300,7 @@ test('Should navigate to media if a media is clicked', async() => {
     const router = createRouterMock();
 
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function(resourceKey, selectedIds) {
+    mockMultiSelectionStoreOnce(function(this: any, resourceKey, selectedIds) {
         this.loadItems = jest.fn();
         mockExtendObservable(this, {
             items: selectedIds.map((id) => ({
@@ -468,4 +468,28 @@ test('Should throw an error if types schemaOption is given but not an array', ()
             schemaOptions={{types: {name: 'types', value: true}}}
         />
     )).toThrow(/"types"/);
+});
+
+test('Should call a member overridden by a subclass of MediaSelection', () => {
+    const formInspector = new FormInspector(
+        new ResourceFormStore(
+            new ResourceStore('test', undefined, {locale: observable.box('en')}),
+            'test'
+        )
+    );
+    const spy = jest.fn();
+    class CustomMediaSelection extends MediaSelection {
+        handleChange = spy;
+    }
+
+    render(
+        <CustomMediaSelection
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            value={{displayOption: undefined, ids: [55]}}
+        />
+    );
+    getLatestMultiSelectionStore().items.push({id: 33, mimeType: 'application/pdf', title: 'Media 33', thumbnails: {}});
+
+    expect(spy).toHaveBeenCalledWith({ids: [33]});
 });

@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Overlay} from 'sulu-admin-bundle/components';
 import {initializer, Requester} from 'sulu-admin-bundle/services';
 import {userStore} from 'sulu-admin-bundle/stores';
@@ -8,247 +8,288 @@ import {translate} from 'sulu-admin-bundle/utils';
 import {TwoFactorBackupCodesList, TwoFactorSetupFields} from '../TwoFactorFields';
 import TwoFactorMethodButton from './TwoFactorMethodButton';
 import twoFactorSetupOverlayStyles from './twoFactorSetupOverlay.scss';
+import type {ReactNode} from 'react';
 
-@observer
-class TwoFactorSetupOverlay extends React.Component<{}> {
-    static endpoints: {[key: string]: string} = {};
-    static methods: Array<string> = [];
-    static backupCodesEnabled: boolean = false;
+type Self = {
+    method: string | null | undefined,
+    secret: string | null | undefined,
+    qrContent: string | null | undefined,
+    code: string | null | undefined,
+    codeValid: boolean,
+    loading: boolean,
+    activated: boolean,
+    backupCodes: Array<string> | null | undefined,
+    autoSelectAttempted: boolean,
+    get open(): boolean,
+    get step(): string,
+    autoSelectMethod: () => void,
+    handleMethodClick: (method: string) => void,
+    handleCodeChange: (code?: string | null | undefined) => void,
+    handleBack: () => void,
+    handleActivate: () => void,
+    handleActivated: () => void,
+    handleCreateBackupCodes: () => void,
+    handleSkipBackupCodes: () => void,
+    handleBackupCodesCopy: () => void,
+    handleFinish: () => void,
+    renderMethods(): ReactNode,
+    renderSetup(): ReactNode,
+    renderBackupCodesAsk(): ReactNode,
+    renderBackupCodes(): ReactNode,
+};
 
-    @observable method: string | null | undefined;
-    @observable secret: string | null | undefined;
-    @observable qrContent: string | null | undefined;
-    @observable code: string | null | undefined;
-    @observable codeValid: boolean = true;
-    @observable loading: boolean = false;
-    @observable activated: boolean = false;
-    @observable backupCodes: Array<string> | null | undefined;
+const SetupOverlay = extendable(function TwoFactorSetupOverlay(props: {}, self: Self): ReactNode {
+    const {step} = self;
 
-    // guards the auto-selection of the single available method against retrying forever when
-    // the setup request for it keeps failing
-    autoSelectAttempted: boolean = false;
+    // choosing a method already advances, so that step needs no confirm button
+    const confirmProps = {
+        'backup-codes': {
+            confirmText: translate('sulu_security.two_factor_setup_finish'),
+            onConfirm: self.handleFinish,
+        },
+        'backup-codes-ask': {
+            actions: [{
+                onClick: self.handleSkipBackupCodes,
+                title: translate('sulu_security.two_factor_setup_skip_backup_codes'),
+            }],
+            confirmText: translate('sulu_security.two_factor_setup_create_backup_codes'),
+            onConfirm: self.handleCreateBackupCodes,
+        },
+        method: {},
+        setup: {
+            actions: SetupOverlay.methods.length > 1 ? [{
+                onClick: self.handleBack,
+                title: translate('sulu_security.two_factor_setup_back'),
+            }] : [],
+            confirmDisabled: !self.code,
+            confirmText: translate('sulu_security.two_factor_setup_activate'),
+            onConfirm: self.handleActivate,
+        },
+    }[step];
 
-    @computed get open(): boolean {
-        return userStore.twoFactorSetupRequired;
-    }
+    return (
+        <Overlay
+            closable={false}
+            confirmLoading={self.loading}
+            onClose={self.handleFinish}
+            open={self.open}
+            size="small"
+            title={translate('sulu_security.two_factor_required_title')}
+            {...confirmProps}
+        >
+            <Fragment>
+                {step === 'method' && self.renderMethods()}
+                {step === 'setup' && self.renderSetup()}
+                {step === 'backup-codes-ask' && self.renderBackupCodesAsk()}
+                {step === 'backup-codes' && self.renderBackupCodes()}
+            </Fragment>
+        </Overlay>
+    );
+}, {
+    statics: {
+        endpoints: {} as {[key: string]: string},
+        methods: [] as Array<string>,
+        backupCodesEnabled: false as boolean,
+    },
+    setup(self) {
+        // guards the auto-selection of the single available method against retrying forever when
+        // the setup request for it keeps failing
+        self.autoSelectAttempted = false;
 
-    @computed get step(): string {
-        if (this.backupCodes) {
-            return 'backup-codes';
-        }
+        // a single available method needs no selection, so its setup starts right away
+        self.autoSelectMethod = () => {
+            if (self.autoSelectAttempted || !self.open || self.method || SetupOverlay.methods.length !== 1) {
+                return;
+            }
 
-        if (this.activated) {
-            return 'backup-codes-ask';
-        }
+            self.autoSelectAttempted = true;
+            self.handleMethodClick(SetupOverlay.methods[0]);
+        };
 
-        return this.method ? 'setup' : 'method';
-    }
+        self.handleMethodClick = action((method) => {
+            self.loading = true;
+            self.method = method;
 
-    componentDidMount() {
-        this.autoSelectMethod();
-    }
+            Requester.post(SetupOverlay.endpoints.twoFactorSetup, {method})
+                .then(action((response) => {
+                    self.secret = response.secret;
+                    self.qrContent = response.qrContent;
+                    self.loading = false;
+                }))
+                .catch(action(() => {
+                    self.method = undefined;
+                    self.loading = false;
+                }));
+        });
 
-    componentDidUpdate() {
-        this.autoSelectMethod();
-    }
+        self.handleCodeChange = action((code) => {
+            self.code = code;
+            self.codeValid = true;
+        });
 
-    // a single available method needs no selection, so its setup starts right away
-    autoSelectMethod = () => {
-        if (this.autoSelectAttempted || !this.open || this.method || TwoFactorSetupOverlay.methods.length !== 1) {
-            return;
-        }
+        self.handleBack = action(() => {
+            self.method = undefined;
+            self.secret = undefined;
+            self.qrContent = undefined;
+            self.code = undefined;
+            self.codeValid = true;
+        });
 
-        this.autoSelectAttempted = true;
-        this.handleMethodClick(TwoFactorSetupOverlay.methods[0]);
-    };
+        self.handleActivate = action(() => {
+            self.loading = true;
 
-    @action handleMethodClick = (method: string) => {
-        this.loading = true;
-        this.method = method;
+            Requester.post(SetupOverlay.endpoints.twoFactorConfirm, {method: self.method, code: self.code})
+                .then(() => self.handleActivated())
+                .catch(action(() => {
+                    self.loading = false;
+                    self.codeValid = false;
+                }));
+        });
 
-        Requester.post(TwoFactorSetupOverlay.endpoints.twoFactorSetup, {method})
-            .then(action((response) => {
-                this.secret = response.secret;
-                this.qrContent = response.qrContent;
-                this.loading = false;
-            }))
-            .catch(action(() => {
-                this.method = undefined;
-                this.loading = false;
-            }));
-    };
+        self.handleActivated = action(() => {
+            self.loading = false;
 
-    @action handleCodeChange = (code?: string | null | undefined) => {
-        this.code = code;
-        this.codeValid = true;
-    };
+            if (!SetupOverlay.backupCodesEnabled) {
+                self.handleFinish();
 
-    @action handleBack = () => {
-        this.method = undefined;
-        this.secret = undefined;
-        this.qrContent = undefined;
-        this.code = undefined;
-        this.codeValid = true;
-    };
+                return;
+            }
 
-    @action handleActivate = () => {
-        this.loading = true;
+            self.activated = true;
+        });
 
-        Requester.post(TwoFactorSetupOverlay.endpoints.twoFactorConfirm, {method: this.method, code: this.code})
-            .then(() => this.handleActivated())
-            .catch(action(() => {
-                this.loading = false;
-                this.codeValid = false;
-            }));
-    };
+        self.handleCreateBackupCodes = action(() => {
+            self.loading = true;
 
-    @action handleActivated = () => {
-        this.loading = false;
+            Requester.post(SetupOverlay.endpoints.twoFactorBackupCodes)
+                .then(action((response) => {
+                    self.backupCodes = response.backupCodes;
+                    self.loading = false;
+                }))
+                // the method is active even without backup codes, so a failure here must not
+                // keep the user in the overlay
+                .catch(() => self.handleFinish());
+        });
 
-        if (!TwoFactorSetupOverlay.backupCodesEnabled) {
-            this.handleFinish();
+        self.handleSkipBackupCodes = () => {
+            self.handleFinish();
+        };
 
-            return;
-        }
+        self.handleBackupCodesCopy = () => {
+            if (self.backupCodes) {
+                void navigator.clipboard.writeText(self.backupCodes.join('\n'));
+            }
+        };
 
-        this.activated = true;
-    };
+        // the second factor is stored on the server already, and only the reloaded config decides
+        // whether the setup counts as completed
+        self.handleFinish = () => {
+            initializer.initialize(true);
+        };
+    },
+    methods: {
+        method: undefined,
+        secret: undefined,
+        qrContent: undefined,
+        code: undefined,
+        codeValid: true,
+        loading: false,
+        activated: false,
+        backupCodes: undefined,
 
-    @action handleCreateBackupCodes = () => {
-        this.loading = true;
+        componentDidMount() {
+            this.autoSelectMethod();
+        },
 
-        Requester.post(TwoFactorSetupOverlay.endpoints.twoFactorBackupCodes)
-            .then(action((response) => {
-                this.backupCodes = response.backupCodes;
-                this.loading = false;
-            }))
-            // the method is active even without backup codes, so a failure here must not
-            // keep the user in the overlay
-            .catch(() => this.handleFinish());
-    };
+        componentDidUpdate() {
+            this.autoSelectMethod();
+        },
 
-    handleSkipBackupCodes = () => {
-        this.handleFinish();
-    };
+        get open(): boolean {
+            return userStore.twoFactorSetupRequired;
+        },
 
-    handleBackupCodesCopy = () => {
-        if (this.backupCodes) {
-            void navigator.clipboard.writeText(this.backupCodes.join('\n'));
-        }
-    };
+        get step(): string {
+            if (this.backupCodes) {
+                return 'backup-codes';
+            }
 
-    // the second factor is stored on the server already, and only the reloaded config decides
-    // whether the setup counts as completed
-    handleFinish = () => {
-        initializer.initialize(true);
-    };
+            if (this.activated) {
+                return 'backup-codes-ask';
+            }
 
-    renderMethods() {
-        return (
-            <div className={twoFactorSetupOverlayStyles.methods}>
-                <p className={twoFactorSetupOverlayStyles.hint}>
-                    {translate('sulu_security.two_factor_required_hint')}
-                </p>
-                <div className={twoFactorSetupOverlayStyles.methodList}>
-                    {TwoFactorSetupOverlay.methods.map((method) => (
-                        <TwoFactorMethodButton
-                            disabled={this.loading}
-                            key={method}
-                            method={method}
-                            onClick={this.handleMethodClick}
-                        />
-                    ))}
+            return this.method ? 'setup' : 'method';
+        },
+
+        renderMethods() {
+            return (
+                <div className={twoFactorSetupOverlayStyles.methods}>
+                    <p className={twoFactorSetupOverlayStyles.hint}>
+                        {translate('sulu_security.two_factor_required_hint')}
+                    </p>
+                    <div className={twoFactorSetupOverlayStyles.methodList}>
+                        {SetupOverlay.methods.map((method) => (
+                            <TwoFactorMethodButton
+                                disabled={this.loading}
+                                key={method}
+                                method={method}
+                                onClick={this.handleMethodClick}
+                            />
+                        ))}
+                    </div>
                 </div>
-            </div>
-        );
-    }
+            );
+        },
 
-    renderSetup() {
-        const isEmail = this.method === 'email';
+        renderSetup() {
+            const isEmail = this.method === 'email';
 
-        return (
-            <TwoFactorSetupFields
-                code={this.code}
-                codeValid={this.codeValid}
-                hint={translate(isEmail
-                    ? 'sulu_security.two_factor_setup_email_hint'
-                    : 'sulu_security.two_factor_setup_scan_hint'
-                )}
-                onCodeChange={this.handleCodeChange}
-                qrContent={this.qrContent}
-                secret={this.secret}
-                showSecret={!isEmail}
-            />
-        );
-    }
+            return (
+                <TwoFactorSetupFields
+                    code={this.code}
+                    codeValid={this.codeValid}
+                    hint={translate(isEmail
+                        ? 'sulu_security.two_factor_setup_email_hint'
+                        : 'sulu_security.two_factor_setup_scan_hint'
+                    )}
+                    onCodeChange={this.handleCodeChange}
+                    qrContent={this.qrContent}
+                    secret={this.secret}
+                    showSecret={!isEmail}
+                />
+            );
+        },
 
-    renderBackupCodesAsk() {
-        return (
-            <div className={twoFactorSetupOverlayStyles.setup}>
-                <p className={twoFactorSetupOverlayStyles.hint}>
-                    {translate('sulu_security.two_factor_backup_codes_ask_hint')}
-                </p>
-            </div>
-        );
-    }
+        renderBackupCodesAsk() {
+            return (
+                <div className={twoFactorSetupOverlayStyles.setup}>
+                    <p className={twoFactorSetupOverlayStyles.hint}>
+                        {translate('sulu_security.two_factor_backup_codes_ask_hint')}
+                    </p>
+                </div>
+            );
+        },
 
-    renderBackupCodes() {
-        return (
-            <TwoFactorBackupCodesList
-                backupCodes={this.backupCodes}
-                onCopy={this.handleBackupCodesCopy}
-            />
-        );
-    }
+        renderBackupCodes() {
+            return (
+                <TwoFactorBackupCodesList
+                    backupCodes={this.backupCodes}
+                    onCopy={this.handleBackupCodesCopy}
+                />
+            );
+        },
+    },
+});
 
-    render() {
-        const {step} = this;
+decorate(SetupOverlay, {
+    method: observable,
+    secret: observable,
+    qrContent: observable,
+    code: observable,
+    codeValid: observable,
+    loading: observable,
+    activated: observable,
+    backupCodes: observable,
+});
 
-        // choosing a method already advances, so that step needs no confirm button
-        const confirmProps = {
-            'backup-codes': {
-                confirmText: translate('sulu_security.two_factor_setup_finish'),
-                onConfirm: this.handleFinish,
-            },
-            'backup-codes-ask': {
-                actions: [{
-                    onClick: this.handleSkipBackupCodes,
-                    title: translate('sulu_security.two_factor_setup_skip_backup_codes'),
-                }],
-                confirmText: translate('sulu_security.two_factor_setup_create_backup_codes'),
-                onConfirm: this.handleCreateBackupCodes,
-            },
-            method: {},
-            setup: {
-                actions: TwoFactorSetupOverlay.methods.length > 1 ? [{
-                    onClick: this.handleBack,
-                    title: translate('sulu_security.two_factor_setup_back'),
-                }] : [],
-                confirmDisabled: !this.code,
-                confirmText: translate('sulu_security.two_factor_setup_activate'),
-                onConfirm: this.handleActivate,
-            },
-        }[step];
-
-        return (
-            <Overlay
-                closable={false}
-                confirmLoading={this.loading}
-                onClose={this.handleFinish}
-                open={this.open}
-                size="small"
-                title={translate('sulu_security.two_factor_required_title')}
-                {...confirmProps}
-            >
-                <Fragment>
-                    {step === 'method' && this.renderMethods()}
-                    {step === 'setup' && this.renderSetup()}
-                    {step === 'backup-codes-ask' && this.renderBackupCodesAsk()}
-                    {step === 'backup-codes' && this.renderBackupCodes()}
-                </Fragment>
-            </Overlay>
-        );
-    }
-}
-
-export default TwoFactorSetupOverlay;
+export default SetupOverlay;

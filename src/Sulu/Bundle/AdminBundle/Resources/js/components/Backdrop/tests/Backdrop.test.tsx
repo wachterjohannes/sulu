@@ -12,7 +12,7 @@ test('The component should call a function when clicked', async() => {
     const user = userEvent.setup();
     const onClickSpy = jest.fn();
     render(<Backdrop onClick={onClickSpy} />);
-    const backdrop = screen.queryByTestId('backdrop');
+    const backdrop = screen.getByTestId('backdrop');
 
     expect(onClickSpy).toHaveBeenCalledTimes(0);
     await user.click(backdrop);

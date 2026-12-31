@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import iconsStyles from './icons.scss';
 import type {ReactNode} from 'react';
 import type {Skin} from './types';
@@ -9,30 +10,18 @@ type Props = {
     skin?: Skin,
 };
 
-export default class Icons extends React.PureComponent<Props> {
-    static defaultProps = {
+export default extendable(function Icons({children, skin}: Props) {
+    return (
+        <div className={classNames(iconsStyles.icons, skin && iconsStyles[skin])}>
+            {React.Children.map(children, (child) => (
+                <div className={iconsStyles.icon}>
+                    {child}
+                </div>
+            ))}
+        </div>
+    );
+}, {
+    defaultProps: {
         skin: 'light',
-    };
-
-    render() {
-        const {
-            skin,
-            children,
-        } = this.props;
-
-        const iconsClass = classNames(
-            iconsStyles.icons,
-            iconsStyles[skin]
-        );
-
-        return (
-            <div className={iconsClass}>
-                {React.Children.map(children, (child) => (
-                    <div className={iconsStyles.icon}>
-                        {child}
-                    </div>
-                ))}
-            </div>
-        );
-    }
-}
+    },
+});

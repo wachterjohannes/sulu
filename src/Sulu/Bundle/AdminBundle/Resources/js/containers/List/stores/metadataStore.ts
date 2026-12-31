@@ -5,7 +5,7 @@ const LIST_TYPE = 'list';
 
 class MetadataStore {
     getSchema(listKey: string, metadataOptions?: Record<string, any> | null | undefined): Promise<Schema> {
-        return metadataStore.loadMetadata(LIST_TYPE, listKey, metadataOptions);
+        return metadataStore.loadMetadata(LIST_TYPE, listKey, metadataOptions as Record<string, any> | undefined);
     }
 }
 

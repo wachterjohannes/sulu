@@ -172,8 +172,7 @@ test('Return no dialog if no id is set', () => {
 test('Close dialog when onClose from delete draft dialog is called', () => {
     const deleteDraftToolbarAction = createDeleteDraftToolbarAction();
     deleteDraftToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    deleteDraftToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (deleteDraftToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
     deleteDraftToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = deleteDraftToolbarAction.getToolbarItemConfig();
@@ -210,14 +209,12 @@ test('Delete draft when dialog is confirmed', () => {
     };
 
     const deleteDraftPromise = Promise.resolve(data);
-    ResourceRequester.post.mockReturnValue(deleteDraftPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(deleteDraftPromise);
 
     const deleteDraftToolbarAction = createDeleteDraftToolbarAction();
     deleteDraftToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    deleteDraftToolbarAction.resourceFormStore.resourceKey = 'snippets';
-    // @ts-ignore
-    deleteDraftToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (deleteDraftToolbarAction.resourceFormStore as any).resourceKey = 'snippets';
+    (deleteDraftToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
     deleteDraftToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = deleteDraftToolbarAction.getToolbarItemConfig();

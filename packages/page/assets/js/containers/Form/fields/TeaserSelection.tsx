@@ -1,94 +1,104 @@
 import React from 'react';
-import {computed, isArrayLike, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {computed, decorate, isArrayLike, observable} from 'mobx';
 import jsonpointer from 'json-pointer';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {userStore} from 'sulu-admin-bundle/stores';
 import TeaserSelectionComponent, {teaserProviderRegistry} from '../../TeaserSelection';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 import type {IObservableValue} from 'mobx';
 import type {TeaserItem, TeaserSelectionValue} from '../../TeaserSelection/types';
 
-@observer
-class TeaserSelection extends React.Component<FieldTypeProps<TeaserSelectionValue>> {
-    @computed get locale(): IObservableValue<string> {
-        const {formInspector} = this.props;
+type Self = {
+    get locale(): IObservableValue<string>,
+    handleItemClick: (itemId: string | number, item?: TeaserItem | null | undefined) => void,
+    handleTeaserSelectionChange: (value: TeaserSelectionValue) => void,
+};
 
-        return formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale);
+const TeaserSelection = extendable(function TeaserSelection(props: FieldTypeProps<TeaserSelectionValue>, self: Self) {
+    const {disabled, schemaOptions = {}, value} = props;
+
+    const {
+        present_as: {
+            value: presentAs = [],
+        } = {},
+    } = schemaOptions;
+
+    if (!isArrayLike(presentAs)) {
+        throw new Error(
+            'The "present_as" schemaOption must be an array, but received ' + typeof presentAs + '!'
+        );
     }
 
-    handleItemClick = (itemId: string | number, item?: TeaserItem | null | undefined) => {
-        if (!item) {
-            return;
+    // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
+    const presentations = presentAs.map((presentation) => {
+        const {name, title} = presentation;
+
+        if (!name) {
+            throw new Error('Every presentation in the "present_as" schema Option must contain a name');
         }
 
-        const {router} = this.props;
-
-        const {resultToView, view} = teaserProviderRegistry.get(item.type);
-
-        if (!router || !resultToView || !view) {
-            return;
+        if (!title) {
+            throw new Error('Every presentation in the "present_as" schema Option must contain a title');
         }
 
-        router.navigate(
-            view,
-            Object.keys(resultToView).reduce((parameters, resultPath) => {
-                parameters[resultToView[resultPath]] = jsonpointer.get(item, '/' + resultPath);
-                return parameters;
-            }, {})
-        );
-    };
+        return {
+            label: title.toString(),
+            value: name.toString(),
+        };
+    });
 
-    handleTeaserSelectionChange = (value: TeaserSelectionValue) => {
-        const {onChange, onFinish} = this.props;
+    return (
+        <TeaserSelectionComponent
+            disabled={disabled === null ? undefined : disabled}
+            locale={self.locale}
+            onChange={self.handleTeaserSelectionChange}
+            onItemClick={self.handleItemClick}
+            presentations={presentations.length > 0 ? presentations : undefined}
+            value={value === null ? undefined : value}
+        />
+    );
+}, {
+    setup(self) {
+        self.handleItemClick = (itemId, item) => {
+            if (!item) {
+                return;
+            }
 
-        onChange(value);
-        onFinish();
-    };
+            const {router} = self.props;
 
-    render() {
-        const {disabled, schemaOptions = {}, value} = this.props;
+            const {resultToView, view} = teaserProviderRegistry.get(item.type);
 
-        const {
-            present_as: {
-                value: presentAs = [],
-            } = {},
-        } = schemaOptions;
+            if (!router || !resultToView || !view) {
+                return;
+            }
 
-        if (!isArrayLike(presentAs)) {
-            throw new Error(
-                'The "present_as" schemaOption must be an array, but received ' + typeof presentAs + '!'
+            router.navigate(
+                view,
+                Object.keys(resultToView).reduce((parameters, resultPath) => {
+                    parameters[resultToView[resultPath]] = jsonpointer.get(item, '/' + resultPath);
+                    return parameters;
+                }, {})
             );
-        }
+        };
 
-        // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
-        const presentations = presentAs.map((presentation) => {
-            const {name, title} = presentation;
+        self.handleTeaserSelectionChange = (value) => {
+            const {onChange, onFinish} = self.props;
 
-            if (!name) {
-                throw new Error('Every presentation in the "present_as" schema Option must contain a name');
-            }
+            onChange(value);
+            onFinish();
+        };
+    },
+    methods: {
+        get locale(): IObservableValue<string> {
+            const {formInspector} = this.props;
 
-            if (!title) {
-                throw new Error('Every presentation in the "present_as" schema Option must contain a title');
-            }
+            return formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale);
+        },
+    },
+});
 
-            return {
-                label: title.toString(),
-                value: name.toString(),
-            };
-        });
-
-        return (
-            <TeaserSelectionComponent
-                disabled={disabled === null ? undefined : disabled}
-                locale={this.locale}
-                onChange={this.handleTeaserSelectionChange}
-                onItemClick={this.handleItemClick}
-                presentations={presentations.length > 0 ? presentations : undefined}
-                value={value === null ? undefined : value}
-            />
-        );
-    }
-}
+decorate(TeaserSelection, {
+    locale: computed,
+});
 
 export default TeaserSelection;

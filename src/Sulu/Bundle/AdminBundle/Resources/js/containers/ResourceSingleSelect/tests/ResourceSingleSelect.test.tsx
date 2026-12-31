@@ -124,7 +124,7 @@ beforeEach(() => {
     mockSingleSelectProps = {};
     mockResourceListStoreInstances = [];
 
-    (ResourceListStore as any).mockImplementation(function(resourceKey, parameters, idProperty) {
+    (ResourceListStore as any).mockImplementation(function(this: any, resourceKey, parameters, idProperty) {
         this.resourceKey = resourceKey;
         this.parameters = parameters;
         this.idProperty = idProperty;
@@ -137,7 +137,7 @@ beforeEach(() => {
 });
 
 function mockResourceListStore(data, loading = false) {
-    (ResourceListStore as any).mockImplementation(function(resourceKey, parameters, idProperty) {
+    (ResourceListStore as any).mockImplementation(function(this: any, resourceKey, parameters, idProperty) {
         this.resourceKey = resourceKey;
         this.parameters = parameters;
         this.idProperty = idProperty;

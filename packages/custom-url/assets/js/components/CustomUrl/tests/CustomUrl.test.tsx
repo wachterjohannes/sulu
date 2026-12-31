@@ -2,6 +2,7 @@ import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import CustomUrl from '../../CustomUrl';
+import EditableCustomUrlPart from '../EditableCustomUrlPart';
 
 test('Render with empty placeholder', () => {
     const {asFragment} = render(<CustomUrl baseDomain="*.sulu.io/*" onChange={jest.fn()} value={[]} />);
@@ -57,4 +58,40 @@ test('Call onChange after change of every input field', async() => {
     rerender(<CustomUrl baseDomain="*.sulu.io/*" onChange={changeSpy} value={[]} />);
     await user.type(screen.getAllByRole('textbox')[1], 'test2');
     expect(changeSpy).toHaveBeenLastCalledWith([undefined, 'test2']);
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class ExtendedCustomUrl extends CustomUrl {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+
+    const {rerender} = render(<ExtendedCustomUrl baseDomain="*.sulu.io/*" onChange={changeSpy} value={[]} />);
+    changeSpy.mockImplementation((value) => {
+        rerender(<ExtendedCustomUrl baseDomain="*.sulu.io/*" onChange={changeSpy} value={value} />);
+    });
+    const inputs = screen.getAllByRole('textbox');
+
+    await user.type(inputs[0], 'test1');
+
+    rerender(<ExtendedCustomUrl baseDomain="*.sulu.io/*" onChange={changeSpy} value={[]} />);
+    await user.type(screen.getAllByRole('textbox')[1], 'test2');
+
+    expect(overrideSpy).toHaveBeenCalled();
+});
+
+test('Call handleChange of a subclass of EditableCustomUrlPart', async() => {
+    const overrideSpy = jest.fn();
+    class CustomEditableCustomUrlPart extends EditableCustomUrlPart {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    render(<CustomEditableCustomUrlPart index={0} onChange={jest.fn()} value="" />);
+    await user.type(screen.getByRole('textbox'), 'a');
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

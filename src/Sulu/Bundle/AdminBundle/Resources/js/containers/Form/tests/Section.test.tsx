@@ -61,10 +61,10 @@ function renderSection(props: Record<string, any> = {}) {
 beforeEach(() => {
     jest.clearAllMocks();
     conditionDataProviderRegistry.clear();
-    fieldRegistry.get.mockReturnValue(function Text() {
+    (fieldRegistry.get as jest.Mock).mockReturnValue(function Text() {
         return <input data-testid="field-type" type="text" />;
     });
-    fieldRegistry.getOptions.mockReturnValue(undefined);
+    (fieldRegistry.getOptions as jest.Mock).mockReturnValue(undefined);
 });
 
 test('Render section with children', () => {

@@ -1,40 +1,45 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import ContactAccountSelectionComponent from '../../ContactAccountSelection';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 
-class ContactAccountSelection extends React.Component<FieldTypeProps<Array<string>>> {
-    handleChange = (value: Array<Record<string, any>>) => {
-        const {onChange, onFinish} = this.props;
+type Self = {
+    handleChange: (value: Array<string>) => void,
+    handleItemClick: (itemId: string) => void,
+};
 
-        onChange(value);
-        onFinish();
-    };
+export default extendable(function ContactAccountSelection(
+    {disabled, value}: FieldTypeProps<Array<string>>,
+    self: Self
+) {
+    return (
+        <ContactAccountSelectionComponent
+            disabled={disabled === null ? undefined : disabled}
+            onChange={self.handleChange}
+            onItemClick={self.handleItemClick}
+            value={value === null ? undefined : value}
+        />
+    );
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
 
-    handleItemClick = (itemId: string) => {
-        const {router} = this.props;
+            onChange(value);
+            onFinish();
+        };
 
-        if (!router || !itemId) {
-            return;
-        }
+        self.handleItemClick = (itemId) => {
+            const {router} = self.props;
 
-        router.navigate(
-            itemId.startsWith('c') ? 'sulu_contact.contact_edit_form' : 'sulu_contact.account_edit_form',
-            {id: itemId.substr(1)}
-        );
-    };
+            if (!router || !itemId) {
+                return;
+            }
 
-    render() {
-        const {disabled, value} = this.props;
-
-        return (
-            <ContactAccountSelectionComponent
-                disabled={disabled === null ? undefined : disabled}
-                onChange={this.handleChange}
-                onItemClick={this.handleItemClick}
-                value={value === null ? undefined : value}
-            />
-        );
-    }
-}
-
-export default ContactAccountSelection;
+            router.navigate(
+                itemId.startsWith('c') ? 'sulu_contact.contact_edit_form' : 'sulu_contact.account_edit_form',
+                {id: itemId.substr(1)}
+            );
+        };
+    },
+});

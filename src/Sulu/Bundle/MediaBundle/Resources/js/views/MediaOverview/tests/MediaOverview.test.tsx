@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {extendObservable as mockExtendObservable} from 'mobx';
 import {createDeferred, mockResizeObserver} from 'sulu-admin-bundle/utils/TestHelper';
 
-const mockListStores = [];
+const mockListStores: Array<any> = [];
 const mockRequestSelectionDelete = jest.fn();
 let mockResourceStore;
 
@@ -13,7 +13,7 @@ mockResizeObserver();
 jest.mock('sulu-admin-bundle/containers/CKEditor5', () => jest.fn(() => null));
 
 jest.mock('sulu-admin-bundle/containers/List/stores/ListStore', () => {
-    const ListStore = jest.fn(function(resourceKey, listKey, userSettingsKey, observableOptions) {
+    const ListStore: any = jest.fn(function(resourceKey, listKey, userSettingsKey, observableOptions) {
         this.observableOptions = observableOptions;
         this.moveSelection = jest.fn();
         this.reload = jest.fn();
@@ -149,7 +149,7 @@ jest.mock('sulu-admin-bundle/containers/SingleListOverlay/SingleListOverlay', ()
     });
 });
 
-function createRouter(options = {}) {
+function createRouter(options: Record<string, any> = {}) {
     return {
         attributes: options.attributes || {},
         bind: jest.fn(),
@@ -528,7 +528,7 @@ test('Media should be moved when overlay is confirmed', async() => {
     expect(mediaListStore.moveSelection).toHaveBeenCalledWith(8);
 
     await act(async() => {
-        moveRequest.resolve();
+        moveRequest.resolve(undefined);
         await moveRequest.promise;
     });
 
@@ -571,4 +571,20 @@ test('Should show error message from server if upload of a single file fails in 
     await user.click(screen.getByRole('button', {name: 'Report upload error'}));
 
     expect(screen.getByRole('button', {name: /Upload failed\./})).toBeInTheDocument();
+});
+
+test('Should call a member overridden by a subclass of MediaOverview', async() => {
+    const user = userEvent.setup();
+    const MediaOverview: typeof import('../MediaOverview').default = require('../MediaOverview').default;
+    const Toolbar = require('sulu-admin-bundle/containers/Toolbar').default;
+    const spy = jest.fn();
+    class CustomMediaOverview extends MediaOverview {
+        handleMediaNavigate = spy;
+    }
+
+    render(<Toolbar />);
+    render(<CustomMediaOverview route={{} as any} router={createRouter() as any} />);
+    await user.click(screen.getByRole('button', {name: 'Open media'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

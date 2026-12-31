@@ -306,3 +306,15 @@ test('Delete if confirmation dialog is confirmed', async() => {
 
     await waitFor(() => expect(screen.queryByTestId('dialog')).not.toBeInTheDocument());
 });
+
+test('Call handleButtonClick of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomResourceLocatorHistory extends ResourceLocatorHistory {
+        handleButtonClick = overrideSpy;
+    }
+
+    render(<CustomResourceLocatorHistory options={{webspace: 'sulu'}} resourceKey="history_routes" />);
+    await openHistoryOverlay();
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

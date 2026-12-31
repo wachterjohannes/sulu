@@ -41,7 +41,7 @@ describe('WritingAssistant Component', () => {
         },
         onConfirm: jest.fn(),
         onDialogClose: jest.fn(),
-        type: 'text_line',
+        type: 'text_line' as const,
         url: 'https://example.com/api',
         value: 'Initial value',
     };
@@ -319,8 +319,7 @@ describe('WritingAssistant Component', () => {
 
     test('appends every answer below the previous one and collapses the older ones', async() => {
         const user = userEvent.setup();
-        Requester.post
-            .mockResolvedValueOnce({response: {text: 'First answer'}})
+        jest.mocked(Requester.post).mockResolvedValueOnce({response: {text: 'First answer'}})
             .mockResolvedValueOnce({response: {text: 'Second answer'}});
 
         render(<WritingAssistant {...defaultProps} />);
@@ -346,7 +345,7 @@ describe('WritingAssistant Component', () => {
 
     test('shows the retryable error when the request fails', async() => {
         const user = userEvent.setup();
-        Requester.post.mockRejectedValueOnce({json: () => Promise.resolve({})});
+        jest.mocked(Requester.post).mockRejectedValueOnce({json: () => Promise.resolve({})});
 
         render(<WritingAssistant {...defaultProps} />);
 
@@ -365,8 +364,7 @@ describe('WritingAssistant Component', () => {
 
     test('retries the failed prompt when try again is clicked', async() => {
         const user = userEvent.setup();
-        Requester.post
-            .mockRejectedValueOnce({json: () => Promise.resolve({})})
+        jest.mocked(Requester.post).mockRejectedValueOnce({json: () => Promise.resolve({})})
             .mockResolvedValueOnce({response: {text: 'Optimized text'}});
 
         render(<WritingAssistant {...defaultProps} />);
@@ -390,7 +388,7 @@ describe('WritingAssistant Component', () => {
 
     test('shows the out of credits error and disables the input', async() => {
         const user = userEvent.setup();
-        Requester.post.mockRejectedValueOnce({
+        jest.mocked(Requester.post).mockRejectedValueOnce({
             json: () => Promise.resolve({messageKey: 'sulu_ai.out_of_credits'}),
         });
 
@@ -412,7 +410,7 @@ describe('WritingAssistant Component', () => {
 
     test('shows the subscription inactive error and disables the input', async() => {
         const user = userEvent.setup();
-        Requester.post.mockRejectedValueOnce({
+        jest.mocked(Requester.post).mockRejectedValueOnce({
             json: () => Promise.resolve({messageKey: 'sulu_ai.subscription_inactive'}),
         });
 
@@ -434,7 +432,7 @@ describe('WritingAssistant Component', () => {
 
     test('blocks further requests when the platform rejects the credentials', async() => {
         const user = userEvent.setup();
-        Requester.post.mockRejectedValueOnce({
+        jest.mocked(Requester.post).mockRejectedValueOnce({
             json: () => Promise.resolve({messageKey: 'sulu_ai.platform_unauthorized'}),
         });
 
@@ -454,7 +452,7 @@ describe('WritingAssistant Component', () => {
 
     test('does not show the contact admin action without a contact email', async() => {
         const user = userEvent.setup();
-        Requester.post.mockRejectedValueOnce({
+        jest.mocked(Requester.post).mockRejectedValueOnce({
             json: () => Promise.resolve({messageKey: 'sulu_ai.out_of_credits'}),
         });
 
@@ -468,5 +466,18 @@ describe('WritingAssistant Component', () => {
         });
 
         expect(screen.queryByText(defaultProps.messages.contactAdmin)).not.toBeInTheDocument();
+    });
+
+    test('Should call "handleAddMessage" overridden by a subclass', async() => {
+        const spy = jest.fn().mockResolvedValue(undefined);
+        class ExtendedWritingAssistant extends WritingAssistant {
+            handleAddMessage = spy;
+        }
+
+        render(<ExtendedWritingAssistant {...defaultProps} />);
+        await userEvent.type(screen.getByPlaceholderText('Add Message'), 'Shorter');
+        await userEvent.click(screen.getByRole('button', {name: 'Send'}));
+
+        expect(spy).toHaveBeenCalledWith('Shorter');
     });
 });

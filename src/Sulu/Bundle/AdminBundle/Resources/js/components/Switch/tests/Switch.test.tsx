@@ -43,12 +43,12 @@ test('A click on the checkbox should trigger the change callback', async() => {
     const onChangeSpy = jest.fn();
     const {rerender} = render(<Switch checked={false} onChange={onChangeSpy} />);
 
-    await user.click(screen.queryByRole('checkbox'));
+    await user.click(screen.getByRole('checkbox'));
     expect(onChangeSpy).toHaveBeenCalledWith(true, undefined);
 
     rerender(<Switch checked={true} onChange={onChangeSpy} />);
 
-    await user.click(screen.queryByRole('checkbox'));
+    await user.click(screen.getByRole('checkbox'));
     expect(onChangeSpy).toHaveBeenCalledWith(false, undefined);
 });
 
@@ -57,11 +57,11 @@ test('A click on the checkbox should trigger the change callback with the value'
     const onChangeSpy = jest.fn();
     const {rerender} = render(<Switch checked={false} onChange={onChangeSpy} value="my-value" />);
 
-    await user.click(screen.queryByRole('checkbox'));
+    await user.click(screen.getByRole('checkbox'));
     expect(onChangeSpy).toHaveBeenCalledWith(true, 'my-value');
 
     rerender(<Switch checked={true} onChange={onChangeSpy} value="my-value" />);
 
-    await user.click(screen.queryByRole('checkbox'));
+    await user.click(screen.getByRole('checkbox'));
     expect(onChangeSpy).toHaveBeenCalledWith(false, 'my-value');
 });

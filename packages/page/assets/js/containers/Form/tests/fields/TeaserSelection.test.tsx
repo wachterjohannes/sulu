@@ -91,7 +91,7 @@ jest.mock('../../../../containers/TeaserSelection', () => {
 beforeEach(() => {
     mockTeaserSelectionProps = {};
     (TeaserSelectionComponent as any).mockClear();
-    teaserProviderRegistry.get.mockReset();
+    (teaserProviderRegistry.get as jest.Mock).mockReset();
 });
 
 test('Pass props correctly to component', () => {
@@ -183,7 +183,7 @@ test('Navigate to item when item is clicked', async() => {
     // @ts-ignore
     userStore.contentLocale = 'de';
 
-    teaserProviderRegistry.get.mockReturnValue({
+    (teaserProviderRegistry.get as jest.Mock).mockReturnValue({
         resultToView: {'attributes/webspaceKey': 'webspace', id: 'id'},
         title: 'Pages',
         view: 'sulu_page.page_edit_form',
@@ -203,7 +203,7 @@ test('Navigate to item when item is clicked', async() => {
         ],
     };
 
-    const router = new Router();
+    const router = new Router({});
 
     render(
         <TeaserSelection
@@ -269,4 +269,32 @@ test('Should call onChange and onFinish callback when TeaserSelection container 
         items: [],
     });
     expect(finishSpy).toHaveBeenCalledWith();
+});
+
+test('Call handleTeaserSelectionChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomTeaserSelection extends TeaserSelection {
+        handleTeaserSelectionChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'snippets'));
+    // @ts-ignore
+    userStore.contentLocale = 'de';
+
+    const changeSpy = jest.fn();
+    const finishSpy = jest.fn();
+
+    render(
+        <CustomTeaserSelection
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            onChange={changeSpy}
+            onFinish={finishSpy}
+        />
+    );
+
+    await user.click(screen.getByRole('button', {name: 'change-teasers'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

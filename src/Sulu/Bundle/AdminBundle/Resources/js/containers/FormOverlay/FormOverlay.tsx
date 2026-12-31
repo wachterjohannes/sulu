@@ -1,6 +1,6 @@
 import React from 'react';
-import {action, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, computed, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Overlay from '../../components/Overlay';
 import {translate} from '../../utils';
 import Form from '../Form';
@@ -25,123 +25,136 @@ type Props = {
     title: string,
 };
 
-@observer
-class FormOverlay extends React.Component<Props> {
-    static defaultProps = {
+interface FormOverlaySelf {
+    formRef: ComponentRef<typeof Form> | null | undefined,
+    formErrors: Array<string>,
+    readonly confirmLoading: boolean,
+    handleOverlayConfirm: () => void,
+    handleFormSubmit: () => void,
+    handleFormError: () => void,
+    handleErrorSnackbarClose: () => void,
+    handleFieldFinish: (dataPath: string, schemaPath: string) => void,
+    setFormRef: (formRef?: ComponentRef<typeof Form> | null | undefined) => void,
+}
+
+const FormOverlay = extendable(function FormOverlay(props: Props, self: FormOverlaySelf) {
+    const {
+        confirmDisabled,
+        confirmText,
+        formStore,
+        onClose,
+        open,
+        router,
+        size,
+        title,
+    } = props;
+
+    return (
+        <Overlay
+            confirmDisabled={confirmDisabled}
+            confirmLoading={self.confirmLoading}
+            confirmText={confirmText}
+            onClose={onClose}
+            onConfirm={self.handleOverlayConfirm}
+            onSnackbarCloseClick={self.handleErrorSnackbarClose}
+            open={open}
+            size={size}
+            snackbarMessage={self.formErrors[self.formErrors.length - 1]}
+            snackbarType="error"
+            title={title}
+        >
+            <div className={formOverlayStyles.form}>
+                <Form
+                    onError={self.handleFormError}
+                    onFieldFinish={self.handleFieldFinish}
+                    onSubmit={self.handleFormSubmit}
+                    ref={self.setFormRef}
+                    router={router}
+                    store={formStore}
+                />
+            </div>
+        </Overlay>
+    );
+}, {
+    defaultProps: {
         confirmDisabled: false,
         confirmLoading: false,
-    };
+    },
+    setup(self) {
+        self.handleOverlayConfirm = () => {
+            if (!self.formRef) {
+                throw new Error('The Form ref has not been set! This should not happen and is likely a bug.');
+            }
 
-    formRef: ComponentRef<typeof Form> | null | undefined;
+            // calling formRef.submit() will trigger either handleFormSubmit() or handleFormError()
+            self.formRef.submit();
+        };
 
-    @observable formErrors: Array<string> = [];
+        self.handleFormSubmit = () => {
+            const {
+                formStore,
+                onConfirm,
+            } = self.props;
 
-    @computed get confirmLoading() {
-        const {confirmLoading, formStore} = this.props;
+            // save data before calling onConfirm callback if formstore is instance of ResourceFormStore
+            if ('save' in formStore && typeof formStore.save === 'function') {
+                formStore.save()
+                    .then(() => {
+                        onConfirm();
+                    })
+                    .catch(action((error) => {
+                        self.formErrors.push(error.detail || error.title || translate('sulu_admin.form_save_server_error'));
+                    }));
+            } else {
+                onConfirm();
+            }
+        };
 
-        // disable confirm button while saving if formstore is instance of ResourceFormStore
-        const formStoreSaving = (typeof formStore.saving === 'boolean') && formStore.saving;
+        self.handleFormError = () => {
+            self.formErrors.push(translate('sulu_admin.form_contains_invalid_values'));
+        };
 
-        return confirmLoading || formStoreSaving;
-    }
+        self.handleErrorSnackbarClose = action(() => {
+            self.formErrors.pop();
+        });
 
-    @action componentDidUpdate(prevProps: Props) {
-        const {open} = this.props;
+        self.handleFieldFinish = (dataPath: string, schemaPath: string) => {
+            const {onFieldFinish} = self.props;
 
-        if (prevProps.open === false && open === true) {
-            this.formErrors = [];
-        }
-    }
+            if (onFieldFinish) {
+                onFieldFinish(dataPath, schemaPath);
+            }
+        };
 
-    handleOverlayConfirm = () => {
-        if (!this.formRef) {
-            throw new Error('The Form ref has not been set! This should not happen and is likely a bug.');
-        }
+        self.setFormRef = (formRef?: ComponentRef<typeof Form> | null | undefined) => {
+            self.formRef = formRef;
+        };
+    },
+    methods: {
+        formErrors: [] as Array<string>,
 
-        // calling formRef.submit() will trigger either handleFormSubmit() or handleFormError()
-        this.formRef.submit();
-    };
+        componentDidUpdate(prevProps: Props) {
+            const {open} = this.props;
 
-    handleFormSubmit = () => {
-        const {
-            formStore,
-            onConfirm,
-        } = this.props;
+            if (prevProps.open === false && open === true) {
+                this.formErrors = [];
+            }
+        },
 
-        // save data before calling onConfirm callback if formstore is instance of ResourceFormStore
-        if (typeof formStore.save === 'function') {
-            // @ts-ignore
-            formStore.save()
-                .then(() => {
-                    onConfirm();
-                })
-                .catch(action((error) => {
-                    this.formErrors.push(error.detail || error.title || translate('sulu_admin.form_save_server_error'));
-                }));
-        } else {
-            onConfirm();
-        }
-    };
+        get confirmLoading(): boolean {
+            const {confirmLoading, formStore} = this.props;
 
-    handleFormError = () => {
-        this.formErrors.push(translate('sulu_admin.form_contains_invalid_values'));
-    };
+            // disable confirm button while saving if formstore is instance of ResourceFormStore
+            const formStoreSaving = 'saving' in formStore && typeof formStore.saving === 'boolean' && formStore.saving;
 
-    @action handleErrorSnackbarClose = () => {
-        this.formErrors.pop();
-    };
+            return confirmLoading || formStoreSaving;
+        },
+    },
+});
 
-    handleFieldFinish = (dataPath: string, schemaPath: string) => {
-        const {onFieldFinish} = this.props;
-
-        if (onFieldFinish) {
-            onFieldFinish(dataPath, schemaPath);
-        }
-    };
-
-    setFormRef = (formRef?: ComponentRef<typeof Form> | null | undefined) => {
-        this.formRef = formRef;
-    };
-
-    render() {
-        const {
-            confirmDisabled,
-            confirmText,
-            formStore,
-            onClose,
-            open,
-            router,
-            size,
-            title,
-        } = this.props;
-
-        return (
-            <Overlay
-                confirmDisabled={confirmDisabled}
-                confirmLoading={this.confirmLoading}
-                confirmText={confirmText}
-                onClose={onClose}
-                onConfirm={this.handleOverlayConfirm}
-                onSnackbarCloseClick={this.handleErrorSnackbarClose}
-                open={open}
-                size={size}
-                snackbarMessage={this.formErrors[this.formErrors.length - 1]}
-                snackbarType="error"
-                title={title}
-            >
-                <div className={formOverlayStyles.form}>
-                    <Form
-                        onError={this.handleFormError}
-                        onFieldFinish={this.handleFieldFinish}
-                        onSubmit={this.handleFormSubmit}
-                        ref={this.setFormRef}
-                        router={router}
-                        store={formStore}
-                    />
-                </div>
-            </Overlay>
-        );
-    }
-}
+decorate(FormOverlay, {
+    formErrors: observable,
+    confirmLoading: computed,
+});
 
 export default FormOverlay;

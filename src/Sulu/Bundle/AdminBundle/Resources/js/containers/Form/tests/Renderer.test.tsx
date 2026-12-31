@@ -305,7 +305,7 @@ test('Should pass formInspector, onSuccess, router and onChange to fields', asyn
     const successSpy = jest.fn();
     const fieldFinishSpy = jest.fn();
     const formInspector = createFormInspector();
-    const router = new Router();
+    const router = new Router({} as any);
 
     renderRenderer({
         formInspector,
@@ -346,7 +346,7 @@ test('Should pass errors to fields that have already been modified at least once
         parameters: {},
     };
     const formInspector = createFormInspector();
-    formInspector.isFieldModified.mockImplementation((dataPath) => {
+    (formInspector.isFieldModified as jest.Mock).mockImplementation((dataPath) => {
         return dataPath === '/text' ? true : false;
     });
 
@@ -426,7 +426,7 @@ test('Should pass nested errors to fields with slashes in schema keys', () => {
     };
 
     const formInspector = createFormInspector();
-    formInspector.isFieldModified.mockImplementation((dataPath) => dataPath === '/attributes/1');
+    (formInspector.isFieldModified as jest.Mock).mockImplementation((dataPath) => dataPath === '/attributes/1');
 
     renderRenderer({errors, formInspector, schema});
 

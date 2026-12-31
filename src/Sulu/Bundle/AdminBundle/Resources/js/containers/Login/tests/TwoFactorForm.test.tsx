@@ -114,3 +114,17 @@ test('Should prevent the native form submission', () => {
 
     expect(fireEvent.submit(form)).toBe(false);
 });
+
+test('Should call "handleSubmit" overridden by a subclass', () => {
+    const spy = jest.fn();
+    class ExtendedTwoFactorForm extends TwoFactorForm {
+        handleSubmit = spy;
+    }
+
+    render(
+        <ExtendedTwoFactorForm methods={['emails']} onChangeForm={jest.fn()} onSubmit={jest.fn()} />
+    );
+    fireEvent.submit(screen.getAllByRole('button')[0].closest('form') as HTMLFormElement);
+
+    expect(spy).toHaveBeenCalled();
+});

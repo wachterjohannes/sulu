@@ -28,7 +28,7 @@ test('Test invalid color (length 2)', () => {
 
 test('Test valid color (lowercase)', () => {
     const value = '#ffffff';
-    const style = {};
+    const style: React.CSSProperties = {};
     style.backgroundColor = value;
     expect(colorTransformer.transform(value)).toEqual(
         <div className={colorFieldTransformerStyles.colorBox} style={style}></div>
@@ -37,7 +37,7 @@ test('Test valid color (lowercase)', () => {
 
 test('Test valid color (uppercase)', () => {
     const value = '#FFFFFF';
-    const style = {};
+    const style: React.CSSProperties = {};
     style.backgroundColor = value;
     expect(colorTransformer.transform(value)).toEqual(
         <div className={colorFieldTransformerStyles.colorBox} style={style}></div>
@@ -46,7 +46,7 @@ test('Test valid color (uppercase)', () => {
 
 test('Test valid color (3 length)', () => {
     const value = '#FFF';
-    const style = {};
+    const style: React.CSSProperties = {};
     style.backgroundColor = value;
     expect(colorTransformer.transform(value)).toEqual(
         <div className={colorFieldTransformerStyles.colorBox} style={style}></div>

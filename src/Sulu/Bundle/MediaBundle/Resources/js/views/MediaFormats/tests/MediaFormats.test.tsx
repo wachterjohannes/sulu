@@ -282,3 +282,21 @@ test('Should navigate to defined route on back button click', () => {
     toolbarConfig.backButton.onClick();
     expect(router.restore).toHaveBeenCalledWith('sulu_media.overview', {locale: 'de'});
 });
+
+test('Should call a member overridden by a subclass of MediaFormats', async() => {
+    const user = createUser();
+    require('../../../stores/formatStore').loadFormats.mockReturnValue(Promise.resolve([{key: '400x400'}]));
+    const MediaFormats: typeof import('../MediaFormats').default = require('../MediaFormats').default;
+    const ResourceStore = require('sulu-admin-bundle/stores').ResourceStore;
+    const resourceStore = new ResourceStore('media', '1', {locale: observable.box('de')});
+    const spy = jest.fn();
+    class CustomMediaFormats extends MediaFormats {
+        handleDownloadClick = spy;
+    }
+
+    render(<CustomMediaFormats resourceStore={resourceStore} route={{} as any} router={createRouter() as any} />);
+    expect(await screen.findByText('400x400')).toBeInTheDocument();
+    await user.click(getFormatButton('400x400', 'su-eye'));
+
+    expect(spy).toHaveBeenCalled();
+});

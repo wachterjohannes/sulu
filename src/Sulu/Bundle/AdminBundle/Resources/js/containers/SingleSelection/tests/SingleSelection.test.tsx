@@ -659,3 +659,29 @@ test('PublishIndicator should be rendered as unpublished if necessary', async() 
     expect(mockPublishIndicatorProps.draft).toBe(true);
     expect(mockPublishIndicatorProps.published).toBe(false);
 });
+
+test('Should call the overridden handleOverlayOpen of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedSingleSelection extends SingleSelection {
+        handleOverlayOpen = overrideSpy;
+    }
+
+    render(
+        <ExtendedSingleSelection
+            adapter="table"
+            displayProperties={[]}
+            emptyText="Nothing"
+            listKey="test"
+            onChange={jest.fn()}
+            overlayTitle="Test"
+            resourceKey="test"
+            value={3}
+        />
+    );
+    await user.click(screen.getByLabelText('left-button'));
+
+    expect(overrideSpy).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});

@@ -21,8 +21,9 @@ class SnackbarStore {
         const messageIndex = this.messages.indexOf(message);
 
         if (messageIndex !== -1) {
-            if (this.timeouts[messageIndex]) {
-                clearTimeout(this.timeouts[messageIndex]);
+            const timeoutId = this.timeouts[messageIndex];
+            if (timeoutId) {
+                clearTimeout(timeoutId);
             }
 
             this.timeouts.splice(messageIndex, 1);
@@ -33,7 +34,7 @@ class SnackbarStore {
     @action clear() {
         this.messages = [];
         this.timeouts.forEach((timeoutId) => {
-            clearTimeout(timeoutId);
+            timeoutId && clearTimeout(timeoutId);
         });
         this.timeouts = [];
     }

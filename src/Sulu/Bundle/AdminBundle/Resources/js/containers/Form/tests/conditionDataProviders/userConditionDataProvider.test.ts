@@ -2,6 +2,7 @@ import {observable} from 'mobx';
 import jexl from 'jexl';
 import userConditionDataProvider from '../../conditionDataProviders/userConditionDataProvider';
 import userStore from '../../../../stores/userStore';
+import type {User} from '../../../../stores/userStore/types';
 
 jest.mock('../../../../stores/userStore', () => ({
 }));
@@ -17,7 +18,7 @@ test('Return user from userStore', () => {
         fullName: 'Adam Ministrator',
         roles: ['ROLE_USER'],
         settings: {},
-    };
+    } as User;
 
     expect(userConditionDataProvider()).toEqual({
         __user: {

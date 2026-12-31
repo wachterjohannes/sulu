@@ -1,5 +1,5 @@
 /* eslint-disable testing-library/prefer-user-event */
-import {fireEvent, render, screen} from '@testing-library/react';
+import {act, fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Mousetrap from 'mousetrap';
 import React from 'react';
@@ -300,7 +300,7 @@ test('Should not trigger callbacks when input does not match a suggestion but an
     Mousetrap.trigger('enter');
     Mousetrap.trigger(',');
 
-    expect(getInput().value).toEqual('Suggestion');
+    expect(getInput()).toHaveValue('Suggestion');
     expect(changeSpy).not.toHaveBeenCalled();
     expect(finishSpy).not.toHaveBeenCalled();
 });
@@ -327,7 +327,7 @@ test('Should not trigger callbacks when input does not match case-insensitive an
     Mousetrap.trigger('enter');
     Mousetrap.trigger(',');
 
-    expect(getInput().value).toEqual('suggestion');
+    expect(getInput()).toHaveValue('suggestion');
     expect(changeSpy).not.toHaveBeenCalled();
     expect(finishSpy).not.toHaveBeenCalled();
 });
@@ -446,4 +446,31 @@ test('Should close popover when requested and reopen popover when input field is
     changeInputValue('search term');
     expect(searchSpy).toHaveBeenNthCalledWith(2, 'search term');
     expect(screen.getByRole('list')).toBeInTheDocument();
+});
+
+test('Subclasses can override members', () => {
+    const selectSpy = jest.fn();
+    const changeSpy = jest.fn();
+    class CustomMultiAutoComplete extends MultiAutoComplete {
+        inputValue = 'Custom';
+        handleSelect = selectSpy;
+    }
+
+    render(
+        <CustomMultiAutoComplete
+            allowAdd={true}
+            displayProperty="name"
+            idProperty="name"
+            onChange={changeSpy}
+            onSearch={jest.fn()}
+            searchProperties={[]}
+            suggestions={[]}
+            value={[]}
+        />
+    );
+    act(() => getInput().focus());
+    Mousetrap.trigger('enter');
+
+    expect(selectSpy).toHaveBeenCalledWith({name: 'Custom'});
+    expect(changeSpy).not.toHaveBeenCalled();
 });

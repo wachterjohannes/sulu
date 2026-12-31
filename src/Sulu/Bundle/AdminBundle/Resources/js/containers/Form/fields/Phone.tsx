@@ -1,20 +1,19 @@
 import React from 'react';
+import {extendable} from '../../../compat/extendable';
 import PhoneComponent from '../../../components/Phone';
 import type {FieldTypeProps} from '../../../types';
 
-export default class Phone extends React.Component<FieldTypeProps<string | null | undefined>> {
-    render() {
-        const {dataPath, disabled, error, onChange, onFinish, value} = this.props;
+export default extendable(function Phone(props: FieldTypeProps<string | null | undefined>) {
+    const {dataPath, disabled, error, onChange, onFinish, value} = props;
 
-        return (
-            <PhoneComponent
-                disabled={!!disabled}
-                id={dataPath}
-                onBlur={onFinish}
-                onChange={onChange}
-                valid={!error}
-                value={value}
-            />
-        );
-    }
-}
+    return (
+        <PhoneComponent
+            disabled={!!disabled}
+            id={dataPath}
+            onBlur={onFinish}
+            onChange={onChange as (value: string | null | undefined) => void}
+            valid={!error}
+            value={value}
+        />
+    );
+});

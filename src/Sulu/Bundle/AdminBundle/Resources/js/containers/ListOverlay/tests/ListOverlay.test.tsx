@@ -203,8 +203,8 @@ test('Should reload on open if reloadOnOpen is set to true', () => {
         title: 'test',
     });
 
-    listStore.reset.mockReset();
-    listStore.reload.mockReset();
+    (listStore.reset as jest.Mock).mockReset();
+    (listStore.reload as jest.Mock).mockReset();
 
     expect(listStore.reset).not.toHaveBeenCalled();
     expect(listStore.reload).not.toHaveBeenCalled();
@@ -236,8 +236,8 @@ test('Should not reload on open if reloadOnOpen is set to true but listStore is 
         title: 'test',
     });
 
-    listStore.reset.mockReset();
-    listStore.reload.mockReset();
+    (listStore.reset as jest.Mock).mockReset();
+    (listStore.reload as jest.Mock).mockReset();
 
     expect(listStore.reset).not.toHaveBeenCalled();
     expect(listStore.reload).not.toHaveBeenCalled();
@@ -267,8 +267,8 @@ test('Should not reload on open if reloadOnOpen is not set', () => {
         title: 'test',
     });
 
-    listStore.reset.mockReset();
-    listStore.reload.mockReset();
+    (listStore.reset as jest.Mock).mockReset();
+    (listStore.reload as jest.Mock).mockReset();
 
     expect(listStore.reset).not.toHaveBeenCalled();
     expect(listStore.reload).not.toHaveBeenCalled();
@@ -300,8 +300,8 @@ test('Should not clear selection on close if clearSelectionOnClose prop is not s
         title: 'test',
     });
 
-    listStore.clearSelection.mockReset();
-    listStore.select.mockReset();
+    (listStore.clearSelection as jest.Mock).mockReset();
+    (listStore.select as jest.Mock).mockReset();
 
     expect(listStore.clearSelection).not.toHaveBeenCalled();
     expect(listStore.select).not.toHaveBeenCalled();
@@ -333,8 +333,8 @@ test('Should clear selection on close if clearSelectionOnClose prop is set', () 
         title: 'test',
     });
 
-    listStore.clearSelection.mockReset();
-    listStore.select.mockReset();
+    (listStore.clearSelection as jest.Mock).mockReset();
+    (listStore.select as jest.Mock).mockReset();
 
     expect(listStore.clearSelection).not.toHaveBeenCalled();
     expect(listStore.select).not.toHaveBeenCalled();
@@ -365,8 +365,8 @@ test('Should update selection if passed preSelectedItems prop changes', () => {
         title: 'test',
     });
 
-    listStore.clearSelection.mockReset();
-    listStore.select.mockReset();
+    (listStore.clearSelection as jest.Mock).mockReset();
+    (listStore.select as jest.Mock).mockReset();
 
     rerender(
         <ListOverlay
@@ -397,4 +397,28 @@ test('Should update selection if passed preSelectedItems prop changes', () => {
 
     expect(listStore.clearSelection).toHaveBeenCalledWith();
     expect(listStore.select).toHaveBeenCalledWith({id: 2});
+});
+
+test('Should call the overridden handleConfirm of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedListOverlay extends ListOverlay {
+        handleConfirm = overrideSpy;
+    }
+
+    render(
+        <ExtendedListOverlay
+            adapter="table"
+            listStore={createListStore()}
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+            preSelectedItems={[{id: 1}]}
+            title="Selection"
+        />
+    );
+    await user.click(getConfirmButton());
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

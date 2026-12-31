@@ -73,3 +73,40 @@ test('Bic should trigger callbacks correctly', async() => {
 
     expect(onBlur).toHaveBeenCalledTimes(4);
 });
+
+test('Call handleBlur of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomBic extends Bic {
+        handleBlur = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const onBlur = jest.fn();
+    const {rerender} = render(<CustomBic onBlur={onBlur} onChange={onChange} value={null} />);
+    onChange.mockImplementation((value) => {
+        rerender(<CustomBic onBlur={onBlur} onChange={onChange} value={value} />);
+    });
+    const input = screen.getByRole('textbox');
+
+    // provide invalid value
+    await user.type(input, 'xxx');
+    await user.tab();
+
+    // provide one more invalid value
+    await user.clear(input);
+    await user.type(input, 'BBBBCCLLX');
+    await user.tab();
+
+    // now add a valid value
+    await user.clear(input);
+    await user.type(input, 'BBBBCCLLXXX');
+    await user.tab();
+
+    // provide one more valid value
+    await user.clear(input);
+    await user.type(input, 'BBBBCCLL');
+    await user.tab();
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

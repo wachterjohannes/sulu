@@ -36,7 +36,6 @@ exports[`The component should render 1`] = `
                   sulu_admin.error
                 </strong>
                  - 
-                
               </div>
             </div>
           </div>
@@ -129,7 +128,6 @@ exports[`The component should render with loading state and deletion not allowed
                   sulu_admin.error
                 </strong>
                  - 
-                
               </div>
             </div>
           </div>

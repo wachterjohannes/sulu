@@ -1,7 +1,7 @@
 import React from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Input from '../Input';
 import CroppedText from '../CroppedText';
 import Icon from '../Icon';
@@ -26,149 +26,148 @@ type Props = {
     showOrderField: boolean,
 };
 
-@observer
-class Item extends React.Component<Props> {
-    static defaultProps = {
+const Item = extendable(function Item(props: Props, self) {
+    const {active, children, disabled, hasChildren, indicators, showOrderField, selected} = props;
+
+    const itemClass = classNames(
+        itemStyles.item,
+        {
+            [itemStyles.active]: active,
+            [itemStyles.disabled]: disabled,
+            [itemStyles.selected]: selected,
+            [itemStyles.orderFieldShown]: showOrderField,
+        }
+    );
+
+    return (
+        <div
+            className={itemClass}
+            onClick={self.handleClick}
+            onDoubleClick={self.handleDoubleClick}
+            role="button"
+        >
+            {!showOrderField &&
+                <span className={itemStyles.buttons}>
+                    {self.renderButtons()}
+                </span>
+            }
+            {showOrderField &&
+                <div className={itemStyles.orderInput}>
+                    <Input
+                        alignment="center"
+                        onBlur={self.handleOrderBlur}
+                        onChange={self.handleOrderChange}
+                        onKeyPress={self.handleOrderKeyPress}
+                        value={self.order}
+                    />
+                </div>
+            }
+            <span className={itemStyles.text}>
+                <CroppedText>{children}</CroppedText>
+            </span>
+            {indicators && indicators.map((indicator, index) => (
+                <span className={itemStyles.indicator} key={index}>
+                    {indicator}
+                </span>
+            ))}
+            <span className={itemStyles.children}>
+                {hasChildren &&
+                    <Icon name="su-angle-right" />
+                }
+            </span>
+        </div>
+    );
+}, {
+    defaultProps: {
         active: false,
         disabled: false,
         hasChildren: false,
         selected: false,
         showOrderField: false,
-    };
+    },
+    setup(self) {
+        self.order = self.props.order;
 
-    @observable order: number | null | undefined;
+        self.handleClick = () => {
+            const {onClick, id} = self.props;
 
-    constructor(props: Props) {
-        super(props);
-        this.order = this.props.order;
-    }
-
-    @action componentDidUpdate(prevProps: Props) {
-        const {order} = this.props;
-        if (prevProps.order !== order) {
-            this.order = order;
-        }
-    }
-
-    handleClick = () => {
-        const {onClick, id} = this.props;
-
-        if (onClick) {
-            onClick(id);
-        }
-    };
-
-    handleDoubleClick = () => {
-        const {onDoubleClick, id, showOrderField} = this.props;
-
-        if (showOrderField) {
-            return;
-        }
-
-        if (onDoubleClick) {
-            onDoubleClick(id);
-        }
-    };
-
-    @action handleOrderChange = (order?: string | null | undefined) => {
-        if (!order) {
-            this.order = undefined;
-        }
-
-        const numericOrder = parseInt(order);
-        if (isNaN(numericOrder)) {
-            return;
-        }
-
-        this.order = numericOrder;
-    };
-
-    handleOrderBlur = () => {
-        const {id, onOrderChange, order} = this.props;
-
-        if (onOrderChange && this.order && order !== this.order) {
-            onOrderChange(id, this.order).then(action((ordered) => {
-                if (!ordered) {
-                    this.order = this.props.order;
-                }
-            }));
-        }
-    };
-
-    handleOrderKeyPress = (key: string | null | undefined, event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (key === 'Enter') {
-            event.currentTarget.blur();
-        }
-    };
-
-    renderButtons = (): Array<ReactElement<ComponentProps<typeof ItemButton>>> | null | undefined => {
-        const {buttons, id} = this.props;
-
-        if (!buttons) {
-            return null;
-        }
-
-        return buttons.map((button: ItemButtonConfig, index: number) => {
-            const key = `button-${index}`;
-
-            return (
-                <ItemButton {...button} id={id} key={key} />
-            );
-        });
-    };
-
-    render() {
-        const {active, children, disabled, hasChildren, indicators, showOrderField, selected} = this.props;
-
-        const itemClass = classNames(
-            itemStyles.item,
-            {
-                [itemStyles.active]: active,
-                [itemStyles.disabled]: disabled,
-                [itemStyles.selected]: selected,
-                [itemStyles.orderFieldShown]: showOrderField,
+            if (onClick) {
+                onClick(id);
             }
-        );
+        };
 
-        return (
-            <div
-                className={itemClass}
-                onClick={this.handleClick}
-                onDoubleClick={this.handleDoubleClick}
-                role="button"
-            >
-                {!showOrderField &&
-                    <span className={itemStyles.buttons}>
-                        {this.renderButtons()}
-                    </span>
-                }
-                {showOrderField &&
-                    <div className={itemStyles.orderInput}>
-                        <Input
-                            alignment="center"
-                            onBlur={this.handleOrderBlur}
-                            onChange={this.handleOrderChange}
-                            onKeyPress={this.handleOrderKeyPress}
-                            value={this.order}
-                        />
-                    </div>
-                }
-                <span className={itemStyles.text}>
-                    <CroppedText>{children}</CroppedText>
-                </span>
-                {indicators && indicators.map((indicator, index) => (
-                    <span className={itemStyles.indicator} key={index}>
-                        {indicator}
-                    </span>
-                ))}
-                <span className={itemStyles.children}>
-                    {hasChildren &&
-                        <Icon name="su-angle-right" />
+        self.handleDoubleClick = () => {
+            const {onDoubleClick, id, showOrderField} = self.props;
+
+            if (showOrderField) {
+                return;
+            }
+
+            if (onDoubleClick) {
+                onDoubleClick(id);
+            }
+        };
+
+        self.handleOrderChange = action((order?: string | null | undefined) => {
+            if (!order) {
+                self.order = undefined;
+            }
+
+            const numericOrder = parseInt(order || '');
+            if (isNaN(numericOrder)) {
+                return;
+            }
+
+            self.order = numericOrder;
+        });
+
+        self.handleOrderBlur = () => {
+            const {id, onOrderChange, order} = self.props;
+
+            if (onOrderChange && self.order && order !== self.order) {
+                onOrderChange(id, self.order).then(action((ordered) => {
+                    if (!ordered) {
+                        self.order = self.props.order;
                     }
-                </span>
-            </div>
-        );
-    }
-}
+                }));
+            }
+        };
+
+        self.handleOrderKeyPress = (key: string | null | undefined, event: React.KeyboardEvent<HTMLInputElement>) => {
+            if (key === 'Enter') {
+                event.currentTarget.blur();
+            }
+        };
+
+        self.renderButtons = (): Array<ReactElement<ComponentProps<typeof ItemButton>>> | null | undefined => {
+            const {buttons, id} = self.props;
+
+            if (!buttons) {
+                return null;
+            }
+
+            return buttons.map((button: ItemButtonConfig, index: number) => {
+                const key = `button-${index}`;
+
+                return (
+                    <ItemButton {...button} id={id} key={key} />
+                );
+            });
+        };
+    },
+    methods: {
+        componentDidUpdate(prevProps: Props) {
+            const {order} = this.props;
+            if (prevProps.order !== order) {
+                this.order = order;
+            }
+        },
+    },
+});
+
+decorate(Item, {
+    order: observable,
+    componentDidUpdate: action,
+});
 
 export default Item;

@@ -32,7 +32,7 @@ describe('Input', () => {
         const onChange = (value) => text.set(value);
 
         // eslint-disable-next-line react/jsx-no-bind
-        render(<Input onChange={onChange} text={text} type="text_area" />);
+        render(<Input onChange={onChange} text={text as any} type="text_area" />);
 
         const textarea = screen.getByRole('textbox');
         await user.type(textarea, ' Text');
@@ -44,8 +44,7 @@ describe('Input', () => {
         const onChange = jest.fn();
         render(<Input onChange={onChange} text="Initial" type="text_editor" />);
 
-        // @ts-ignore
-        const textEditor = TextEditor.mock.calls[0][0];
+        const textEditor = jest.mocked(TextEditor).mock.calls[0][0];
         textEditor.onChange('New Text');
 
         expect(onChange).toHaveBeenCalledWith('New Text');
@@ -66,8 +65,19 @@ describe('Input', () => {
     test('disables TextEditor when onChange is not provided', () => {
         render(<Input text="Test" type="text_editor" />);
 
-        // @ts-ignore
-        const textEditor = TextEditor.mock.calls[0][0];
+        const textEditor = jest.mocked(TextEditor).mock.calls[0][0];
         expect(textEditor.disabled).toBe(true);
+    });
+
+    test('Should call "handleChange" overridden by a subclass', async() => {
+        const spy = jest.fn();
+        class ExtendedInput extends Input {
+            handleChange = spy;
+        }
+
+        render(<ExtendedInput text="Initial" type="text_area" />);
+        await userEvent.type(screen.getByRole('textbox'), '!');
+
+        expect(spy).toHaveBeenCalledWith('Initial!');
     });
 });

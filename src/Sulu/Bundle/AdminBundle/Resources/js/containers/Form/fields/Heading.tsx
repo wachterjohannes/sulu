@@ -1,51 +1,65 @@
 import React from 'react';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {computed, decorate} from 'mobx';
+import {extendable} from '../../../compat/extendable';
 import HeadingComponent from '../../../components/Heading';
 import type {ReactNode} from 'react';
 import type {FieldTypeProps} from '../../../types';
+import type {SchemaOptions} from '../types';
 
 type Props<T> = Omit<FieldTypeProps<T>, 'children'> & {
     children?: ReactNode,
+};
+
+interface HeadingSelf {
+    readonly schemaOptions: SchemaOptions,
+    readonly description: string | undefined,
+    readonly icon: string | undefined,
+    readonly label: string | undefined,
 }
 
-@observer
-class Heading extends React.Component<Props<undefined>> {
-    @computed get schemaOptions() {
-        return this.props.schemaOptions;
-    }
+const Heading = extendable(function Heading(props: Props<undefined>, self: HeadingSelf) {
+    const {children} = props;
 
-    @computed get description() {
-        return this.schemaOptions.description?.title;
-    }
+    return (
+        <HeadingComponent
+            description={self.description}
+            icon={self.icon}
+            label={self.label}
+        >
+            {children}
+        </HeadingComponent>
+    );
+}, {
+    methods: {
+        get schemaOptions(): SchemaOptions {
+            return this.props.schemaOptions;
+        },
 
-    @computed get icon() {
-        const icon = this.schemaOptions.icon?.value;
+        get description(): string | undefined {
+            return this.schemaOptions.description?.title;
+        },
 
-        if (icon !== undefined && typeof icon !== 'string') {
-            throw new Error('The "icon" schemaOption of the Heading must be a string or undefined!');
-        }
+        get icon(): string | undefined {
+            const icon = this.schemaOptions.icon?.value;
 
-        return icon;
-    }
+            if (icon !== undefined && typeof icon !== 'string') {
+                throw new Error('The "icon" schemaOption of the Heading must be a string or undefined!');
+            }
 
-    @computed get label() {
-        return this.schemaOptions.label?.title;
-    }
+            return icon;
+        },
 
-    render() {
-        const {children} = this.props;
+        get label(): string | undefined {
+            return this.schemaOptions.label?.title;
+        },
+    },
+});
 
-        return (
-            <HeadingComponent
-                description={this.description}
-                icon={this.icon}
-                label={this.label}
-            >
-                {children}
-            </HeadingComponent>
-        );
-    }
-}
+decorate(Heading, {
+    schemaOptions: computed,
+    description: computed,
+    icon: computed,
+    label: computed,
+});
 
 export default Heading;

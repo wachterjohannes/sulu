@@ -106,9 +106,9 @@ test('Should make xhr request on confirm', () => {
         statusText: '',
         ok: true,
     });
-    Requester.fetch.mockReturnValue(promise);
+    (Requester.fetch as jest.Mock).mockReturnValue(promise);
 
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
@@ -125,6 +125,9 @@ test('Should make xhr request on confirm', () => {
     });
 
     const toolbarItemConfig = uploadToolbarAction.getToolbarItemConfig();
+    if (toolbarItemConfig.type !== 'button') {
+        throw new Error('The toolbar item should be a button');
+    }
     act(() => {
         toolbarItemConfig.onClick();
     });
@@ -154,6 +157,9 @@ test('Should display errors if dropzone error occurs', () => {
     });
 
     const toolbarItemConfig = uploadToolbarAction.getToolbarItemConfig();
+    if (toolbarItemConfig.type !== 'button') {
+        throw new Error('The toolbar item should be a button');
+    }
     act(() => {
         toolbarItemConfig.onClick();
     });
@@ -244,9 +250,9 @@ test('Should display error if server error occurs', () => {
         ok: false,
         json: () => jsonPromise,
     });
-    Requester.fetch.mockReturnValue(fetchPromise);
+    (Requester.fetch as jest.Mock).mockReturnValue(fetchPromise);
 
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
@@ -255,6 +261,9 @@ test('Should display error if server error occurs', () => {
     });
 
     const toolbarItemConfig = uploadToolbarAction.getToolbarItemConfig();
+    if (toolbarItemConfig.type !== 'button') {
+        throw new Error('The toolbar item should be a button');
+    }
     act(() => {
         toolbarItemConfig.onClick();
     });
@@ -295,9 +304,9 @@ test('Should display error message returned by server if server error occurs', (
         ok: false,
         json: () => jsonPromise,
     });
-    Requester.fetch.mockReturnValue(fetchPromise);
+    (Requester.fetch as jest.Mock).mockReturnValue(fetchPromise);
 
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
@@ -306,6 +315,9 @@ test('Should display error message returned by server if server error occurs', (
     });
 
     const toolbarItemConfig = uploadToolbarAction.getToolbarItemConfig();
+    if (toolbarItemConfig.type !== 'button') {
+        throw new Error('The toolbar item should be a button');
+    }
     act(() => {
         toolbarItemConfig.onClick();
     });
@@ -346,9 +358,9 @@ test('Should display error message from deprecated errorCodeMapping option if se
         ok: false,
         json: () => jsonPromise,
     });
-    Requester.fetch.mockReturnValue(fetchPromise);
+    (Requester.fetch as jest.Mock).mockReturnValue(fetchPromise);
 
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
@@ -360,6 +372,9 @@ test('Should display error message from deprecated errorCodeMapping option if se
     });
 
     const toolbarItemConfig = uploadToolbarAction.getToolbarItemConfig();
+    if (toolbarItemConfig.type !== 'button') {
+        throw new Error('The toolbar item should be a button');
+    }
     act(() => {
         toolbarItemConfig.onClick();
     });

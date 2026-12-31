@@ -1,18 +1,20 @@
 import React from 'react';
 import log from 'loglevel';
 import {action, computed, isArrayLike, observable} from 'mobx';
-import Dropzone from 'react-dropzone';
 import symfonyRouting from 'fos-jsrouting/router';
+import Dropzone from '../../../components/Dropzone';
 import {translate, transformBytesToReadableString} from '../../../utils';
 import ResourceStore from '../../../stores/ResourceStore';
 import Router from '../../../services/Router';
-import List from '../../../views/List/List';
 import ListStore from '../../../containers/List/stores/ListStore';
 import {Requester} from '../../../services';
 import AbstractListToolbarAction from './AbstractListToolbarAction';
-import type {ComponentRef} from 'react';
+import type {ListView} from '../List';
+import type {ToolbarItemConfig} from '../../../containers/Toolbar/types';
 
-const defaultOptions = {
+type DropzoneRef = {open: () => void};
+
+const defaultOptions: RequestInit = {
     credentials: 'same-origin',
     headers: {
         'X-Requested-With': 'XMLHttpRequest',
@@ -20,15 +22,15 @@ const defaultOptions = {
 };
 
 export default class UploadToolbarAction extends AbstractListToolbarAction {
-    @observable dropzoneRef: ComponentRef<typeof Dropzone> | null | undefined;
+    @observable dropzoneRef: DropzoneRef | null | undefined;
     @observable errors: string[] = [];
 
     constructor(
         listStore: ListStore,
-        list: List,
+        list: ListView,
         router: Router,
-        locales?: Array<string>,
-        resourceStore?: ResourceStore,
+        locales: Array<string> | undefined,
+        resourceStore: ResourceStore | undefined,
         options: {[key: string]: unknown}
     ) {
         if (options.routeName) {
@@ -114,7 +116,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
         super(listStore, list, router, locales, resourceStore, options);
     }
 
-    @action setDropzoneRef = (ref?: ComponentRef<typeof Dropzone> | null | undefined) => {
+    @action setDropzoneRef = (ref?: DropzoneRef | null | undefined) => {
         this.dropzoneRef = ref;
     };
 
@@ -257,7 +259,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
             throw new Error('The "errorCodeMapping" option must be an object!');
         }
 
-        return errorCodeMapping;
+        return errorCodeMapping as Record<string, any>;
     }
 
     @computed get requestParameters(): Readonly<Record<string, any>> {
@@ -288,7 +290,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
                     throw new Error('The "routerAttributesToRequest" option must contain strings!');
                 }
 
-                const attributeName = isNaN(routerAttributeKey)
+                const attributeName = isNaN(Number(routerAttributeKey))
                     ? routerAttributeKey
                     : requestAttributeKey;
 
@@ -298,7 +300,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
         return {...requestParameters, ...attributesToRequest};
     }
 
-    @computed get accept(): {[key: string]: string[]} | null | undefined {
+    @computed get accept(): {[key: string]: string[]} | undefined {
         const {accept} = this.options;
 
         if (accept === undefined || accept === null) {
@@ -313,8 +315,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
             return undefined;
         }
 
-        const dropzoneObjectOption = {};
-        // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
+        const dropzoneObjectOption: {[key: string]: string[]} = {};
         accept.forEach((type) => {
             dropzoneObjectOption[type] = [];
         });
@@ -322,7 +323,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
         return dropzoneObjectOption;
     }
 
-    @computed get minSize(): number | null | undefined {
+    @computed get minSize(): number | undefined {
         const {min_size: minSize} = this.options;
 
         if (minSize === undefined || minSize === null) {
@@ -336,7 +337,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
         return minSize;
     }
 
-    @computed get maxSize(): number | null | undefined {
+    @computed get maxSize(): number | undefined {
         const {max_size: maxSize} = this.options;
 
         if (maxSize === undefined || maxSize === null) {
@@ -360,7 +361,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
         return multiple;
     }
 
-    @computed get maxFiles(): number | null | undefined {
+    @computed get maxFiles(): number | undefined {
         return this.multiple ? undefined : 1;
     }
 
@@ -378,7 +379,7 @@ export default class UploadToolbarAction extends AbstractListToolbarAction {
         return requestPropertyName;
     }
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ToolbarItemConfig<any> {
         return {
             type: 'button',
             label: this.label,

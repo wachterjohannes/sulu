@@ -628,7 +628,6 @@ exports[`Render the Table component in multiple selection mode 1`] = `
                 >
                   <input
                     type="checkbox"
-                    value=""
                   />
                   <span />
                 </span>
@@ -724,7 +723,6 @@ exports[`Render the Table component in multiple selection mode with select insid
                   >
                     <input
                       type="checkbox"
-                      value=""
                     />
                     <span />
                   </span>

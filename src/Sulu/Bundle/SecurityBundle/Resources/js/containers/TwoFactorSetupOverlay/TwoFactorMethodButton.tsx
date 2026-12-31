@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Icon} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import twoFactorSetupOverlayStyles from './twoFactorSetupOverlay.scss';
@@ -15,39 +16,43 @@ type Props = {
     onClick: (method: string) => void,
 };
 
-class TwoFactorMethodButton extends React.Component<Props> {
-    handleClick = () => {
-        const {method, onClick} = this.props;
-
-        onClick(method);
-    };
-
-    render() {
-        const {disabled, method} = this.props;
-
-        return (
-            <button
-                className={twoFactorSetupOverlayStyles.method}
-                disabled={disabled}
-                onClick={this.handleClick}
-                type="button"
-            >
-                <Icon
-                    className={twoFactorSetupOverlayStyles.methodIcon}
-                    name={METHOD_ICONS[method] || 'su-lock'}
-                />
-                <span className={twoFactorSetupOverlayStyles.methodText}>
-                    <span className={twoFactorSetupOverlayStyles.methodTitle}>
-                        {translate('sulu_security.two_factor_method_' + method)}
-                    </span>
-                    <span className={twoFactorSetupOverlayStyles.methodDescription}>
-                        {translate('sulu_security.two_factor_method_' + method + '_description')}
-                    </span>
-                </span>
-                <Icon className={twoFactorSetupOverlayStyles.methodArrow} name="su-angle-right" />
-            </button>
-        );
-    }
+interface TwoFactorMethodButtonSelf {
+    handleClick: () => void,
 }
+
+const TwoFactorMethodButton = extendable(function TwoFactorMethodButton(props: Props, self: TwoFactorMethodButtonSelf) {
+    const {disabled, method} = props;
+
+    return (
+        <button
+            className={twoFactorSetupOverlayStyles.method}
+            disabled={disabled}
+            onClick={self.handleClick}
+            type="button"
+        >
+            <Icon
+                className={twoFactorSetupOverlayStyles.methodIcon}
+                name={METHOD_ICONS[method] || 'su-lock'}
+            />
+            <span className={twoFactorSetupOverlayStyles.methodText}>
+                <span className={twoFactorSetupOverlayStyles.methodTitle}>
+                    {translate('sulu_security.two_factor_method_' + method)}
+                </span>
+                <span className={twoFactorSetupOverlayStyles.methodDescription}>
+                    {translate('sulu_security.two_factor_method_' + method + '_description')}
+                </span>
+            </span>
+            <Icon className={twoFactorSetupOverlayStyles.methodArrow} name="su-angle-right" />
+        </button>
+    );
+}, {
+    setup(self) {
+        self.handleClick = () => {
+            const {method, onClick} = self.props;
+
+            onClick(method);
+        };
+    },
+});
 
 export default TwoFactorMethodButton;

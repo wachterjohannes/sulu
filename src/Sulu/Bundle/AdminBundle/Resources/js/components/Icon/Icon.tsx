@@ -4,8 +4,9 @@ import './sulu-icon.css';
 import React from 'react';
 import classNames from 'classnames';
 import log from 'loglevel';
+import {extendable} from '../../compat/extendable';
 import iconStyles from './icon.scss';
-
+import type {KeyboardEvent, SyntheticEvent} from 'react';
 
 type Props = {
     className?: string,
@@ -15,82 +16,57 @@ type Props = {
     style?: Record<string, any>,
 };
 
-function logInvalidIconWarning(name: string) {
-    log.warn('Invalid icon given: "' + name + '"');
+interface IconSelf {
+    handleClick: (event: SyntheticEvent<HTMLElement>) => void,
+    handleKeypress: (event: KeyboardEvent<HTMLElement>) => void,
 }
 
-export default class Icon extends React.PureComponent<Props> {
-    handleClick = (event: React.SyntheticEvent<HTMLElement>) => {
-        const {onClick} = this.props;
+export default extendable(function Icon({className, iconRef, name, onClick, style}: Props, self: IconSelf) {
+    if (!name || !/^(su-|fa-|fas|fab)/.test(name)) {
+        log.warn('Invalid icon given: "' + name + '"');
 
-        if (!onClick) {
-            return;
-        }
-
-        event.stopPropagation();
-        onClick();
-    };
-
-    handleKeypress = (event: React.KeyboardEvent<HTMLElement>) => {
-        const {onClick} = this.props;
-
-        if (!onClick) {
-            return;
-        }
-
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.stopPropagation();
-            onClick();
-        }
-    };
-
-    render() {
-        const {className, name, onClick, iconRef, style} = this.props;
-        let fontClass = '';
-
-        if (!name || name.length <= 0) {
-            logInvalidIconWarning(name);
-
-            return null;
-        }
-
-        switch (name.substr(0, 3)) {
-            case 'su-':
-                fontClass = null;
-                break;
-            case 'fa-':
-                fontClass = 'fa';
-                break;
-            case 'fas':
-            case 'fab':
-                fontClass = null;
-                break;
-            default:
-                logInvalidIconWarning(name);
-
-                return null;
-        }
-
-        const iconClass = classNames(
-            fontClass ? fontClass : undefined,
-            name,
-            {
-                [iconStyles.clickable]: onClick,
-            },
-            className
-        );
-
-        const onClickProperties = onClick
-            ? {
-                onClick: this.handleClick,
-                onKeyPress: this.handleKeypress,
-                role: 'button',
-                tabIndex: 0,
-            }
-            : {};
-
-        return (
-            <span aria-label={name} className={iconClass} ref={iconRef} style={style} {...onClickProperties} />
-        );
+        return null;
     }
-}
+
+    const iconClass = classNames(
+        name.startsWith('fa-') && 'fa',
+        name,
+        {
+            [iconStyles.clickable]: onClick,
+        },
+        className
+    );
+
+    const onClickProperties = onClick
+        ? {
+            onClick: self.handleClick,
+            onKeyPress: self.handleKeypress,
+            role: 'button',
+            tabIndex: 0,
+        }
+        : {};
+
+    return (
+        <span aria-label={name} className={iconClass} ref={iconRef} style={style} {...onClickProperties} />
+    );
+}, {
+    setup(self) {
+        self.handleClick = (event) => {
+            const {onClick} = self.props;
+
+            if (onClick) {
+                event.stopPropagation();
+                onClick();
+            }
+        };
+
+        self.handleKeypress = (event) => {
+            const {onClick} = self.props;
+
+            if (onClick && (event.key === 'Enter' || event.key === ' ')) {
+                event.stopPropagation();
+                onClick();
+            }
+        };
+    },
+});

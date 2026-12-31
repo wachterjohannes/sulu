@@ -23,6 +23,5 @@ test('Create a ResourceFormStore with a given ResourceStore', () => {
     );
 
     expect(ResourceFormStore).toHaveBeenCalledWith(resourceStore, 'test', options, metadataOptions);
-    // @ts-ignore
-    expect(resourceFormStore).toBe(ResourceFormStore.mock.instances[0]);
+    expect(resourceFormStore).toBe((ResourceFormStore as jest.Mock).mock.instances[0]);
 });

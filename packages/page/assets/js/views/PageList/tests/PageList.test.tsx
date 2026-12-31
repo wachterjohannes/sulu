@@ -10,7 +10,7 @@ import {
     mockResizeObserver,
 } from 'sulu-admin-bundle/utils/TestHelper';
 
-const mockListStoreInstances = [];
+const mockListStoreInstances: Array<any> = [];
 let mockListProps;
 
 mockResizeObserver();
@@ -130,8 +130,10 @@ function getListProps(): Record<string, any> {
     return mockListProps;
 }
 
-function renderPageList(webspace: Record<string, any> = {...defaultWebspace, localizations: undefined}) {
-    const PageList = require('../PageList').default;
+function renderPageList(
+    webspace: Record<string, any> = {...defaultWebspace, localizations: undefined},
+    PageList = require('../PageList').default
+) {
     const Toolbar = require('sulu-admin-bundle/containers/Toolbar').default;
     const router = createPageRouter();
     const webspaceKey = observable.box('sulu');
@@ -384,4 +386,21 @@ test('Should destroy ListStore and stop reacting on unmount', () => {
     listStore.clear.mockClear();
     act(() => excludeGhostsAndShadows.set(true));
     expect(listStore.clear).not.toHaveBeenCalled();
+});
+
+test('Call handleEditClick of a subclass', async() => {
+    const formMetadataStore = require('sulu-admin-bundle/containers').formMetadataStore;
+    formMetadataStore.getSchemaTypes.mockReturnValue(Promise.resolve({types: {homepage: {}}}));
+
+    const PageList = require('../PageList').default;
+    const overrideSpy = jest.fn();
+    class CustomPageList extends PageList {
+        handleEditClick = overrideSpy;
+    }
+
+    renderPageList(undefined, CustomPageList);
+    await waitFor(() => expect(mockListProps).toBeDefined());
+    getListProps().onItemClick('page-id');
+
+    expect(overrideSpy).toHaveBeenCalledWith('page-id');
 });

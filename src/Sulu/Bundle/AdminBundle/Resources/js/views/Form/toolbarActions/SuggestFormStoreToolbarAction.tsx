@@ -7,12 +7,12 @@ import {Requester} from '../../../services';
 import {translate} from '../../../utils';
 import ResourceStore from '../../../stores/ResourceStore';
 import Router from '../../../services/Router';
-import Form from '../Form';
 import FormContainer, {memoryFormStoreFactory} from '../../../containers/Form';
 import AbstractGenerateFormStoreToolbarAction from './AbstractGenerateFormStoreToolbarAction';
 import SuggestionColumn from './SuggestionColumn';
 import suggestionColumnStyles from './suggestionColumn.scss';
 import type {ResourceFormStore, FormStoreInterface} from '../../../containers';
+import type {FormView} from '../Form';
 
 const noop = () => undefined;
 
@@ -44,10 +44,10 @@ export default class SuggestFormStoreToolbarAction extends AbstractGenerateFormS
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
-        options: { [key: string]: unknown },
+        options: {[key: string]: unknown},
         parentResourceStore: ResourceStore
     ) {
         super(
@@ -166,7 +166,7 @@ export default class SuggestFormStoreToolbarAction extends AbstractGenerateFormS
     waitForFormStoreToLoad(formStore: FormStoreInterface): Promise<void> {
         return Promise.race([
             when(() => !formStore.loading),
-            new Promise((resolve, reject) => {
+            new Promise<void>((resolve, reject) => {
                 setTimeout(
                     () => reject(new Error('Timed out waiting for the options form to load')),
                     FORM_STORE_LOAD_TIMEOUT

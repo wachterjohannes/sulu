@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, toJS, observable, reaction} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable, reaction, toJS} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import equals from 'fast-deep-equal';
 import {CroppedText, MultiItemSelection} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
@@ -22,189 +22,203 @@ type Props = {
     sortable: boolean,
     types: Array<string>,
     value: Value,
-}
+};
 
 const MEDIA_RESOURCE_KEY = 'media';
 const THUMBNAIL_SIZE = 'sulu-25x25';
 
-@observer
-class MultiMediaSelection extends React.Component<Props> {
-    static defaultProps = {
+interface MultiMediaSelectionSelf {
+    mediaSelectionStore: MultiSelectionStore<number, Media>,
+    changeDisposer: () => any,
+    overlayOpen: boolean,
+    openMediaOverlay(): void,
+    closeMediaOverlay(): void,
+    getLabel(itemCount: number): string,
+    handleRemove: (mediaId: number) => void,
+    handleSorted: (oldItemIndex: number, newItemIndex: number) => void,
+    handleOverlayOpen: () => void,
+    handleOverlayClose: () => void,
+    handleOverlayConfirm: (selectedMedia: Array<Record<string, any>>) => void,
+    handleDisplayOptionClick: (displayOption?: DisplayOption | null | undefined) => void,
+    handleItemClick: (itemId: number, item?: Media | null | undefined) => void,
+}
+
+const MultiMediaSelection = extendable(function MultiMediaSelection(props: Props, self: MultiMediaSelectionSelf) {
+    const {locale, disabled, displayOptions, sortable, types, value} = props;
+
+    const {loading, items: medias} = self.mediaSelectionStore;
+    const label = (loading) ? '' : self.getLabel(medias.length);
+
+    const rightButton = displayOptions.length > 0
+        ? {
+            icon: getIconForDisplayOption(value.displayOption),
+            onClick: self.handleDisplayOptionClick,
+            options: displayOptions.map((displayOption) => ({
+                icon: getIconForDisplayOption(displayOption),
+                label: getTranslationForDisplayOption(displayOption),
+                value: displayOption,
+            })),
+        }
+        : undefined;
+
+    return (
+        <Fragment>
+            <MultiItemSelection
+                disabled={!!disabled}
+                label={label}
+                leftButton={{
+                    icon: 'su-image',
+                    onClick: self.handleOverlayOpen,
+                }}
+                loading={loading}
+                onItemClick={self.handleItemClick}
+                onItemRemove={self.handleRemove}
+                onItemsSorted={self.handleSorted}
+                rightButton={rightButton}
+                sortable={sortable}
+            >
+                {medias.map((media, index) => {
+                    return (
+                        <MultiItemSelection.Item
+                            id={media.id}
+                            index={index + 1}
+                            key={media.id}
+                            value={media}
+                        >
+                            <div className={multiMediaSelectionStyle.mediaItem}>
+                                {media.thumbnails && media.thumbnails[THUMBNAIL_SIZE]
+                                    ? <img
+                                        alt={media.title}
+                                        className={multiMediaSelectionStyle.thumbnailImage}
+                                        src={media.thumbnails[THUMBNAIL_SIZE]}
+                                    />
+                                    : <MimeTypeIndicator
+                                        height={25}
+                                        iconSize={16}
+                                        mimeType={media.mimeType}
+                                        width={25}
+                                    />
+                                }
+                                <div className={multiMediaSelectionStyle.mediaTitle}>
+                                    <CroppedText>{media.title}</CroppedText>
+                                </div>
+                            </div>
+                        </MultiItemSelection.Item>
+                    );
+                })}
+            </MultiItemSelection>
+            <MultiMediaSelectionOverlay
+                excludedIds={medias.map((media) => media.id)}
+                locale={locale}
+                onClose={self.handleOverlayClose}
+                onConfirm={self.handleOverlayConfirm}
+                open={self.overlayOpen}
+                types={types}
+            />
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         displayOptions: [],
         sortable: true,
         types: [],
         value: {displayOption: undefined, ids: []},
-    };
+    },
+    setup(self) {
+        self.handleRemove = (mediaId: number) => {
+            self.mediaSelectionStore.removeById(mediaId);
+        };
 
-    mediaSelectionStore: MultiSelectionStore<number, Media>;
-    changeDisposer: () => any;
+        self.handleSorted = (oldItemIndex: number, newItemIndex: number) => {
+            self.mediaSelectionStore.move(oldItemIndex, newItemIndex);
+        };
 
-    @observable overlayOpen: boolean = false;
+        self.handleOverlayOpen = () => {
+            self.openMediaOverlay();
+        };
 
-    constructor(props: Props) {
-        super(props);
+        self.handleOverlayClose = () => {
+            self.closeMediaOverlay();
+        };
 
-        const {locale, value} = this.props;
+        self.handleOverlayConfirm = (selectedMedia: Array<Record<string, any>>) => {
+            self.mediaSelectionStore.set([...self.mediaSelectionStore.items, ...selectedMedia as Array<Media>]);
+            self.closeMediaOverlay();
+        };
 
-        this.mediaSelectionStore = new MultiSelectionStore(MEDIA_RESOURCE_KEY, value.ids, locale);
-        this.changeDisposer = reaction(
-            () => (this.mediaSelectionStore.items.map((item) => item.id)),
+        self.handleDisplayOptionClick = (displayOption?: DisplayOption | null | undefined) => {
+            const {onChange, value} = self.props;
+
+            onChange({...value, displayOption});
+        };
+
+        self.handleItemClick = (itemId: number, item?: Media | null | undefined) => {
+            const {onItemClick} = self.props;
+
+            if (!onItemClick) {
+                return;
+            }
+
+            onItemClick(itemId, item);
+        };
+
+        const {locale, value} = self.props;
+
+        self.mediaSelectionStore = new MultiSelectionStore(MEDIA_RESOURCE_KEY, value.ids, locale);
+        self.changeDisposer = reaction(
+            () => (self.mediaSelectionStore.items.map((item) => item.id)),
             (loadedMediaIds: Array<number>) => {
-                const {onChange, value} = this.props;
+                const {onChange, value} = self.props;
 
                 if (!equals(toJS(value.ids), toJS(loadedMediaIds))) {
                     onChange({...value, ids: loadedMediaIds});
                 }
             }
         );
-    }
+    },
+    methods: {
+        componentDidUpdate() {
+            const newSelectedIds = toJS(this.props.value.ids);
+            const loadedSelectedIds = toJS(this.mediaSelectionStore.items.map((item) => item.id));
 
-    componentDidUpdate() {
-        const newSelectedIds = toJS(this.props.value.ids);
-        const loadedSelectedIds = toJS(this.mediaSelectionStore.items.map((item) => item.id));
-
-        newSelectedIds.sort();
-        loadedSelectedIds.sort();
-        if (!equals(newSelectedIds, loadedSelectedIds)) {
-            this.mediaSelectionStore.loadItems(newSelectedIds);
-        }
-    }
-
-    componentWillUnmount() {
-        this.changeDisposer();
-    }
-
-    @action openMediaOverlay() {
-        this.overlayOpen = true;
-    }
-
-    @action closeMediaOverlay() {
-        this.overlayOpen = false;
-    }
-
-    getLabel(itemCount: number) {
-        if (itemCount === 1) {
-            return `1 ${translate('sulu_media.media_selected_singular')}`;
-        } else if (itemCount > 1) {
-            return `${itemCount} ${translate('sulu_media.media_selected_plural')}`;
-        }
-
-        return translate('sulu_media.select_media_plural');
-    }
-
-    handleRemove = (mediaId: number) => {
-        this.mediaSelectionStore.removeById(mediaId);
-    };
-
-    handleSorted = (oldItemIndex: number, newItemIndex: number) => {
-        this.mediaSelectionStore.move(oldItemIndex, newItemIndex);
-    };
-
-    handleOverlayOpen = () => {
-        this.openMediaOverlay();
-    };
-
-    handleOverlayClose = () => {
-        this.closeMediaOverlay();
-    };
-
-    handleOverlayConfirm = (selectedMedia: Array<Record<string, any>>) => {
-        this.mediaSelectionStore.set([...this.mediaSelectionStore.items, ...selectedMedia]);
-        this.closeMediaOverlay();
-    };
-
-    handleDisplayOptionClick = (displayOption?: DisplayOption | null | undefined) => {
-        const {onChange, value} = this.props;
-
-        onChange({...value, displayOption});
-    };
-
-    handleItemClick = (itemId: number, item?: Media | null | undefined) => {
-        const {onItemClick} = this.props;
-
-        if (!onItemClick) {
-            return;
-        }
-
-        onItemClick(itemId, item);
-    };
-
-    render() {
-        const {locale, disabled, displayOptions, sortable, types, value} = this.props;
-
-        const {loading, items: medias} = this.mediaSelectionStore;
-        const label = (loading) ? '' : this.getLabel(medias.length);
-
-        const rightButton = displayOptions.length > 0
-            ? {
-                icon: getIconForDisplayOption(value.displayOption),
-                onClick: this.handleDisplayOptionClick,
-                options: displayOptions.map((displayOption) => ({
-                    icon: getIconForDisplayOption(displayOption),
-                    label: getTranslationForDisplayOption(displayOption),
-                    value: displayOption,
-                })),
+            newSelectedIds.sort();
+            loadedSelectedIds.sort();
+            if (!equals(newSelectedIds, loadedSelectedIds)) {
+                this.mediaSelectionStore.loadItems(newSelectedIds);
             }
-            : undefined;
+        },
 
-        return (
-            <Fragment>
-                <MultiItemSelection
-                    disabled={!!disabled}
-                    label={label}
-                    leftButton={{
-                        icon: 'su-image',
-                        onClick: this.handleOverlayOpen,
-                    }}
-                    loading={loading}
-                    onItemClick={this.handleItemClick}
-                    onItemRemove={this.handleRemove}
-                    onItemsSorted={this.handleSorted}
-                    rightButton={rightButton}
-                    sortable={sortable}
-                >
-                    {medias.map((media, index) => {
-                        return (
-                            <MultiItemSelection.Item
-                                id={media.id}
-                                index={index + 1}
-                                key={media.id}
-                                value={media}
-                            >
-                                <div className={multiMediaSelectionStyle.mediaItem}>
-                                    {media.thumbnails && media.thumbnails[THUMBNAIL_SIZE]
-                                        ? <img
-                                            alt={media.title}
-                                            className={multiMediaSelectionStyle.thumbnailImage}
-                                            src={media.thumbnails[THUMBNAIL_SIZE]}
-                                        />
-                                        : <MimeTypeIndicator
-                                            height={25}
-                                            iconSize={16}
-                                            mimeType={media.mimeType}
-                                            width={25}
-                                        />
-                                    }
-                                    <div className={multiMediaSelectionStyle.mediaTitle}>
-                                        <CroppedText>{media.title}</CroppedText>
-                                    </div>
-                                </div>
-                            </MultiItemSelection.Item>
-                        );
-                    })}
-                </MultiItemSelection>
-                <MultiMediaSelectionOverlay
-                    excludedIds={medias.map((media) => media.id)}
-                    locale={locale}
-                    onClose={this.handleOverlayClose}
-                    onConfirm={this.handleOverlayConfirm}
-                    open={this.overlayOpen}
-                    types={types}
-                />
-            </Fragment>
-        );
-    }
-}
+        overlayOpen: false,
+
+        componentWillUnmount() {
+            this.changeDisposer();
+        },
+
+        openMediaOverlay() {
+            this.overlayOpen = true;
+        },
+
+        closeMediaOverlay() {
+            this.overlayOpen = false;
+        },
+
+        getLabel(itemCount: number) {
+            if (itemCount === 1) {
+                return `1 ${translate('sulu_media.media_selected_singular')}`;
+            } else if (itemCount > 1) {
+                return `${itemCount} ${translate('sulu_media.media_selected_plural')}`;
+            }
+
+            return translate('sulu_media.select_media_plural');
+        },
+    },
+});
+
+decorate(MultiMediaSelection, {
+    overlayOpen: observable,
+    openMediaOverlay: action,
+    closeMediaOverlay: action,
+});
 
 export default MultiMediaSelection;

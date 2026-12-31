@@ -1,4 +1,4 @@
-import {action, computed, observable, toJS} from 'mobx';
+import {action, computed, observable} from 'mobx';
 import {Requester} from 'sulu-admin-bundle/services';
 import {buildQueryString, transformDateForUrl} from 'sulu-admin-bundle/utils';
 import type {IObservableValue} from 'mobx';
@@ -9,7 +9,7 @@ const generateRoute = (name: PreviewRouteName, options: Record<string, any>): st
 };
 
 export default class PreviewStore {
-    static endpoints: {[key: PreviewRouteName]: string} = {};
+    static endpoints: {[routeName: string]: string} = {};
 
     resourceKey: string;
     id: string | null | undefined | number;
@@ -28,13 +28,10 @@ export default class PreviewStore {
         webspace: string,
         segment?: string | null | undefined
     ) {
-        // keep backwards compatibility to previous versions where locale was passed as string
-        if (typeof locale !== 'string') {
-            locale = toJS(locale);
-        }
         this.resourceKey = resourceKey;
         this.id = id;
-        this.locale = locale;
+        // keep backwards compatibility to previous versions where locale was passed as string
+        this.locale = typeof locale === 'string' ? locale : locale && locale.get();
         this.webspace = webspace;
         this.segment = segment;
     }
@@ -116,7 +113,7 @@ export default class PreviewStore {
         });
     }
 
-    updateContext(type: string, data: Record<string, any>): Promise<string> {
+    updateContext(type: string, data?: Record<string, any>): Promise<string> {
         const route = generateRoute('update-context', {
             webspaceKey: this.webspace,
             segmentKey: this.segment,

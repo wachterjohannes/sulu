@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import Router, {Route} from '../../../services/Router';
 import Application from '../Application';
 import blockingOverlayRegistry from '../registries/blockingOverlayRegistry';
+import type {RouteConfig} from '../../../services/Router/types';
 
 jest.mock('../../../utils/Translator');
 
@@ -155,7 +156,7 @@ beforeEach(() => {
     mockUserStoreTwoFactorSetupRequired.mockReturnValue(false);
 });
 
-function createRouter(routeConfig) {
+function createRouter(routeConfig?: RouteConfig) {
     const router = new Router({});
 
     if (routeConfig) {
@@ -330,4 +331,16 @@ test('Do not pin navigation from beginning', () => {
     expect(screen.getByLabelText('su-bars')).toBeInTheDocument();
     expect(screen.queryByTestId('backdrop')).not.toBeInTheDocument();
     expect(mockUserStoreGetPersistentSetting).toHaveBeenCalledWith('sulu_admin.application.navigation_pinned');
+});
+
+test('Should call "handleNavigationButtonClick" overridden by a subclass', async() => {
+    const spy = jest.fn();
+    class ExtendedApplication extends Application {
+        handleNavigationButtonClick = spy;
+    }
+
+    render(<ExtendedApplication appVersion={null} router={createRouter()} suluVersion="2.0.0-RC1" />);
+    await userEvent.click(screen.getByLabelText('su-bars'));
+
+    expect(spy).toHaveBeenCalled();
 });

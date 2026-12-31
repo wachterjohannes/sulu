@@ -121,3 +121,18 @@ test('The component should trigger the close callback when the MultiSelect is cl
     await user.click(screen.getByTestId('backdrop'));
     expect(closeSpy).toHaveBeenCalled();
 });
+
+test('Subclasses can override members', () => {
+    // the type of generic components has no constructor
+    const CustomMultiSelect: typeof MultiSelect = class extends (MultiSelect as any) {
+        isOptionSelected = () => true;
+    } as any;
+
+    render(
+        <CustomMultiSelect allSelectedText="Everything" onChange={jest.fn()} values={[]}>
+            <MultiSelect.Option value="1">One</MultiSelect.Option>
+        </CustomMultiSelect>
+    );
+
+    expect(screen.getByText('Everything')).toBeInTheDocument();
+});

@@ -113,3 +113,26 @@ test('Delegate only id to onHrefChange method', async() => {
 
     expect(hrefChangeSpy).toHaveBeenCalledWith(1, expect.objectContaining({id: 1}));
 });
+
+test('Should call a member overridden by a subclass of MediaLinkTypeOverlay', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomMediaLinkTypeOverlay extends MediaLinkTypeOverlay {
+        handleChange = spy;
+    }
+
+    render(
+        <CustomMediaLinkTypeOverlay
+            href={undefined}
+            onCancel={jest.fn()}
+            onConfirm={jest.fn()}
+            onHrefChange={jest.fn()}
+            open={true}
+            options={{resourceKey: 'media', displayProperties: ['title']}}
+        />
+    );
+    await user.click(screen.getByRole('button', {name: 'su-image'}));
+    await user.click(screen.getByRole('button', {name: 'select media'}));
+
+    expect(spy).toHaveBeenCalled();
+});

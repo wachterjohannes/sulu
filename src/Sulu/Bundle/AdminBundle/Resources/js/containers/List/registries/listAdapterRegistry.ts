@@ -1,7 +1,7 @@
-import AbstractAdapter from '../adapters/AbstractAdapter';
+import type {ListAdapter} from '../adapters/AbstractAdapter';
 
 class ListAdapterRegistry {
-    adapters: {[key: string]: typeof AbstractAdapter};
+    adapters: {[key: string]: ListAdapter};
     options: {[key: string]: Record<string, any>};
 
     constructor() {
@@ -17,7 +17,7 @@ class ListAdapterRegistry {
         return !!this.adapters[name];
     }
 
-    add(name: string, Adapter: typeof AbstractAdapter, options: Record<string, any> = {}) {
+    add(name: string, Adapter: ListAdapter, options: Record<string, any> = {}) {
         if (name in this.adapters) {
             throw new Error('The key "' + name + '" has already been used for another list adapter');
         }
@@ -26,7 +26,7 @@ class ListAdapterRegistry {
         this.options[name] = options;
     }
 
-    get(name: string): typeof AbstractAdapter {
+    get(name: string): ListAdapter {
         if (!(name in this.adapters)) {
             throw new Error(
                 'The list adapter with the key "' + name + '" is not defined. ' +

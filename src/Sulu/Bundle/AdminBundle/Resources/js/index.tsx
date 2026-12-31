@@ -3,7 +3,6 @@ import log from 'loglevel';
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {configure} from 'mobx';
-import ResizeObserver from 'resize-observer-polyfill';
 import Requester from './services/Requester';
 import Router, {routeRegistry, resourceViewRegistry} from './services/Router';
 import Application from './containers/Application';
@@ -138,10 +137,6 @@ import RestoreVersionItemAction from './views/List/itemActions/RestoreVersionIte
 import {setAccountLimitContactEmail} from './containers/AiApplication/accountLimits';
 
 configure({enforceActions: 'observed'});
-
-if (!window.ResizeObserver) {
-    window.ResizeObserver = ResizeObserver;
-}
 
 window.log = log;
 log.setDefaultLevel(process.env.NODE_ENV === 'production' ? log.levels.WARN : log.levels.TRACE);
@@ -437,11 +432,13 @@ function startAdmin() {
         throw new Error(`DOM element with ID "${id}" was not found!`);
     }
 
-    if (!('config' in applicationElement.dataset)) {
+    const {config} = applicationElement.dataset;
+
+    if (config === undefined) {
         throw new Error(`Attribute "data-config" not found on element with ID "${id}"!`);
     }
 
-    Object.assign(Config, JSON.parse(applicationElement.dataset.config));
+    Object.assign(Config, JSON.parse(config));
     Object.freeze(Config);
 
     if (Config.suluVersion !== SULU_ADMIN_BUILD_VERSION) {

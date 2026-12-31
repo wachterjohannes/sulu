@@ -1,6 +1,6 @@
 import {action, computed, observable} from 'mobx';
 import {arrayMove} from '../../../utils';
-import type {StructureStrategyInterface, TreeItem} from '../types';
+import type {DataItem, StructureStrategyInterface, TreeItem} from '../types';
 
 function flattenData(items: Array<TreeItem>, data: Array<Record<string, any>> = []) {
     data.push(...items.map((item) => item.data));
@@ -26,7 +26,10 @@ function findRecursive(items: Array<Record<string, any>>, id: string | number): 
     }
 }
 
-function findSubTreeWithItemId(items: Array<Record<string, any>>, id: string | number): Array<Record<string, any>> | null | undefined {
+function findSubTreeWithItemId(
+    items: Array<Record<string, any>>,
+    id: string | number
+): Array<Record<string, any>> | null | undefined {
     // TODO do not hardcode id but use metdata instead
     if (items.some((item) => item.data.id === id)) {
         return items;
@@ -59,7 +62,10 @@ function removeRecursive(items: Array<TreeItem>, identifier: string | number): b
     return false;
 }
 
-function findChildrenForParentId(tree: Array<TreeItem>, parentId?: string | null | undefined | number): Array<TreeItem> | null | undefined {
+function findChildrenForParentId(
+    tree: Array<TreeItem>,
+    parentId?: string | null | undefined | number
+): Array<TreeItem> | null | undefined {
     if (parentId === undefined) {
         return tree;
     }
@@ -122,7 +128,7 @@ export default class TreeStructureStrategy implements StructureStrategyInterface
         }
 
         children.push({
-            data: item,
+            data: item as DataItem,
             // TODO do not hardcode hasChildren but use metadata instead
             hasChildren: item.hasChildren,
             children: [],

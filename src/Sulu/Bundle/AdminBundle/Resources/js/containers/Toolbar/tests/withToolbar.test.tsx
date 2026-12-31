@@ -3,6 +3,7 @@ import {extendObservable, observable} from 'mobx';
 import {render, screen} from '@testing-library/react';
 import toolbarStorePool, {DEFAULT_STORE_KEY} from '../stores/toolbarStorePool';
 import withToolbar from '../withToolbar';
+import {extendable} from '../../../compat/extendable';
 
 jest.mock('../stores/toolbarStorePool', () => ({
     setToolbarConfig: jest.fn(),
@@ -122,8 +123,7 @@ test('Dispose toolbar when a new view is rendered', () => {
         render = jest.fn();
     };
 
-    const config = {};
-    extendObservable(config, {items: []});
+    const config: any = extendObservable({}, {items: []});
     const ComponentWithToolbar = withToolbar(Component, () => ({items: config.items.toJS()}), 'default');
 
     const router = createRouter();
@@ -141,7 +141,7 @@ test('Dispose toolbar when a new view is rendered', () => {
 
 test('Recall toolbar-function when changing observable', () => {
     let componentInstance: any = null;
-    const Component = class Component extends React.Component<any> {
+    class Component extends React.Component<any> {
         @observable test = true;
 
         componentDidMount() {
@@ -151,7 +151,7 @@ test('Recall toolbar-function when changing observable', () => {
         render() {
             return <h1>Test</h1>;
         }
-    };
+    }
 
     const ComponentWithToolbar = withToolbar(Component, function() {
         return {disableAll: this.test};
@@ -168,5 +168,45 @@ test('Recall toolbar-function when changing observable', () => {
     componentInstance.test = false;
     expect(toolbarStorePool.setToolbarConfig).toHaveBeenCalledWith(DEFAULT_STORE_KEY, {
         disableAll: false,
+    });
+});
+
+test('Should call toolbar function with "this" for core components and their subclasses', () => {
+    const Core = extendable(function Core(props: {router: any}, self: {label: string}) {
+        return <h1>{self.label}</h1>;
+    }, {
+        setup(self) {
+            self.label = 'core';
+        },
+    });
+
+    class Extension extends Core {
+        label = 'extension';
+    }
+
+    const toolbar = function(this: {label: string}): any {
+        return {items: [{label: this.label}]};
+    };
+
+    const CoreWithToolbar = withToolbar(Core, toolbar);
+    const ExtensionWithToolbar = withToolbar(Extension, toolbar);
+
+    class ExtendedCoreWithToolbar extends CoreWithToolbar {
+        label = 'extended toolbar';
+    }
+
+    [
+        [CoreWithToolbar, 'core'] as const,
+        [ExtensionWithToolbar, 'extension'] as const,
+        [ExtendedCoreWithToolbar, 'extended toolbar'] as const,
+    ].forEach(([Component, label]) => {
+        const {unmount} = render(<Component router={createRouter()} />);
+
+        expect(screen.getByText(label)).toBeInTheDocument();
+        expect(toolbarStorePool.setToolbarConfig)
+            .toHaveBeenLastCalledWith(DEFAULT_STORE_KEY, {items: [{label}]});
+
+        unmount();
+        expect(toolbarStorePool.setToolbarConfig).toHaveBeenLastCalledWith(DEFAULT_STORE_KEY, {});
     });
 });

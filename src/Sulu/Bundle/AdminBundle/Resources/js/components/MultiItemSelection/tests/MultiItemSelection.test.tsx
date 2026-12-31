@@ -3,6 +3,7 @@ import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import MultiItemSelection from '../MultiItemSelection';
+import type {ReactNode} from 'react';
 
 jest.mock('react-sortable-hoc', () => ({
     SortableContainer: (Component) => Component,
@@ -10,7 +11,7 @@ jest.mock('react-sortable-hoc', () => ({
     SortableHandle: (Component) => Component,
 }));
 
-function renderMultiItemSelection(props = {}, children = undefined) {
+function renderMultiItemSelection(props = {}, children?: ReactNode) {
     return render(
         <MultiItemSelection {...props}>
             {children}
@@ -219,7 +220,7 @@ test('Clicking on the remove button inside an item should call the remove handle
     );
 
     const removeButtons = screen.getAllByLabelText('su-trash-alt');
-    await user.click(removeButtons[0].closest('button'));
+    await user.click(removeButtons[0].closest('button')!);
     expect(removeHandler).toHaveBeenCalledWith(clickedItemId);
 });
 
@@ -240,7 +241,7 @@ test('Clicking on the edit button inside an item should call the edit handler on
     );
 
     const editButtons = screen.getAllByLabelText('su-pen');
-    await user.click(editButtons[0].closest('button'));
+    await user.click(editButtons[0].closest('button')!);
     expect(editHandler).toHaveBeenCalledWith(clickedItemId);
 });
 
@@ -266,4 +267,22 @@ test('Clicking on an item should call its onClick handler', async() => {
 
     await user.click(contentItems[1]);
     expect(clickHandler).toHaveBeenLastCalledWith(3, 'value2');
+});
+
+test('Subclasses can override members', async() => {
+    const user = userEvent.setup();
+    const removeSpy = jest.fn();
+    // the type of generic components has no constructor
+    const CustomMultiItemSelection: typeof MultiItemSelection = class extends (MultiItemSelection as any) {
+        handleItemRemove = removeSpy;
+    } as any;
+
+    render(
+        <CustomMultiItemSelection onItemRemove={jest.fn()}>
+            <MultiItemSelection.Item id={4} index={1}>Child</MultiItemSelection.Item>
+        </CustomMultiItemSelection>
+    );
+    await user.click(screen.getByLabelText('su-trash-alt'));
+
+    expect(removeSpy).toHaveBeenCalledWith(4);
 });

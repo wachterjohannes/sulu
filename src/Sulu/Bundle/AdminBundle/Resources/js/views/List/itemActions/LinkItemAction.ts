@@ -1,11 +1,12 @@
 import AbstractListItemAction from './AbstractListItemAction';
+import type {ItemActionConfig} from '../../../containers/List/types';
 
 export default class LinkItemAction extends AbstractListItemAction {
     handleDownloadClick = (linkUrl: string) => {
         window.location.assign(linkUrl);
     };
 
-    getItemActionConfig(item?: Record<string, any> | null | undefined) {
+    getItemActionConfig(item?: Record<string, any> | null | undefined): ItemActionConfig {
         const {
             icon = 'su-link',
             link_property: linkProperty,

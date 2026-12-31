@@ -15,7 +15,7 @@ beforeEach(() => {
     userStore.clear();
 });
 
-function createRouter(route, attributes = {}) {
+function createRouter(route: any, attributes: Record<string, any> = {}): any {
     return {
         addUpdateRouteHook: jest.fn(),
         attributes,
@@ -37,8 +37,8 @@ function RemountProbeView(props) {
 
 test('Render view returned from ViewRegistry', () => {
     const router = createRouter({type: 'test'});
-    viewRegistry.get.mockReturnValue(() => (<h1>Test</h1>));
-    viewRegistry.getConfig.mockReturnValue({});
+    jest.mocked(viewRegistry.get).mockReturnValue(() => (<h1>Test</h1>));
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({});
 
     const {container} = render(<ViewRenderer router={router} />);
 
@@ -49,13 +49,13 @@ test('Render view returned from ViewRegistry', () => {
 
 test('Render view returned from ViewRegistry with disableDefaultSpacing true', () => {
     const router = createRouter({type: 'test'});
-    viewRegistry.get.mockReturnValue(() => (<h1>Test</h1>));
-    viewRegistry.getConfig.mockReturnValue({disableDefaultSpacing: true});
+    jest.mocked(viewRegistry.get).mockReturnValue(() => (<h1>Test</h1>));
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({disableDefaultSpacing: true});
 
     const {container} = render(<ViewRenderer router={router} />);
 
     expect(screen.getByRole('heading', {name: 'Test'})).toBeInTheDocument();
-    expect(container.firstChild.tagName).toEqual('H1');
+    expect(container.firstElementChild?.tagName).toEqual('H1');
     expect(viewRegistry.get).toHaveBeenCalledWith('test');
 });
 
@@ -69,8 +69,8 @@ test('Render view returned from ViewRegistry with passed router', () => {
         }
     );
 
-    viewRegistry.get.mockReturnValue((props) => (<h1>{props.router.attributes.value}</h1>));
-    viewRegistry.getConfig.mockReturnValue({});
+    jest.mocked(viewRegistry.get).mockReturnValue((props) => (<h1>{props.router.attributes.value}</h1>));
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({});
 
     render(<ViewRenderer router={router} />);
 
@@ -92,7 +92,7 @@ test('Render view with parents should nest rendered views', () => {
         },
     });
 
-    viewRegistry.get.mockImplementation((view) => {
+    (viewRegistry.get as jest.Mock).mockImplementation((view) => {
         switch (view) {
             case 'form_tab':
                 return function FormTab(props) {
@@ -125,7 +125,7 @@ test('Render view with parents should nest rendered views', () => {
                 };
         }
     });
-    viewRegistry.getConfig.mockReturnValue({});
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({});
 
     render(<ViewRenderer router={router} />);
 
@@ -151,7 +151,7 @@ test('Render view with parents should nest rendered views and correctly pass chi
         },
     });
 
-    viewRegistry.get.mockImplementation((view) => {
+    (viewRegistry.get as jest.Mock).mockImplementation((view) => {
         switch (view) {
             case 'form_tab':
                 return function FormTab(props) {
@@ -186,7 +186,7 @@ test('Render view with parents should nest rendered views and correctly pass chi
                 };
         }
     });
-    viewRegistry.getConfig.mockReturnValue({disableDefaultSpacing: true});
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({disableDefaultSpacing: true});
 
     render(<ViewRenderer router={router} />);
 
@@ -203,8 +203,8 @@ test('Render view with route that has no rerenderAttributes', () => {
         type: 'webspaceOverview',
     };
     const router = createRouter(route, {webspace: 'test'});
-    viewRegistry.get.mockReturnValue(RemountProbeView);
-    viewRegistry.getConfig.mockReturnValue({disableDefaultSpacing: true});
+    jest.mocked(viewRegistry.get).mockReturnValue(RemountProbeView);
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({disableDefaultSpacing: true});
 
     const {rerender} = render(<ViewRenderer router={router} />);
 
@@ -224,8 +224,8 @@ test('Render view with route that has rerenderAttributes', () => {
         ],
     };
     const router = createRouter(route, {webspace: 'test'});
-    viewRegistry.get.mockReturnValue(RemountProbeView);
-    viewRegistry.getConfig.mockReturnValue({disableDefaultSpacing: true});
+    jest.mocked(viewRegistry.get).mockReturnValue(RemountProbeView);
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({disableDefaultSpacing: true});
 
     const {rerender} = render(<ViewRenderer router={router} />);
 
@@ -246,8 +246,8 @@ test('Render view with route that has more than one rerenderAttributes', () => {
         ],
     };
     const router = createRouter(route, {locale: 'de', webspace: 'test'});
-    viewRegistry.get.mockReturnValue(RemountProbeView);
-    viewRegistry.getConfig.mockReturnValue({disableDefaultSpacing: true});
+    jest.mocked(viewRegistry.get).mockReturnValue(RemountProbeView);
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({disableDefaultSpacing: true});
 
     const {rerender} = render(<ViewRenderer router={router} />);
 
@@ -259,8 +259,8 @@ test('Render view with route that has more than one rerenderAttributes', () => {
 });
 
 test('Clear bindings of router everytime a new view is rendered', () => {
-    viewRegistry.get.mockReturnValue(() => (<h1>Test</h1>));
-    viewRegistry.getConfig.mockReturnValue({});
+    jest.mocked(viewRegistry.get).mockReturnValue(() => (<h1>Test</h1>));
+    jest.mocked(viewRegistry.getConfig).mockReturnValue({});
 
     const route1 = {
         name: 'test1',
@@ -287,8 +287,8 @@ test('Clear bindings of router everytime a new view is rendered', () => {
 });
 
 test('Clear bindings of router when same view with a different rerender attribute is rendered', () => {
-    viewRegistry.get.mockReturnValue(() => (<h1>Test</h1>));
-    viewRegistry.getConfig.mockReturnValue({});
+    jest.mocked(viewRegistry.get).mockReturnValue(() => (<h1>Test</h1>));
+    jest.mocked(viewRegistry.getConfig).mockReturnValue({});
 
     const route = {
         name: 'test1',
@@ -327,12 +327,12 @@ function logIn(user) {
 function renderMountProbe() {
     const onMount = jest.fn();
     const router = createRouter({type: 'test'});
-    viewRegistry.get.mockReturnValue(function MountProbeView() {
+    jest.mocked(viewRegistry.get).mockReturnValue(function MountProbeView() {
         React.useEffect(onMount, []);
 
         return <h1>Test</h1>;
     });
-    viewRegistry.getConfig.mockReturnValue({});
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({});
 
     render(<ViewRenderer router={router} />);
 
@@ -364,4 +364,50 @@ test('Do not remount views when the same user logs in again', () => {
     act(() => logIn(createUser(1)));
 
     expect(onMount).toHaveBeenCalledTimes(1);
+});
+
+test('Should use "renderView" overridden by a subclass', () => {
+    const spy = jest.fn().mockReturnValue(<h1>Overridden</h1>);
+    class ExtendedViewRenderer extends ViewRenderer {
+        renderView = spy;
+    }
+
+    const router = createRouter({type: 'test'});
+    render(<ExtendedViewRenderer router={router} />);
+
+    expect(spy).toHaveBeenCalledWith(router.route);
+    expect(screen.getByRole('heading', {name: 'Overridden'})).toBeInTheDocument();
+});
+
+test('Should render class and function views and mount them before adding its own route hook', () => {
+    const calls: Array<string> = [];
+    const router = createRouter({name: 'child', type: 'function', parent: {name: 'parent', type: 'class'}});
+    router.addUpdateRouteHook.mockImplementation(() => calls.push('ViewRenderer'));
+
+    class ClassView extends React.Component<any> {
+        componentDidMount() {
+            calls.push('class');
+        }
+
+        render() {
+            return <div><h1>Class</h1>{this.props.children()}</div>;
+        }
+    }
+
+    const FunctionView = () => {
+        React.useLayoutEffect(() => {
+            calls.push('function');
+        }, []);
+
+        return <h2>Function</h2>;
+    };
+
+    (viewRegistry.get as jest.Mock).mockImplementation((type) => type === 'class' ? ClassView : FunctionView);
+    (viewRegistry.getConfig as jest.Mock).mockReturnValue({});
+
+    render(<ViewRenderer router={router} />);
+
+    expect(screen.getByRole('heading', {name: 'Class'})).toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: 'Function'})).toBeInTheDocument();
+    expect(calls).toEqual(['function', 'class', 'ViewRenderer']);
 });

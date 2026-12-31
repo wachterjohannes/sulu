@@ -19,7 +19,6 @@ export default class SelectBlockPreviewTransformer implements BlockPreviewTransf
             throw new Error('The "SingleSelect" field type must have a "values" option defined being an array!');
         }
 
-        // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
         const selectedValues = values.filter((option) => value.includes(option.name));
 
         if (!selectedValues) {

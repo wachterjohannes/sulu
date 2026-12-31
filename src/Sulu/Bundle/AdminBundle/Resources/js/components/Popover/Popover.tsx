@@ -1,13 +1,13 @@
-import React, {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {flushSync} from 'react-dom';
+import React, {Fragment} from 'react';
 import {Portal} from 'react-portal';
+import {action, computed, decorate, observable} from 'mobx';
 import Mousetrap from 'mousetrap';
 import {extendable} from '../../compat/extendable';
 import {afterElementsRendered} from '../../utils/DOM';
 import Backdrop from '../Backdrop';
 import PopoverPositioner from './PopoverPositioner';
 import popoverStyles from './popover.scss';
-import type {HorizontalAnchorMode} from './types';
+import type {HorizontalAnchorMode, PopoverDimensions} from './types';
 import type {ReactNode} from 'react';
 
 type Props = {
@@ -31,150 +31,51 @@ type Props = {
 
 const CLOSE_KEY = 'esc';
 
-export default extendable(function Popover(props: Props) {
-    const {
-        anchorElement,
-        backdrop,
-        centerChildElement,
-        children,
-        horizontalAnchorMode,
-        horizontalOffset,
-        open,
-        verticalOffset,
-    } = props;
-    const propsRef = useRef(props);
-    propsRef.current = props;
+interface PopoverSelf {
+    close: () => void,
+    dimensions: PopoverDimensions,
+    handleBackdropClick: () => void,
+    mutationObserver: MutationObserver,
+    popoverChildRef: any,
+    popoverHeight: number,
+    popoverWidth: number,
+    props: Props,
+    setPopoverChildRef: (ref?: any) => void,
+    setPopoverSize: (width: number, height: number) => void,
+    updateDimensions: () => void,
+}
 
-    const [size, setSize] = useState<{height?: number, width?: number}>({});
-    const elementRef = useRef<any>(undefined);
-    const mutationObserverRef = useRef<MutationObserver>(undefined);
-    const mountedRef = useRef(false);
-
-    const setPopoverSize = (width: number, height: number) => {
-        setSize((size) => size.width === width && size.height === height ? size : {height, width});
-    };
-
-    const updateDimensions = () => {
-        const element = elementRef.current;
-        if (!element) {
-            return;
-        }
-
-        const {clientHeight, clientWidth, offsetHeight, offsetWidth, scrollHeight, scrollWidth} = element;
-
-        // calculating real size by considering borders, margins and paddings
-        setPopoverSize(scrollWidth + offsetWidth - clientWidth, scrollHeight + offsetHeight - clientHeight);
-    };
-
-    if (!mutationObserverRef.current) {
-        mutationObserverRef.current = new MutationObserver(() => {
-            // The size of the popover has to be reset before updating the dimensions, because otherwise the old style
-            // including width and height will still apply, and therefore the dimensions would not change
-            flushSync(() => setPopoverSize(0, 0));
-            updateDimensions();
-        });
-    }
-
-    const close = useCallback(() => {
-        const {open, onClose} = propsRef.current;
-
-        if (open && onClose) {
-            onClose();
-        }
-    }, []);
-
-    useEffect(() => {
-        window.addEventListener('blur', close);
-        window.addEventListener('resize', close);
-
-        return () => {
-            window.removeEventListener('blur', close);
-            window.removeEventListener('resize', close);
-            mutationObserverRef.current?.disconnect();
-        };
-    }, []);
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        Mousetrap.bind(CLOSE_KEY, close);
-
-        return () => {
-            Mousetrap.unbind(CLOSE_KEY);
-        };
-    }, [open]);
-
-    const {
-        top = 0,
-        left = 0,
-        width = 0,
-        height = 0,
-    } = anchorElement?.getBoundingClientRect() || {};
-
-    const dimensions = PopoverPositioner.getCroppedDimensions(
-        size.width as number,
-        size.height as number,
-        top,
-        left,
-        width,
-        height,
-        (horizontalAnchorMode === 'center' ? (width - (size.width as number)) / 2 : 0) + horizontalOffset,
-        verticalOffset,
-        centerChildElement ? centerChildElement.offsetTop : 0,
-        !centerChildElement
-    );
-
-    useLayoutEffect(() => {
-        if (!mountedRef.current) {
-            mountedRef.current = true;
-
-            return;
-        }
-
-        if (elementRef.current) {
-            updateDimensions();
-
-            afterElementsRendered(() => {
-                elementRef.current.scrollTop = dimensions.scrollTop;
-            });
-        }
-    });
-
-    const setPopoverChildRef = useCallback((ref?: any) => {
-        if (ref) {
-            elementRef.current = ref;
-            mutationObserverRef.current?.disconnect();
-            mutationObserverRef.current?.observe(ref, {childList: true, subtree: true});
-            setSize((size) => ({...size}));
-        }
-
-        propsRef.current.popoverChildRef?.(ref);
-    }, []);
-
+const Popover = extendable(function Popover({
+    open,
+    children,
+    anchorElement,
+    backdrop,
+}: Props, self: PopoverSelf) {
     if (!open || !anchorElement) {
         return null;
     }
 
+    const dimensions = self.dimensions;
     const styles = {
         ...PopoverPositioner.dimensionsToStyle(dimensions),
         position: 'fixed',
         pointerEvents: 'auto',
     };
 
+    const verticalPosition = (dimensions.top > anchorElement.getBoundingClientRect().top) ? 'bottom' : 'top';
+    const horizontalPosition = (dimensions.left === anchorElement.getBoundingClientRect().left) ? 'left' : 'right';
+
     return (
-        <Portal>
-            {backdrop && <Backdrop onClick={close} visible={false} />}
-            <div className={popoverStyles.container}>
-                {children?.(
-                    setPopoverChildRef,
-                    styles,
-                    dimensions.top > top ? 'bottom' : 'top',
-                    dimensions.left === left ? 'left' : 'right'
-                )}
-            </div>
-        </Portal>
+        <Fragment>
+            <Portal>
+                {backdrop && <Backdrop onClick={self.handleBackdropClick} visible={false} />}
+                <div className={popoverStyles.container}>
+                    {children &&
+                        children(self.setPopoverChildRef, styles, verticalPosition, horizontalPosition)
+                    }
+                </div>
+            </Portal>
+        </Fragment>
     );
 }, {
     defaultProps: {
@@ -184,4 +85,138 @@ export default extendable(function Popover(props: Props) {
         open: false,
         verticalOffset: 0,
     },
+    methods: {
+        componentWillUnmount() {
+            window.removeEventListener('blur', this.close);
+            window.removeEventListener('resize', this.close);
+            this.mutationObserver.disconnect();
+
+            if (this.props.open) {
+                Mousetrap.unbind(CLOSE_KEY);
+            }
+        },
+
+        componentDidUpdate(prevProps: Props) {
+            if (this.popoverChildRef) {
+                this.updateDimensions();
+
+                afterElementsRendered(() => {
+                    this.popoverChildRef.scrollTop = this.dimensions.scrollTop;
+                });
+            }
+
+            if (prevProps.open !== this.props.open) {
+                if (this.props.open) {
+                    Mousetrap.bind(CLOSE_KEY, this.close);
+                } else {
+                    Mousetrap.unbind(CLOSE_KEY);
+                }
+            }
+        },
+
+        get dimensions(): PopoverDimensions {
+            const {
+                anchorElement,
+                verticalOffset,
+                horizontalAnchorMode,
+                horizontalOffset,
+                centerChildElement,
+            } = this.props;
+            const {
+                top = 0,
+                left = 0,
+                width = 0,
+                height = 0,
+            } = anchorElement.getBoundingClientRect();
+            const centerChildOffsetTop = (centerChildElement) ? centerChildElement.offsetTop : 0;
+            const alignOnVerticalAnchorEdges = !centerChildElement;
+
+            const horizontalOffsetValue = horizontalAnchorMode === 'center' ? (width - this.popoverWidth) / 2 : 0;
+
+            return PopoverPositioner.getCroppedDimensions(
+                this.popoverWidth,
+                this.popoverHeight,
+                top,
+                left,
+                width,
+                height,
+                horizontalOffsetValue + horizontalOffset,
+                verticalOffset,
+                centerChildOffsetTop,
+                alignOnVerticalAnchorEdges
+            );
+        },
+
+        setPopoverSize(width: number, height: number) {
+            this.popoverWidth = width;
+            this.popoverHeight = height;
+        },
+    },
+    setup(self) {
+        self.close = () => {
+            const {open, onClose} = self.props;
+
+            if (open && onClose) {
+                onClose();
+            }
+        };
+
+        self.updateDimensions = () => {
+            if (!self.popoverChildRef) {
+                return;
+            }
+
+            const {
+                clientHeight,
+                clientWidth,
+                offsetHeight,
+                offsetWidth,
+                scrollHeight,
+                scrollWidth,
+            } = self.popoverChildRef;
+
+            // calculating real size by considering borders, margins and paddings
+            self.setPopoverSize(
+                scrollWidth + offsetWidth - clientWidth,
+                scrollHeight + offsetHeight - clientHeight
+            );
+        };
+        self.handleBackdropClick = self.close;
+
+        self.setPopoverChildRef = action((ref?: any) => {
+            if (ref) {
+                self.popoverChildRef = ref;
+                self.mutationObserver.disconnect();
+                self.mutationObserver.observe(self.popoverChildRef, {childList: true, subtree: true});
+            }
+
+            const {popoverChildRef} = self.props;
+            if (popoverChildRef) {
+                popoverChildRef(ref);
+            }
+        });
+
+        window.addEventListener('blur', self.close);
+        window.addEventListener('resize', self.close);
+        self.mutationObserver = new MutationObserver(() => {
+            // The size of the popover has to be reset before updating the dimensions, because otherwise the old style
+            // including width and height will still apply, and therefore the dimensions would not change
+            self.setPopoverSize(0, 0);
+            self.updateDimensions();
+        });
+
+        if (self.props.open) {
+            Mousetrap.bind(CLOSE_KEY, self.close);
+        }
+    },
 });
+
+decorate(Popover, {
+    popoverChildRef: observable,
+    popoverWidth: observable,
+    popoverHeight: observable,
+    dimensions: computed,
+    setPopoverSize: action,
+});
+
+export default Popover;

@@ -24,7 +24,7 @@ test('Send a request using the ResourceRequester when something is being searche
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(searchPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(searchPromise);
 
     const autoCompletePromise = searchStore.search('Sulu');
     expect(searchStore.loading).toEqual(true);
@@ -51,7 +51,7 @@ test('Send a request using the ResourceRequester with given locale when somethin
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(searchPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(searchPromise);
 
     const autoCompletePromise = searchStore.search('Sulu');
     expect(searchStore.loading).toEqual(true);
@@ -78,7 +78,7 @@ test('Send a request using the ResourceRequester when query is an empty string',
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(searchPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(searchPromise);
 
     const autoCompletePromise = searchStore.search('');
     expect(searchStore.loading).toEqual(true);
@@ -104,7 +104,7 @@ test('Send a request using the ResourceRequester with given options when somethi
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(searchPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(searchPromise);
 
     const autoCompletePromise = searchStore.search('Sulu');
     expect(searchStore.loading).toEqual(true);
@@ -132,7 +132,7 @@ test('Send a request using the ResourceRequester with excludedIds when something
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(searchPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(searchPromise);
 
     const autoCompletePromise = searchStore.search('Sulu', [1, 4]);
     expect(searchStore.loading).toEqual(true);
@@ -155,7 +155,7 @@ test('Reset loading flag in case the request errors', () => {
     const searchStore = new SearchStore('accounts', ['name', 'number']);
     const searchPromise = Promise.reject();
 
-    ResourceRequester.getList.mockReturnValue(searchPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(searchPromise);
 
     const autoCompletePromise = searchStore.search('Sulu');
     expect(searchStore.loading).toEqual(true);

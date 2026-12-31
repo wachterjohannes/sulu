@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import sectionStyles from './section.scss';
 import type {ReactNode} from 'react';
 
@@ -7,22 +8,20 @@ type Props = {
     title?: string,
 };
 
-export default class Section extends React.PureComponent<Props> {
-    render() {
-        const {
-            children,
-            title,
-        } = this.props;
+export default extendable(function Section(props: Props) {
+    const {
+        children,
+        title,
+    } = props;
 
-        return (
-            <div className={sectionStyles.section}>
-                {title &&
-                    <div className={sectionStyles.title}>{title}</div>
-                }
-                <div className={sectionStyles.children}>
-                    {children}
-                </div>
+    return (
+        <div className={sectionStyles.section}>
+            {title &&
+                <div className={sectionStyles.title}>{title}</div>
+            }
+            <div className={sectionStyles.children}>
+                {children}
             </div>
-        );
-    }
-}
+        </div>
+    );
+});

@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import publishIndicatorStyles from './publishIndicator.scss';
 
 type Props = {
@@ -8,29 +9,20 @@ type Props = {
     published: boolean,
 };
 
-export default class PublishIndicator extends React.Component<Props> {
-    static defaultProps = {
+export default extendable(function PublishIndicator({className, draft, published}: Props) {
+    if (!draft && !published) {
+        return null;
+    }
+
+    return (
+        <div className={classNames(publishIndicatorStyles.publishIndicator, className)}>
+            {published && <span className={publishIndicatorStyles.published} />}
+            {draft && <span className={publishIndicatorStyles.draft} />}
+        </div>
+    );
+}, {
+    defaultProps: {
         draft: false,
         published: false,
-    };
-
-    render() {
-        const {className, draft, published} = this.props;
-
-        if (!draft && !published) {
-            return null;
-        }
-
-        const containerClass = classNames(
-            publishIndicatorStyles.publishIndicator,
-            className
-        );
-
-        return (
-            <div className={containerClass}>
-                {published && <span className={publishIndicatorStyles.published} />}
-                {draft && <span className={publishIndicatorStyles.draft} />}
-            </div>
-        );
-    }
-}
+    },
+});

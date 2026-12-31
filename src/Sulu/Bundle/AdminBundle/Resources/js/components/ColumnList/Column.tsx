@@ -1,9 +1,10 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Loader from '../Loader';
 import Item from './Item';
 import columnStyles from './column.scss';
-import type {ReactNode} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 
 type Props = {
     children?: ReactNode,
@@ -16,59 +17,58 @@ type Props = {
     scrolling: boolean,
 };
 
-export default class Column extends React.Component<Props> {
-    static defaultProps = {
+export default extendable(function Column(props: Props, self) {
+    const {children, loading, scrolling} = props;
+
+    const columnClass = classNames(
+        columnStyles.column,
+        {
+            [columnStyles.scrolling]: scrolling,
+        }
+    );
+
+    return (
+        <div className={columnClass} onMouseEnter={self.handleMouseEnter} role="button">
+            {loading ?
+                <div className={columnStyles.loader}>
+                    <Loader />
+                </div>
+                : self.cloneItems(children)
+            }
+        </div>
+    );
+}, {
+    defaultProps: {
         loading: false,
         scrolling: false,
-    };
-
-    cloneItems = (originalItems?: ReactNode) => {
-        if (!originalItems) {
-            return null;
-        }
-
-        const {onItemClick, onItemDoubleClick} = this.props;
-
-        return React.Children.map(originalItems, (column) => {
-            return React.cloneElement(
-                column,
-                {
-                    onClick: onItemClick,
-                    onDoubleClick: onItemDoubleClick,
-                }
-            );
-        });
-    };
-
-    handleMouseEnter = () => {
-        const {index, onActive} = this.props;
-
-        if (!onActive) {
-            return;
-        }
-
-        onActive(index);
-    };
-
-    render() {
-        const {children, loading, scrolling} = this.props;
-
-        const columnClass = classNames(
-            columnStyles.column,
-            {
-                [columnStyles.scrolling]: scrolling,
+    },
+    setup(self) {
+        self.cloneItems = (originalItems?: ReactNode) => {
+            if (!originalItems) {
+                return null;
             }
-        );
 
-        return (
-            <div className={columnClass} onMouseEnter={this.handleMouseEnter} role="button">
-                {loading ?
-                    <div className={columnStyles.loader}>
-                        <Loader />
-                    </div>
-                    : this.cloneItems(children)
-                }
-            </div>
-        );
-    }
-}
+            const {onItemClick, onItemDoubleClick} = self.props;
+
+            return React.Children.map(originalItems as Array<ReactElement<any>>, (column) => {
+                return React.cloneElement(
+                    column,
+                    {
+                        onClick: onItemClick,
+                        onDoubleClick: onItemDoubleClick,
+                    }
+                );
+            });
+        };
+
+        self.handleMouseEnter = () => {
+            const {index, onActive} = self.props;
+
+            if (!onActive) {
+                return;
+            }
+
+            onActive(index);
+        };
+    },
+});

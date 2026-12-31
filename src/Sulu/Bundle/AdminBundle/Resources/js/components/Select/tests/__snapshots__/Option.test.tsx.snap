@@ -65,7 +65,6 @@ exports[`The component should render with checkbox 1`] = `
           <input
             tabindex="-1"
             type="checkbox"
-            value=""
           />
           <span />
         </span>

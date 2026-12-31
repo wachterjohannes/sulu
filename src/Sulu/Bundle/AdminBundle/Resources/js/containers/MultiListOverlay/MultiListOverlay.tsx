@@ -1,9 +1,10 @@
 import React from 'react';
 import {comparer, computed, observable, reaction} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from '../../compat/extendable';
 import ListStore from '../../containers/List/stores/ListStore';
 import ListOverlay from '../ListOverlay';
 import type {IObservableValue} from 'mobx';
+import type {ObservableOptions} from '../List/types';
 import type {OverlayType} from '../ListOverlay';
 
 const USER_SETTINGS_KEY = 'multi_list_overlay';
@@ -17,7 +18,7 @@ type Props = {
     excludedIds: Array<string | number>,
     itemDisabledCondition?: string | null | undefined,
     listKey: string,
-    locale?: IObservableValue<string> | null | undefined,
+    locale?: IObservableValue<string | undefined> | null | undefined,
     onClose: () => void,
     onConfirm: (selectedItems: Array<Record<string, any>>) => void,
     open: boolean,
@@ -30,41 +31,78 @@ type Props = {
     title: string,
 };
 
-@observer
-class MultiListOverlay extends React.Component<Props> {
-    static defaultProps = {
+interface MultiListOverlaySelf {
+    listStore: ListStore,
+    page: IObservableValue<number>,
+    excludedIdsDisposer: () => void,
+    changeOptionsDisposer: () => any,
+    handleConfirm: () => void,
+}
+
+export default extendable(function MultiListOverlay(props: Props, self: MultiListOverlaySelf) {
+    const {
+        adapter,
+        allowActivateForDisabledItems,
+        clearSelectionOnClose,
+        confirmLoading,
+        disabledIds,
+        itemDisabledCondition,
+        onClose,
+        open,
+        overlayType,
+        preSelectedItems,
+        reloadOnOpen,
+        title,
+    } = props;
+
+    return (
+        <ListOverlay
+            adapter={adapter}
+            allowActivateForDisabledItems={allowActivateForDisabledItems}
+            clearSelectionOnClose={clearSelectionOnClose}
+            confirmLoading={confirmLoading}
+            disabledIds={disabledIds}
+            itemDisabledCondition={itemDisabledCondition}
+            listStore={self.listStore}
+            onClose={onClose}
+            onConfirm={self.handleConfirm}
+            open={open}
+            overlayType={overlayType}
+            preSelectedItems={preSelectedItems}
+            reloadOnOpen={reloadOnOpen}
+            title={title}
+        />
+    );
+}, {
+    defaultProps: {
         clearSelectionOnClose: false,
         disabledIds: [],
         excludedIds: [],
         overlayType: 'overlay',
         preloadSelectedItems: true,
         preSelectedItems: [],
-    };
+    },
+    setup(self) {
+        self.page = observable.box(1);
 
-    listStore: ListStore;
-    page: IObservableValue<number> = observable.box(1);
-    excludedIdsDisposer: () => void;
-    changeOptionsDisposer: () => any;
-
-    constructor(props: Props) {
-        super(props);
+        self.handleConfirm = () => {
+            self.props.onConfirm(self.listStore.selections);
+        };
 
         const excludedIds = computed(
-            () => this.props.excludedIds.length ? this.props.excludedIds : undefined,
+            () => self.props.excludedIds.length ? self.props.excludedIds : undefined,
             {equals: comparer.structural}
         );
-        this.excludedIdsDisposer = excludedIds.observe(() => this.listStore.clear());
+        self.excludedIdsDisposer = excludedIds.observe(() => self.listStore.clear());
 
-        const {listKey, locale, options, preloadSelectedItems, preSelectedItems, resourceKey} = this.props;
-        const observableOptions = {};
-        observableOptions.page = this.page;
-        observableOptions.excludedIds = excludedIds;
+        const {listKey, locale, options, preloadSelectedItems, preSelectedItems, resourceKey} = self.props;
+        const observableOptions: ObservableOptions = {page: self.page, excludedIds};
 
         if (locale) {
             observableOptions.locale = locale;
         }
 
-        this.listStore = new ListStore(
+        self.listStore = new ListStore(
             resourceKey,
             listKey,
             USER_SETTINGS_KEY,
@@ -74,64 +112,23 @@ class MultiListOverlay extends React.Component<Props> {
             preloadSelectedItems ? preSelectedItems.map((preSelectedItem) => preSelectedItem.id) : undefined
         );
 
-        this.changeOptionsDisposer = reaction(
-            () => this.props.options,
+        self.changeOptionsDisposer = reaction(
+            () => self.props.options,
             (options) => {
                 // reset liststore to reload whole tree instead of children of current active item
-                this.listStore.reset();
+                self.listStore.reset();
                 // set selected items as initialSelectionIds to expand them in case of a tree
-                this.listStore.initialSelectionIds = this.listStore.selectionIds;
-                this.listStore.options = {...this.listStore.options, ...options};
+                self.listStore.initialSelectionIds = self.listStore.selectionIds;
+                self.listStore.options = {...self.listStore.options, ...options};
             },
             {equals: comparer.structural}
         );
-    }
-
-    componentWillUnmount() {
-        this.listStore.destroy();
-        this.excludedIdsDisposer();
-        this.changeOptionsDisposer();
-    }
-
-    handleConfirm = () => {
-        this.props.onConfirm(this.listStore.selections);
-    };
-
-    render() {
-        const {
-            adapter,
-            allowActivateForDisabledItems,
-            clearSelectionOnClose,
-            confirmLoading,
-            disabledIds,
-            itemDisabledCondition,
-            onClose,
-            open,
-            overlayType,
-            preSelectedItems,
-            reloadOnOpen,
-            title,
-        } = this.props;
-
-        return (
-            <ListOverlay
-                adapter={adapter}
-                allowActivateForDisabledItems={allowActivateForDisabledItems}
-                clearSelectionOnClose={clearSelectionOnClose}
-                confirmLoading={confirmLoading}
-                disabledIds={disabledIds}
-                itemDisabledCondition={itemDisabledCondition}
-                listStore={this.listStore}
-                onClose={onClose}
-                onConfirm={this.handleConfirm}
-                open={open}
-                overlayType={overlayType}
-                preSelectedItems={preSelectedItems}
-                reloadOnOpen={reloadOnOpen}
-                title={title}
-            />
-        );
-    }
-}
-
-export default MultiListOverlay;
+    },
+    methods: {
+        componentWillUnmount() {
+            this.listStore.destroy();
+            this.excludedIdsDisposer();
+            this.changeOptionsDisposer();
+        },
+    },
+});

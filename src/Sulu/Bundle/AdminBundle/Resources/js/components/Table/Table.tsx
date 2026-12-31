@@ -1,6 +1,6 @@
-import {observer} from 'mobx-react';
 import React from 'react';
 import classNames from 'classnames';
+import {extendableGeneric} from '../../compat/extendable';
 import Icon from '../Icon';
 import Header from './Header';
 import Body from './Body';
@@ -26,167 +26,182 @@ type Props<T extends string | number> = {
     skin: Skin,
 };
 
-@observer
-class Table<T extends string | number> extends React.Component<Props<T>> {
-    static defaultProps = {
+type BodyElement = ReactElement<ComponentProps<typeof Body>>;
+type HeaderElement = ReactElement<ComponentProps<typeof Header>>;
+
+interface TableSelf<T extends string | number = any> {
+    checkAllRowsSelected: (body: BodyElement) => boolean,
+    cloneBody: (originalBody?: BodyElement) => BodyElement | null,
+    cloneHeader: (originalHeader: HeaderElement | undefined, allSelected: boolean) => HeaderElement | null,
+    createTablePlaceholderArea: () => ReactElement,
+    handleAllSelectionChange: (checked: boolean) => void,
+    handleRowCollapse: (rowId: T) => void,
+    handleRowExpand: (rowId: T) => void,
+    handleRowSelectionChange: (rowId: T, selected?: boolean) => void,
+    props: Props<T>,
+}
+
+export default extendableGeneric(function Table<T extends string | number>(
+    {buttons, children, skin}: Props<T>,
+    ...[self]: Array<TableSelf<T>>
+) {
+    let body: BodyElement | undefined;
+    let header: HeaderElement | undefined;
+
+    React.Children
+        .forEach(children as ReactElement<any>[], (child) => {
+            if (!child) {
+                return;
+            }
+
+            switch (child.type) {
+                case Header:
+                    header = child;
+                    break;
+                case Body:
+                    body = child;
+                    break;
+                default:
+                    throw new Error(
+                        'The Table component only accepts the following children types: ' +
+                        [Header.displayName, Body.displayName].join(', ')
+                    );
+            }
+        });
+
+    const clonedBody = self.cloneBody(body);
+    const emptyBody = (clonedBody && React.Children.count(clonedBody.props.children) === 0);
+    const allRowsSelected = (clonedBody && !emptyBody) ? self.checkAllRowsSelected(clonedBody) : false;
+    const clonedHeader = self.cloneHeader(header, allRowsSelected);
+
+    const tableClass = classNames(
+        tableStyles.tableContainer,
+        tableStyles[skin],
+        {
+            [tableStyles.hasButtons]: buttons.length > 0,
+        }
+    );
+    return (
+        <div className={tableClass}>
+            <table className={tableStyles.table}>
+                {clonedHeader}
+                {clonedBody}
+            </table>
+            {emptyBody &&
+                self.createTablePlaceholderArea()
+            }
+        </div>
+    );
+}, {
+    defaultProps: {
         buttons: [],
         selectMode: 'none',
         skin: 'dark',
-    };
-
-    static Header = Header;
-
-    static Body = Body;
-
-    static Row = Row;
-
-    static Cell = Cell;
-
-    static HeaderCell = HeaderCell;
-
-    cloneHeader = (originalHeader?: ReactElement<ComponentProps<typeof Header>>, allSelected: boolean) => {
-        if (!originalHeader) {
-            return null;
-        }
-
-        const {buttons, onAllSelectionChange, selectMode, selectInFirstCell, skin} = this.props;
-
-        return React.cloneElement(
-            originalHeader,
-            {
-                allSelected,
-                buttons: [...buttons, ...(originalHeader.props.buttons || [])],
-                onAllSelectionChange: onAllSelectionChange ? this.handleAllSelectionChange : undefined,
-                selectMode,
-                selectInFirstCell,
-                skin,
+    },
+    setup(self: TableSelf<any>) {
+        self.cloneHeader = (originalHeader, allSelected) => {
+            if (!originalHeader) {
+                return null;
             }
-        );
-    };
 
-    cloneBody = (originalBody?: ReactElement<ComponentProps<typeof Body>>) => {
-        if (!originalBody) {
-            return null;
-        }
+            const {buttons, onAllSelectionChange, selectMode, selectInFirstCell, skin} = self.props;
 
-        return React.cloneElement(
-            originalBody,
-            {
-                buttons: this.props.buttons,
-                selectMode: this.props.selectMode,
-                selectInFirstCell: this.props.selectInFirstCell,
-                onRowSelectionChange: this.props.onRowSelectionChange ? this.handleRowSelectionChange : undefined,
-                onRowExpand: this.handleRowExpand,
-                onRowCollapse: this.handleRowCollapse,
+            return React.cloneElement(
+                originalHeader,
+                {
+                    allSelected,
+                    buttons: [...buttons, ...(originalHeader.props.buttons || [])],
+                    onAllSelectionChange: onAllSelectionChange ? self.handleAllSelectionChange : undefined,
+                    selectMode,
+                    selectInFirstCell,
+                    skin,
+                }
+            );
+        };
+
+        self.cloneBody = (originalBody) => {
+            if (!originalBody) {
+                return null;
             }
-        );
-    };
 
-    checkAllRowsSelected = (body: ReactElement<ComponentProps<typeof Body>>) => {
-        const rows = body.props.children;
-
-        if (!rows) {
-            return false;
-        }
-
-        const rowSelections = React.Children.map(rows, (row) => row.props.selected || row.props.disabled);
-
-        return !rowSelections.includes(false);
-    };
-
-    createTablePlaceholderArea = () => {
-        const {placeholderText} = this.props;
-
-        return (
-            <div className={tableStyles.tablePlaceholderArea}>
-                <Icon className={tableStyles.tablePlaceholderIcon} name={PLACEHOLDER_ICON} />
-                {placeholderText &&
-                    <div className={tableStyles.tablePlaceholderText}>
-                        {placeholderText}
-                    </div>
+            return React.cloneElement(
+                originalBody,
+                {
+                    buttons: self.props.buttons,
+                    selectMode: self.props.selectMode,
+                    selectInFirstCell: self.props.selectInFirstCell,
+                    onRowSelectionChange: self.props.onRowSelectionChange ? self.handleRowSelectionChange : undefined,
+                    onRowExpand: self.handleRowExpand,
+                    onRowCollapse: self.handleRowCollapse,
                 }
-            </div>
-        );
-    };
+            );
+        };
 
-    handleRowExpand: (rowId: T) => void = (rowId) => {
-        const {onRowExpand} = this.props;
-        if (onRowExpand) {
-            onRowExpand(rowId);
-        }
-    };
+        self.checkAllRowsSelected = (body: BodyElement) => {
+            const rows = body.props.children as ReactElement<ComponentProps<typeof Row>>[];
 
-    handleRowCollapse: (rowId: T) => void = (rowId) => {
-        const {onRowCollapse} = this.props;
-        if (onRowCollapse) {
-            onRowCollapse(rowId);
-        }
-    };
+            if (!rows) {
+                return false;
+            }
 
-    handleAllSelectionChange = (checked: boolean) => {
-        const {onAllSelectionChange} = this.props;
-        if (onAllSelectionChange) {
-            onAllSelectionChange(checked);
-        }
-    };
-
-    handleRowSelectionChange: (rowId: T, selected?: boolean) => void = (rowId, selected) => {
-        const {onRowSelectionChange} = this.props;
-        if (onRowSelectionChange) {
-            onRowSelectionChange(rowId, selected);
-        }
-    };
-
-    render() {
-        const {buttons, children, skin} = this.props;
-        let body;
-        let header;
-
-        React.Children
-            .forEach(children, (child?: ReactElement<typeof Header | typeof Body> | null | undefined) => {
-                if (!child) {
-                    return;
-                }
-
-                switch (child.type) {
-                    case Header:
-                        header = child;
-                        break;
-                    case Body:
-                        body = child;
-                        break;
-                    default:
-                        throw new Error(
-                            'The Table component only accepts the following children types: ' +
-                            [Header.name, Body.name].join(', ')
-                        );
+            let allRowsSelected = true;
+            React.Children.forEach(rows, (row) => {
+                if ((row.props.selected || row.props.disabled) === false) {
+                    allRowsSelected = false;
                 }
             });
 
-        const clonedBody = this.cloneBody(body);
-        const emptyBody = (clonedBody && React.Children.count(clonedBody.props.children) === 0);
-        const allRowsSelected = (clonedBody && !emptyBody) ? this.checkAllRowsSelected(clonedBody) : false;
-        const clonedHeader = this.cloneHeader(header, allRowsSelected);
+            return allRowsSelected;
+        };
 
-        const tableClass = classNames(
-            tableStyles.tableContainer,
-            tableStyles[skin],
-            {
-                [tableStyles.hasButtons]: buttons.length > 0,
+        self.createTablePlaceholderArea = () => {
+            const {placeholderText} = self.props;
+
+            return (
+                <div className={tableStyles.tablePlaceholderArea}>
+                    <Icon className={tableStyles.tablePlaceholderIcon} name={PLACEHOLDER_ICON} />
+                    {placeholderText &&
+                        <div className={tableStyles.tablePlaceholderText}>
+                            {placeholderText}
+                        </div>
+                    }
+                </div>
+            );
+        };
+
+        self.handleRowExpand = (rowId) => {
+            const {onRowExpand} = self.props;
+            if (onRowExpand) {
+                onRowExpand(rowId);
             }
-        );
-        return (
-            <div className={tableClass}>
-                <table className={tableStyles.table}>
-                    {clonedHeader}
-                    {clonedBody}
-                </table>
-                {emptyBody &&
-                    this.createTablePlaceholderArea()
-                }
-            </div>
-        );
-    }
-}
+        };
 
-export default Table;
+        self.handleRowCollapse = (rowId) => {
+            const {onRowCollapse} = self.props;
+            if (onRowCollapse) {
+                onRowCollapse(rowId);
+            }
+        };
+
+        self.handleAllSelectionChange = (checked: boolean) => {
+            const {onAllSelectionChange} = self.props;
+            if (onAllSelectionChange) {
+                onAllSelectionChange(checked);
+            }
+        };
+
+        self.handleRowSelectionChange = (rowId, selected) => {
+            const {onRowSelectionChange} = self.props;
+            if (onRowSelectionChange) {
+                onRowSelectionChange(rowId, selected);
+            }
+        };
+    },
+    statics: {
+        Body,
+        Cell,
+        Header,
+        HeaderCell,
+        Row,
+    },
+});

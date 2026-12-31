@@ -3,6 +3,7 @@ import {action, observable} from 'mobx';
 import {Dialog} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import {AbstractListToolbarAction} from 'sulu-admin-bundle/views';
+import type {ButtonItemConfig} from 'sulu-admin-bundle/containers/Toolbar/types';
 
 class DeleteMediaToolbarAction extends AbstractListToolbarAction {
     @observable showDialog: boolean = false;
@@ -24,7 +25,7 @@ class DeleteMediaToolbarAction extends AbstractListToolbarAction {
         );
     }
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ButtonItemConfig {
         return {
             disabled: this.listStore.selectionIds.length === 0,
             icon: 'su-trash-alt',

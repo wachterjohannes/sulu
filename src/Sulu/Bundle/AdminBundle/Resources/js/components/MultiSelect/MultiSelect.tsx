@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendableGeneric} from '../../compat/extendable';
 import Select from '../Select';
 import {translate} from '../../utils/Translator';
 import type {ReactElement} from 'react';
@@ -12,88 +13,72 @@ type Props<T extends string | number> = Omit<SelectProps<T>, 'allSelectedText' |
     values: Array<T>,
 };
 
-export default class MultiSelect<T extends string | number> extends React.PureComponent<Props<T>> {
-    static defaultProps = {
+interface MultiSelectSelf {
+    readonly displayValue: string,
+    handleSelect: (value: any) => void,
+    isOptionSelected: (option: ReactElement<any>) => boolean,
+}
+
+export default extendableGeneric(function MultiSelect<T extends string | number>(
+    {children, disabled, icon, onClose, skin}: Props<T>,
+    ...[self]: Array<MultiSelectSelf>
+) {
+    return (
+        <Select
+            closeOnSelect={false}
+            disabled={disabled}
+            displayValue={self.displayValue}
+            icon={icon}
+            isOptionSelected={self.isOptionSelected}
+            onClose={onClose}
+            onSelect={self.handleSelect}
+            selectedVisualization="checkbox"
+            skin={skin}
+        >
+            {children}
+        </Select>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         skin: 'default',
         values: [],
-    };
+    },
+    setup(self) {
+        self.isOptionSelected = (option: ReactElement<any>) => self.props.values.includes(option.props.value);
 
-    static Action = Select.Action;
+        self.handleSelect = (value: any) => {
+            const newValues = [...self.props.values];
+            const index = newValues.indexOf(value);
 
-    static Option = Select.Option;
-
-    static Divider = Select.Divider;
-
-    get displayValue(): string {
-        const selectedValues = [];
-        let countOptions = 0;
-
-        React.Children.forEach(this.props.children, (child?: any) => {
-            if (child.type !== MultiSelect.Option) {
-                return;
+            if (index === -1) {
+                newValues.push(value);
+            } else {
+                newValues.splice(index, 1);
             }
 
-            countOptions += 1;
+            self.props.onChange(newValues);
+        };
+    },
+    methods: {
+        get displayValue(): string {
+            const {allSelectedText, children, noneSelectedText} = this.props;
+            const options = (React.Children.toArray(children) as ReactElement<any>[])
+                .filter((child) => child.type === Select.Option);
+            const selectedValues = options
+                .filter((option) => this.isOptionSelected(option))
+                .map((option) => option.props.children.toString());
 
-            if (this.isOptionSelected(child)) {
-                let selectedValue = child.props.children;
-                if (typeof selectedValue !== 'string') {
-                    selectedValue = selectedValue.toString();
-                }
-                selectedValues.push(selectedValue);
+            if (selectedValues.length === 0) {
+                return noneSelectedText || translate('sulu_admin.none_selected');
             }
-        });
 
-        if (selectedValues.length === 0) {
-            const {noneSelectedText} = this.props;
+            if (selectedValues.length === options.length) {
+                return allSelectedText || translate('sulu_admin.all_selected');
+            }
 
-            return noneSelectedText ? noneSelectedText : translate('sulu_admin.none_selected');
-        }
-
-        if (selectedValues.length === countOptions) {
-            const {allSelectedText} = this.props;
-
-            return allSelectedText ? allSelectedText : translate('sulu_admin.all_selected');
-        }
-
-        return selectedValues.join(', ');
-    }
-
-    isOptionSelected: (option: ReactElement<any>) => boolean = (option) => {
-        return this.props.values.includes(option.props.value);
-    };
-
-    handleSelect: (value: T) => void = (value) => {
-        const newValues = [...this.props.values];
-        const index = newValues.indexOf(value);
-
-        if (index === -1) {
-            newValues.push(value);
-        } else {
-            newValues.splice(index, 1);
-        }
-
-        this.props.onChange(newValues);
-    };
-
-    render() {
-        const {children, disabled, icon, onClose, skin} = this.props;
-
-        return (
-            <Select
-                closeOnSelect={false}
-                disabled={disabled}
-                displayValue={this.displayValue}
-                icon={icon}
-                isOptionSelected={this.isOptionSelected}
-                onClose={onClose}
-                onSelect={this.handleSelect}
-                selectedVisualization="checkbox"
-                skin={skin}
-            >
-                {children}
-            </Select>
-        );
-    }
-}
+            return selectedValues.join(', ');
+        },
+    },
+    statics: {Action: Select.Action, Divider: Select.Divider, Option: Select.Option},
+});

@@ -9,6 +9,7 @@ export * from '@original/react-dom';
 import {Component, createElement, useLayoutEffect} from '@original/react';
 import * as ReactDOM from '@original/react-dom';
 import * as client from '@original/react-dom/client';
+import {LegacyContext} from './react';
 
 const original: any = (ReactDOM as any).default || ReactDOM;
 const internals = original.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
@@ -126,7 +127,10 @@ const LegacyRoot = ({callback, element, root}: any) => {
 
 const getInstance = (root: any) => {
     const {child} = root.current._internalRoot.current;
-    const fiber = child && child.child;
+    let fiber = child && child.child;
+    if (fiber && fiber.type === LegacyContext) {
+        fiber = fiber.child;
+    }
 
     return fiber && (fiber.tag === 5 || fiber.tag === 1) ? fiber.stateNode : null;
 };
@@ -164,6 +168,25 @@ const legacyRender = (element: any, container: any, callback: any, hydrate?: boo
 
 export const render = (element: any, container: any, callback?: () => void): any =>
     legacyRender(element, container, callback);
+
+/** Passes the legacy context of the parent on, other contexts were not passed by React 17 either. */
+export const unstable_renderSubtreeIntoContainer = (
+    parent: any,
+    element: any,
+    container: any,
+    callback?: () => void
+): any => {
+    let fiber = parent._reactInternals;
+    while (fiber && fiber.type !== LegacyContext) {
+        fiber = fiber.return;
+    }
+
+    return legacyRender(
+        fiber ? createElement(LegacyContext.Provider, {value: fiber.memoizedProps.value}, element) : element,
+        container,
+        callback
+    );
+};
 
 export const hydrate = (element: any, container: any, callback?: () => void): any =>
     legacyRender(element, container, callback, true);
@@ -232,4 +255,5 @@ export default {
     render,
     unmountComponentAtNode,
     unstable_batchedUpdates,
+    unstable_renderSubtreeIntoContainer,
 };

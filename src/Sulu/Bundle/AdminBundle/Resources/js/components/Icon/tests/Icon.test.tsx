@@ -42,7 +42,7 @@ test('Icon should call the callback on click', async() => {
     render(<Icon className="test" name="su-pen" onClick={onClick} />);
 
     const icon = screen.queryByLabelText('su-pen');
-    await user.click(icon);
+    await user.click(icon!);
 
     expect(onClick).toHaveBeenCalled();
 });
@@ -53,7 +53,7 @@ test('Icon should call the callback on when space is pressed', async() => {
     render(<Icon className="test" name="su-pen" onClick={onClick} />);
 
     const icon = screen.queryByLabelText('su-pen');
-    await user.type(icon, '[Space]');
+    await user.type(icon!, '[Space]');
 
     expect(onClick).toHaveBeenCalled();
 });
@@ -64,7 +64,7 @@ test('Icon should call the callback on when enter is pressed', async() => {
     render(<Icon className="test" name="su-pen" onClick={onClick} />);
 
     const icon = screen.queryByLabelText('su-pen');
-    await user.type(icon, '[Enter]');
+    await user.type(icon!, '[Enter]');
 
     expect(onClick).toHaveBeenCalled();
 });
@@ -75,4 +75,19 @@ test('Should call the given iconRef callback', () => {
 
     const icon = screen.queryByLabelText('su-pen');
     expect(iconRefSpy).toHaveBeenCalledWith(icon);
+});
+
+test('Subclasses can override members', async() => {
+    const user = userEvent.setup();
+    const clickSpy = jest.fn();
+    const onClick = jest.fn();
+    class CustomIcon extends Icon {
+        handleClick = clickSpy;
+    }
+
+    render(<CustomIcon name="su-pen" onClick={onClick} />);
+    await user.click(screen.getByLabelText('su-pen'));
+
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
 });

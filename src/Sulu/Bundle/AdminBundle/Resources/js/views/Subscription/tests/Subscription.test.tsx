@@ -39,16 +39,17 @@ const payload = {
     },
 };
 
+const viewProps: any = {};
+
 beforeEach(() => {
     setSubscriptionConfig({
         contactEmail: 'admin@example.com',
         route: 'sulu_ai_platform.subscription',
     });
 
-    symfonyRouting.generate.mockImplementation((route) => '/' + route);
+    jest.mocked(symfonyRouting.generate).mockImplementation((route) => '/' + route);
 
-    // @ts-ignore
-    translate.mockImplementation((key, parameters?: Record<string, any> | null | undefined) => {
+    (translate as jest.Mock).mockImplementation((key, parameters?: Record<string, any> | null | undefined) => {
         if (!parameters) {
             return key;
         }
@@ -58,10 +59,9 @@ beforeEach(() => {
 });
 
 test('renders the subscription and credit data', async() => {
-    Requester.get.mockReturnValue(Promise.resolve(payload));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(payload));
 
-    // @ts-ignore
-    render(<Subscription />);
+    render(<Subscription {...viewProps} />);
 
     expect(await screen.findByText('sulu_ai_platform.subscription_type_base + Starter')).toBeInTheDocument();
     expect(screen.getByText('sulu_ai_platform.subscription_status_active')).toBeInTheDocument();
@@ -81,7 +81,7 @@ test('renders the subscription and credit data', async() => {
 });
 
 test('renders the scheduled cancellation status', async() => {
-    Requester.get.mockReturnValue(Promise.resolve({
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...payload,
         subscription: {
             ...payload.subscription,
@@ -89,8 +89,7 @@ test('renders the scheduled cancellation status', async() => {
         },
     }));
 
-    // @ts-ignore
-    render(<Subscription />);
+    render(<Subscription {...viewProps} />);
 
     expect(
         await screen.findByText(/sulu_ai_platform\.subscription_status_will_be_canceled/)
@@ -102,10 +101,9 @@ test('hides the contact box without a contact email', async() => {
         contactEmail: undefined,
         route: 'sulu_ai_platform.subscription',
     });
-    Requester.get.mockReturnValue(Promise.resolve(payload));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(payload));
 
-    // @ts-ignore
-    render(<Subscription />);
+    render(<Subscription {...viewProps} />);
 
     expect(await screen.findByText('sulu_ai_platform.subscription_status_active')).toBeInTheDocument();
     expect(screen.queryByText('sulu_ai_platform.subscription_contact_text')).not.toBeInTheDocument();
@@ -113,15 +111,25 @@ test('hides the contact box without a contact email', async() => {
 
 test('renders the error state and retries on click', async() => {
     const user = userEvent.setup();
-    Requester.get.mockReturnValueOnce(Promise.reject(new Error('failed')));
+    (Requester.get as jest.Mock).mockReturnValueOnce(Promise.reject(new Error('failed')));
 
-    // @ts-ignore
-    render(<Subscription />);
+    render(<Subscription {...viewProps} />);
 
     expect(await screen.findByText('sulu_ai_platform.subscription_unavailable')).toBeInTheDocument();
 
-    Requester.get.mockReturnValueOnce(Promise.resolve(payload));
+    (Requester.get as jest.Mock).mockReturnValueOnce(Promise.resolve(payload));
     await user.click(screen.getByRole('button', {name: 'sulu_admin.try_again'}));
 
     expect(await screen.findByText('sulu_ai_platform.subscription_status_active')).toBeInTheDocument();
+});
+
+test('Should call "load" overridden by a subclass', async() => {
+    const spy = jest.fn();
+    class ExtendedSubscription extends Subscription {
+        load = spy;
+    }
+
+    render(<ExtendedSubscription {...viewProps} />);
+
+    expect(spy).toHaveBeenCalled();
 });

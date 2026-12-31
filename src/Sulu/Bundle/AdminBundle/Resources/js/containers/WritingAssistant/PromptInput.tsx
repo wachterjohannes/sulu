@@ -1,9 +1,10 @@
-import React, {Component} from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import React from 'react';
+import {action, extendObservable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import {Button, Checkbox, DropdownButton, Icon, Input, SingleSelect} from '../../components';
 import Tooltip from '../../components/Tooltip';
 import promptInputStyles from './prompt-input.scss';
+import type {ReactNode} from 'react';
 
 type Props = {
     canIncludeContentContext?: boolean,
@@ -45,175 +46,185 @@ type Props = {
 const DEFAULT_PREDEFINED_PROMPT_ICON = 'fa-terminal';
 const VISIBLE_PREDEFINED_PROMPTS = 3;
 
+type Self = {
+    handleInputChange: (message?: string | null | undefined) => void,
+    handleKeyPress: (key?: string | null | undefined) => void,
+    handleSendMessage: () => void,
+    messageInput: string,
+    props: Props,
+    renderContentContextCheckbox: () => ReactNode,
+    renderExperts: () => ReactNode,
+    renderPredefinedPrompts: () => ReactNode,
+};
+
 /**
  * @internal
  */
-@observer
-class PromptInput extends Component<Props> {
-    @observable messageInput: string = '';
+export default extendable(function PromptInput(props: Props, self: Self) {
+    const {
+        disabled,
+        expertsLabel,
+        messages: {
+            addMessage: addMessageMessage,
+            send: sendMessage,
+        },
+    } = props;
 
-    @action handleInputChange = (message?: string | null | undefined) => {
-        this.messageInput = message || '';
-    };
-
-    @action handleSendMessage = () => {
-        const {disabled, onAddMessage} = this.props;
-
-        if (disabled) {
-            return;
-        }
-
-        const messageInput = this.messageInput.trim();
-        this.messageInput = '';
-        if (messageInput !== '') {
-            void onAddMessage(messageInput);
-        }
-    };
-
-    handleKeyPress = (key?: string | null | undefined) => {
-        if (key === 'Enter') {
-            this.handleSendMessage();
-        }
-    };
-
-    renderExperts = () => {
-        const {disabled, experts} = this.props;
-
-        if (experts.type !== 'select') {
-            return <span className={promptInputStyles.singleExpert}>{experts.text}</span>;
-        }
-
-        return (
-            <div className={promptInputStyles.expertSelect}>
-                <SingleSelect disabled={disabled} onChange={experts.handleClick} value={experts.selected}>
-                    {experts.options.map((option) => (
-                        <SingleSelect.Option key={option.id} value={option.id}>
-                            {option.name}
-                        </SingleSelect.Option>
-                    ))}
-                </SingleSelect>
+    return (
+        <div className={promptInputStyles.inputContainer}>
+            <div className={promptInputStyles.options}>
+                <span className={promptInputStyles.label}>{expertsLabel}:</span>
+                {self.renderExperts()}
+                {self.renderContentContextCheckbox()}
             </div>
-        );
-    };
-
-    renderPredefinedPrompts = () => {
-        const {disabled, isLoading, predefinedPrompts} = this.props;
-
-        if (!predefinedPrompts || predefinedPrompts.options.length === 0) {
-            return null;
-        }
-
-        // the most used prompts stay within reach, the rest would otherwise wrap into additional rows
-        const buttons = predefinedPrompts.options.slice(0, VISIBLE_PREDEFINED_PROMPTS);
-        const remaining = predefinedPrompts.options.slice(VISIBLE_PREDEFINED_PROMPTS);
-
-        return (
-            <div className={promptInputStyles.predefinedPrompts}>
-                <span className={promptInputStyles.label}>{predefinedPrompts.label}:</span>
-                {buttons.map((option) => (
+            <div className={promptInputStyles.panel}>
+                {self.renderPredefinedPrompts()}
+                <div className={promptInputStyles.input}>
+                    <Input
+                        disabled={disabled}
+                        onChange={self.handleInputChange}
+                        onKeyPress={self.handleKeyPress}
+                        placeholder={addMessageMessage}
+                        type="text"
+                        value={self.messageInput}
+                    />
                     <Button
-                        disabled={disabled || isLoading}
-                        icon={option.icon || DEFAULT_PREDEFINED_PROMPT_ICON}
-                        key={option.id}
-                        onClick={predefinedPrompts.handleClick}
-                        size="small"
-                        skin="secondary"
-                        value={option.id}
-                    >{option.name}</Button>
-                ))}
-                {remaining.length > 0 &&
-                    <DropdownButton
-                        icon={DEFAULT_PREDEFINED_PROMPT_ICON}
-                        label={predefinedPrompts.moreLabel}
-                        skin="secondary"
-                    >
-                        {remaining.map((option) => (
-                            <DropdownButton.Item
-                                disabled={disabled || isLoading}
-                                key={option.id}
-                                onClick={predefinedPrompts.handleClick}
-                                value={option.id}
-                            >
+                        disabled={disabled || (self.messageInput?.trim() ?? '') === ''}
+                        onClick={self.handleSendMessage}
+                        skin="primary"
+                    >{sendMessage}</Button>
+                </div>
+            </div>
+        </div>
+    );
+}, {
+    setup(self) {
+        extendObservable(self, {
+            messageInput: '',
+        });
+
+        self.handleInputChange = action((message?: string | null | undefined) => {
+            self.messageInput = message || '';
+        });
+
+        self.handleSendMessage = action(() => {
+            const {disabled, onAddMessage} = self.props;
+
+            if (disabled) {
+                return;
+            }
+
+            const messageInput = self.messageInput.trim();
+            self.messageInput = '';
+            if (messageInput !== '') {
+                void onAddMessage(messageInput);
+            }
+        });
+
+        self.handleKeyPress = (key?: string | null | undefined) => {
+            if (key === 'Enter') {
+                self.handleSendMessage();
+            }
+        };
+
+        self.renderExperts = () => {
+            const {disabled, experts} = self.props;
+
+            if (experts.type !== 'select') {
+                return <span className={promptInputStyles.singleExpert}>{experts.text}</span>;
+            }
+
+            return (
+                <div className={promptInputStyles.expertSelect}>
+                    <SingleSelect disabled={disabled} onChange={experts.handleClick} value={experts.selected}>
+                        {experts.options.map((option) => (
+                            <SingleSelect.Option key={option.id} value={option.id}>
                                 {option.name}
-                            </DropdownButton.Item>
+                            </SingleSelect.Option>
                         ))}
-                    </DropdownButton>
-                }
-            </div>
-        );
-    };
-
-    renderContentContextCheckbox = () => {
-        const {
-            canIncludeContentContext,
-            disabled,
-            includeContentContext,
-            includeContentContextInfo,
-            includeContentContextLabel,
-            onIncludeContentContextChange,
-        } = this.props;
-
-        if (!canIncludeContentContext) {
-            return null;
-        }
-
-        return (
-            <div className={promptInputStyles.contentContextCheckbox}>
-                <Checkbox
-                    checked={includeContentContext}
-                    disabled={disabled}
-                    onChange={onIncludeContentContextChange}
-                    size="small"
-                >
-                    {includeContentContextLabel}
-                </Checkbox>
-                {includeContentContextInfo &&
-                    <Tooltip label={includeContentContextInfo}>
-                        <Icon className={promptInputStyles.infoIcon} name="su-exclamation-circle" />
-                    </Tooltip>
-                }
-            </div>
-        );
-    };
-
-    render() {
-        const {
-            disabled,
-            expertsLabel,
-            messages: {
-                addMessage: addMessageMessage,
-                send: sendMessage,
-            },
-        } = this.props;
-
-        return (
-            <div className={promptInputStyles.inputContainer}>
-                <div className={promptInputStyles.options}>
-                    <span className={promptInputStyles.label}>{expertsLabel}:</span>
-                    {this.renderExperts()}
-                    {this.renderContentContextCheckbox()}
+                    </SingleSelect>
                 </div>
-                <div className={promptInputStyles.panel}>
-                    {this.renderPredefinedPrompts()}
-                    <div className={promptInputStyles.input}>
-                        <Input
-                            disabled={disabled}
-                            onChange={this.handleInputChange}
-                            onKeyPress={this.handleKeyPress}
-                            placeholder={addMessageMessage}
-                            type="text"
-                            value={this.messageInput}
-                        />
+            );
+        };
+
+        self.renderPredefinedPrompts = () => {
+            const {disabled, isLoading, predefinedPrompts} = self.props;
+
+            if (!predefinedPrompts || predefinedPrompts.options.length === 0) {
+                return null;
+            }
+
+            // the most used prompts stay within reach, the rest would otherwise wrap into additional rows
+            const buttons = predefinedPrompts.options.slice(0, VISIBLE_PREDEFINED_PROMPTS);
+            const remaining = predefinedPrompts.options.slice(VISIBLE_PREDEFINED_PROMPTS);
+
+            return (
+                <div className={promptInputStyles.predefinedPrompts}>
+                    <span className={promptInputStyles.label}>{predefinedPrompts.label}:</span>
+                    {buttons.map((option) => (
                         <Button
-                            disabled={disabled || (this.messageInput?.trim() ?? '') === ''}
-                            onClick={this.handleSendMessage}
-                            skin="primary"
-                        >{sendMessage}</Button>
-                    </div>
+                            disabled={disabled || isLoading}
+                            icon={option.icon || DEFAULT_PREDEFINED_PROMPT_ICON}
+                            key={option.id}
+                            onClick={predefinedPrompts.handleClick}
+                            size="small"
+                            skin="secondary"
+                            value={option.id}
+                        >{option.name}</Button>
+                    ))}
+                    {remaining.length > 0 &&
+                        <DropdownButton
+                            icon={DEFAULT_PREDEFINED_PROMPT_ICON}
+                            label={predefinedPrompts.moreLabel}
+                            skin="secondary"
+                        >
+                            {remaining.map((option) => (
+                                <DropdownButton.Item
+                                    disabled={disabled || isLoading}
+                                    key={option.id}
+                                    onClick={predefinedPrompts.handleClick}
+                                    value={option.id}
+                                >
+                                    {option.name}
+                                </DropdownButton.Item>
+                            ))}
+                        </DropdownButton>
+                    }
                 </div>
-            </div>
-        );
-    }
-}
+            );
+        };
 
-export default PromptInput;
+        self.renderContentContextCheckbox = () => {
+            const {
+                canIncludeContentContext,
+                disabled,
+                includeContentContext,
+                includeContentContextInfo,
+                includeContentContextLabel,
+                onIncludeContentContextChange,
+            } = self.props;
+
+            if (!canIncludeContentContext) {
+                return null;
+            }
+
+            return (
+                <div className={promptInputStyles.contentContextCheckbox}>
+                    <Checkbox
+                        checked={includeContentContext}
+                        disabled={disabled}
+                        onChange={onIncludeContentContextChange}
+                        size="small"
+                    >
+                        {includeContentContextLabel}
+                    </Checkbox>
+                    {includeContentContextInfo &&
+                        <Tooltip label={includeContentContextInfo}>
+                            <Icon className={promptInputStyles.infoIcon} name="su-exclamation-circle" />
+                        </Tooltip>
+                    }
+                </div>
+            );
+        };
+    },
+});

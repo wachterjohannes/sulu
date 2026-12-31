@@ -1,4 +1,5 @@
 import React, {Fragment} from 'react';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import suggestionStyles from './suggestion.scss';
 import type {ReactNode} from 'react';
@@ -12,97 +13,96 @@ type Props = {
     value: Record<string, any>,
 };
 
-export default class Suggestion extends React.PureComponent<Props> {
-    static defaultProps = {
+export default extendable(function Suggestion(props: Props, self) {
+    const {
+        minWidth,
+        icon,
+        children,
+    } = props;
+
+    return (
+        <li
+            className={suggestionStyles.suggestionItem}
+            style={{minWidth: minWidth + 'px'}}
+        >
+            <button
+                className={suggestionStyles.suggestion}
+                onClick={self.handleClick}
+                type="button"
+            >
+                {icon &&
+                    <Icon
+                        className={suggestionStyles.icon}
+                        name={icon}
+                    />
+                }
+                {typeof children === 'string' &&
+                    self.highlightMatchingTextPart(children)
+                }
+                {typeof children === 'function' &&
+                    children(self.highlightMatchingTextPart)
+                }
+            </button>
+        </li>
+    );
+}, {
+    defaultProps: {
         minWidth: 0,
         query: '',
-    };
-
-    highlightMatchingTextPart = (text: string) => {
-        if (!text) {
-            return null;
-        }
-
-        if (!this.props.query) {
-            return text;
-        }
-
-        let matcher;
-        let splittedText;
-        let highlightedWords = [];
-        try {
-            // try to match all highlighted parts using case insensitive regular expression
-            matcher = new RegExp(this.props.query, 'gi');
-            splittedText = text.split(matcher);
-            highlightedWords = text.match(matcher);
-        } catch (e) {
-            // fallback to highlight first exact match if given query is an invalid regular expression like "*"
-            splittedText = text.split(this.props.query);
-            highlightedWords = [];
-            for (let i = 0; i < splittedText.length - 1; i++) {
-                highlightedWords.push(this.props.query);
+    },
+    setup(self) {
+        self.highlightMatchingTextPart = (text: string) => {
+            if (!text) {
+                return null;
             }
-        }
 
-        return (
-            <span>
-                {splittedText.map((splitText, index) => {
-                    return (
-                        <Fragment key={'suggestion.' + index}>
-                            {splitText}
-                            {highlightedWords && highlightedWords[index]
-                                ? <strong>{highlightedWords[index]}</strong>
-                                : null
-                            }
-                        </Fragment>
-                    );
-                })}
-            </span>
-        );
-    };
+            if (!self.props.query) {
+                return text;
+            }
 
-    handleClick = () => {
-        const {
-            value,
-            onSelect,
-        } = this.props;
+            let matcher;
+            let splittedText;
+            let highlightedWords: Array<string> | null = [];
+            try {
+                // try to match all highlighted parts using case insensitive regular expression
+                matcher = new RegExp(self.props.query, 'gi');
+                splittedText = text.split(matcher);
+                highlightedWords = text.match(matcher);
+            } catch (e) {
+                // fallback to highlight first exact match if given query is an invalid regular expression like "*"
+                splittedText = text.split(self.props.query);
+                highlightedWords = [];
+                for (let i = 0; i < splittedText.length - 1; i++) {
+                    highlightedWords.push(self.props.query);
+                }
+            }
 
-        if (onSelect) {
-            onSelect(value);
-        }
-    };
+            return (
+                <span>
+                    {splittedText.map((splitText, index) => {
+                        return (
+                            <Fragment key={'suggestion.' + index}>
+                                {splitText}
+                                {highlightedWords && highlightedWords[index]
+                                    ? <strong>{highlightedWords[index]}</strong>
+                                    : null
+                                }
+                            </Fragment>
+                        );
+                    })}
+                </span>
+            );
+        };
 
-    render() {
-        const {
-            minWidth,
-            icon,
-            children,
-        } = this.props;
+        self.handleClick = () => {
+            const {
+                value,
+                onSelect,
+            } = self.props;
 
-        return (
-            <li
-                className={suggestionStyles.suggestionItem}
-                style={{minWidth: minWidth + 'px'}}
-            >
-                <button
-                    className={suggestionStyles.suggestion}
-                    onClick={this.handleClick}
-                    type="button"
-                >
-                    {icon &&
-                        <Icon
-                            className={suggestionStyles.icon}
-                            name={icon}
-                        />
-                    }
-                    {typeof children === 'string' &&
-                        this.highlightMatchingTextPart(children)
-                    }
-                    {typeof children === 'function' &&
-                        children(this.highlightMatchingTextPart)
-                    }
-                </button>
-            </li>
-        );
-    }
-}
+            if (onSelect) {
+                onSelect(value);
+            }
+        };
+    },
+});

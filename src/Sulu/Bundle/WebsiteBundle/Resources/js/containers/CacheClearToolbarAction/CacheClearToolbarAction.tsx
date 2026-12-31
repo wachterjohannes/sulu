@@ -3,6 +3,7 @@ import {action, observable} from 'mobx';
 import {Dialog} from 'sulu-admin-bundle/components';
 import {Requester} from 'sulu-admin-bundle/services';
 import {buildQueryString, translate} from 'sulu-admin-bundle/utils';
+import type {ButtonItemConfig} from 'sulu-admin-bundle/containers/Toolbar/types';
 
 export default class CacheClearToolbarAction {
     static clearCacheEndpoint: string;
@@ -34,7 +35,7 @@ export default class CacheClearToolbarAction {
         );
     }
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ButtonItemConfig {
         return {
             icon: 'su-paint',
             label: translate('sulu_website.cache_clear'),

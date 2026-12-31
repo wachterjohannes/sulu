@@ -1,7 +1,10 @@
 import React from 'react';
+import {extendableGeneric} from '../../compat/extendable';
 import Row from './Row';
-import type {ReactNode} from 'react';
+import type {ComponentProps, ReactElement, ReactNode} from 'react';
 import type {ButtonConfig, SelectMode} from './types';
+
+type RowElement = ReactElement<ComponentProps<typeof Row>>;
 
 type Props<T extends number | string> = {
     /** @ignore */
@@ -19,63 +22,72 @@ type Props<T extends number | string> = {
     selectMode?: SelectMode,
 };
 
-export default class Body<T extends number | string> extends React.PureComponent<Props<T>> {
-    static defaultProps = {
+interface BodySelf<T extends number | string = any> {
+    cloneRows: (originalRows?: ReactNode | null | undefined) => Array<RowElement> | undefined,
+    handleRowCollapse: (rowId: T) => void,
+    handleRowExpand: (rowId: T) => void,
+    handleRowSelectionChange: (rowId: T, selected?: boolean) => void,
+    props: Props<T>,
+}
+
+export default extendableGeneric(function Body<T extends number | string>(
+    {children}: Props<T>,
+    ...[self]: Array<BodySelf<T>>
+) {
+    const rows = self.cloneRows(children);
+
+    return (
+        <tbody>
+            {rows}
+        </tbody>
+    );
+}, {
+    defaultProps: {
         selectInFirstCell: false,
         selectMode: 'none',
-    };
-
-    cloneRows = (originalRows?: ReactNode | null | undefined) => {
-        if (!originalRows) {
-            return undefined;
-        }
-
-        const {buttons, selectMode} = this.props;
-        return React.Children.map(originalRows, (row, index) => React.cloneElement(
-            row,
-            {
-                buttons,
-                ...row.props,
-                key: `body-row-${index}`,
-                rowIndex: index,
-                selectMode,
-                selectInFirstCell: this.props.selectInFirstCell,
-                onSelectionChange: this.props.onRowSelectionChange ? this.handleRowSelectionChange : undefined,
-                onExpand: this.handleRowExpand,
-                onCollapse: this.handleRowCollapse,
+    },
+    setup(self: BodySelf<any>) {
+        self.cloneRows = (originalRows?: ReactNode | null | undefined) => {
+            if (!originalRows) {
+                return undefined;
             }
-        ));
-    };
 
-    handleRowSelectionChange: (rowId: T, selected?: boolean) => void = (rowId, selected) => {
-        const {onRowSelectionChange} = this.props;
-        if (onRowSelectionChange) {
-            onRowSelectionChange(rowId, selected);
-        }
-    };
+            const {buttons, selectMode} = self.props;
+            return React.Children.map(originalRows as RowElement[], (row, index) => React.cloneElement(
+                row,
+                {
+                    buttons,
+                    ...row.props,
+                    key: `body-row-${index}`,
+                    rowIndex: index,
+                    selectMode,
+                    selectInFirstCell: self.props.selectInFirstCell,
+                    onSelectionChange: self.props.onRowSelectionChange ? self.handleRowSelectionChange : undefined,
+                    onExpand: self.handleRowExpand,
+                    onCollapse: self.handleRowCollapse,
+                }
+            ));
+        };
 
-    handleRowExpand: (rowId: T) => void = (rowId) => {
-        const {onRowExpand} = this.props;
-        if (onRowExpand) {
-            onRowExpand(rowId);
-        }
-    };
+        self.handleRowSelectionChange = (rowId, selected) => {
+            const {onRowSelectionChange} = self.props;
+            if (onRowSelectionChange) {
+                onRowSelectionChange(rowId, selected);
+            }
+        };
 
-    handleRowCollapse: (rowId: T) => void = (rowId) => {
-        const {onRowCollapse} = this.props;
-        if (onRowCollapse) {
-            onRowCollapse(rowId);
-        }
-    };
+        self.handleRowExpand = (rowId) => {
+            const {onRowExpand} = self.props;
+            if (onRowExpand) {
+                onRowExpand(rowId);
+            }
+        };
 
-    render() {
-        const {children} = this.props;
-        const rows = this.cloneRows(children);
-
-        return (
-            <tbody>
-                {rows}
-            </tbody>
-        );
-    }
-}
+        self.handleRowCollapse = (rowId) => {
+            const {onRowCollapse} = self.props;
+            if (onRowCollapse) {
+                onRowCollapse(rowId);
+            }
+        };
+    },
+});

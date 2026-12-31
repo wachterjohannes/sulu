@@ -178,3 +178,20 @@ test('The popover should pass its child ref to the parent', () => {
 
     expect(popoverChildRefSpy.mock.calls[0][0].innerHTML).toEqual('<div>My item 1</div>');
 });
+
+test('A subclass can override updateDimensions', () => {
+    const spy = jest.fn();
+    class ExtendedPopover extends (Popover as any) {
+        updateDimensions = spy;
+    }
+    const Component = ExtendedPopover as unknown as typeof Popover;
+    const renderPopover = (open: boolean) => (
+        <Component anchorElement={getMockedAnchorEl()} open={open}>
+            {(setPopoverRef, styles) => <div ref={setPopoverRef} style={styles}>Content</div>}
+        </Component>
+    );
+    const {rerender} = render(renderPopover(false));
+    rerender(renderPopover(true));
+
+    expect(spy).toHaveBeenCalled();
+});

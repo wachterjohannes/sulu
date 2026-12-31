@@ -1,5 +1,5 @@
 import React from 'react';
-import {observer} from 'mobx-react';
+import {extendable} from '../../../compat/extendable';
 import FormContainer from '../../../containers/Form';
 import suggestionColumnStyles from './suggestionColumn.scss';
 import type {FormStoreInterface} from '../../../containers';
@@ -19,21 +19,18 @@ type Props = {
  * While the store is not ready yet, the card just stays empty - the regenerate button carries
  * its own loading indicator instead.
  */
-@observer
-export default class SuggestionColumn extends React.Component<Props> {
-    render(): ReactNode {
-        const {children, heading, store} = this.props;
+export default extendable(function SuggestionColumn(props: Props) {
+    const {children, heading, store} = props;
 
-        return (
-            <div className={suggestionColumnStyles.column}>
-                {heading && <div className={suggestionColumnStyles.heading}>{heading}</div>}
+    return (
+        <div className={suggestionColumnStyles.column}>
+            {heading && <div className={suggestionColumnStyles.heading}>{heading}</div>}
 
-                <div className={suggestionColumnStyles.card}>
-                    {store && <FormContainer onSubmit={noop} store={store} />}
+            <div className={suggestionColumnStyles.card}>
+                {store && <FormContainer onSubmit={noop} store={store} />}
 
-                    {children}
-                </div>
+                {children}
             </div>
-        );
-    }
-}
+        </div>
+    );
+});

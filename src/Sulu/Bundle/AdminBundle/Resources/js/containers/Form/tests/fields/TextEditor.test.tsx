@@ -33,8 +33,7 @@ test('Pass props correctly to TextEditor', () => {
     const options = {};
 
     const locale = observable.box('en');
-    // @ts-ignore
-    formInspector.locale = locale;
+    (formInspector as any).locale = locale;
 
     render(
         <TextEditor
@@ -65,8 +64,7 @@ test('Pass content locale from user to TextEditor if form has no locale', () => 
     const finishSpy = jest.fn();
     const options = {};
 
-    // @ts-ignore
-    userStore.contentLocale = 'de';
+    (userStore as any).contentLocale = 'de';
 
     render(
         <TextEditor

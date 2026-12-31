@@ -1,6 +1,6 @@
 import React from 'react';
-import {computed, toJS} from 'mobx';
-import {observer} from 'mobx-react';
+import {computed, decorate, toJS} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {DropdownButton, Form} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import Email from './Email';
@@ -16,9 +16,130 @@ type Props = {
     value: ContactDetailsValue,
 };
 
-@observer
-class ContactDetails extends React.Component<Props> {
-    static defaultProps = {
+interface ContactDetailsSelf {
+    getEmptyEntry(type: string): any,
+    addEntry: (type: string) => void,
+    handleEmailAddClick: () => void,
+    handlePhoneAddClick: () => void,
+    handleWebsiteAddClick: () => void,
+    handleFaxAddClick: () => void,
+    handleSocialMediaAddClick: () => void,
+    updateValue: (
+        type: string,
+        index: number,
+        property: string,
+        updatedValue?: string | null | undefined | number
+    ) => void,
+    handleEmailChange: (index: number, email?: string | null | undefined) => void,
+    handlePhoneChange: (index: number, phone?: string | null | undefined) => void,
+    handleWebsiteChange: (index: number, website?: string | null | undefined) => void,
+    handleFaxChange: (index: number, fax?: string | null | undefined) => void,
+    handleUsernameChange: (index: number, username?: string | null | undefined) => void,
+    removeEntry: (type: string, removeIndex: number) => void,
+    handleEmailRemove: (removeIndex: number) => void,
+    handlePhoneRemove: (removeIndex: number) => void,
+    handleWebsiteRemove: (removeIndex: number) => void,
+    handleFaxRemove: (removeIndex: number) => void,
+    handleSocialMediaRemove: (removeIndex: number) => void,
+    handleEmailTypeChange: (index: number, type: number) => void,
+    handlePhoneTypeChange: (index: number, type: number) => void,
+    handleWebsiteTypeChange: (index: number, type: number) => void,
+    handleFaxTypeChange: (index: number, type: number) => void,
+    handleSocialMediaTypeChange: (index: number, type: number) => void,
+    get emails(): Array<EmailType>,
+    get phones(): Array<PhoneType>,
+}
+
+const ContactDetails = extendable(function ContactDetails(props: Props, self: ContactDetailsSelf) {
+    const {onBlur, value} = props;
+
+    const {faxes, socialMedia, websites} = value;
+
+    return (
+        <Form>
+            {self.emails.map((email, index) => (
+                <Email
+                    email={email.email}
+                    index={index}
+                    key={index}
+                    onBlur={onBlur}
+                    onEmailChange={self.handleEmailChange}
+                    onRemove={self.handleEmailRemove}
+                    onTypeChange={self.handleEmailTypeChange}
+                    type={email.emailType}
+                />
+            ))}
+            {self.phones.map((phone, index) => (
+                <Phone
+                    index={index}
+                    key={index}
+                    onBlur={onBlur}
+                    onPhoneChange={self.handlePhoneChange}
+                    onRemove={self.handlePhoneRemove}
+                    onTypeChange={self.handlePhoneTypeChange}
+                    phone={phone.phone}
+                    type={phone.phoneType}
+                />
+            ))}
+            {faxes.map((fax, index) => (
+                <Fax
+                    fax={fax.fax}
+                    index={index}
+                    key={index}
+                    onBlur={onBlur}
+                    onFaxChange={self.handleFaxChange}
+                    onRemove={self.handleFaxRemove}
+                    onTypeChange={self.handleFaxTypeChange}
+                    type={fax.faxType}
+                />
+            ))}
+            {websites.map((website, index) => (
+                <Website
+                    index={index}
+                    key={index}
+                    onBlur={onBlur}
+                    onRemove={self.handleWebsiteRemove}
+                    onTypeChange={self.handleWebsiteTypeChange}
+                    onWebsiteChange={self.handleWebsiteChange}
+                    type={website.websiteType}
+                    website={website.website}
+                />
+            ))}
+            {socialMedia.map((socialMedia, index) => (
+                <SocialMedia
+                    index={index}
+                    key={index}
+                    onBlur={onBlur}
+                    onRemove={self.handleSocialMediaRemove}
+                    onTypeChange={self.handleSocialMediaTypeChange}
+                    onUsernameChange={self.handleUsernameChange}
+                    type={socialMedia.socialMediaType}
+                    username={socialMedia.username}
+                />
+            ))}
+            <Form.Field colSpan={6} label={translate('sulu_contact.contact_details')}>
+                <DropdownButton icon="su-plus" label={translate('sulu_admin.add')}>
+                    <DropdownButton.Item onClick={self.handleEmailAddClick}>
+                        {translate('sulu_contact.email')}
+                    </DropdownButton.Item>
+                    <DropdownButton.Item onClick={self.handlePhoneAddClick}>
+                        {translate('sulu_contact.phone')}
+                    </DropdownButton.Item>
+                    <DropdownButton.Item onClick={self.handleFaxAddClick}>
+                        {translate('sulu_contact.fax')}
+                    </DropdownButton.Item>
+                    <DropdownButton.Item onClick={self.handleWebsiteAddClick}>
+                        {translate('sulu_contact.website')}
+                    </DropdownButton.Item>
+                    <DropdownButton.Item onClick={self.handleSocialMediaAddClick}>
+                        {translate('sulu_contact.social_media')}
+                    </DropdownButton.Item>
+                </DropdownButton>
+            </Form.Field>
+        </Form>
+    );
+}, {
+    defaultProps: {
         value: {
             emails: [],
             faxes: [],
@@ -26,246 +147,168 @@ class ContactDetails extends React.Component<Props> {
             socialMedia: [],
             websites: [],
         },
-    };
+    },
+    setup(self) {
+        self.addEntry = (type: string) => {
+            const {onBlur, onChange, value} = self.props;
+            onChange({...value, [type]: value[type].concat(self.getEmptyEntry(type))});
+            onBlur();
+        };
 
-    getEmptyEntry(type: string) {
-        switch (type) {
-            case 'emails':
-                return {email: undefined, emailType: Email.types[0].value};
-            case 'phones':
-                return {phone: undefined, phoneType: Phone.types[0].value};
-            case 'websites':
-                return {website: undefined, websiteType: Website.types[0].value};
-            case 'faxes':
-                return {fax: undefined, faxType: Fax.types[0].value};
-            case 'socialMedia':
-                return {socialMediaType: SocialMedia.types[0].value, username: undefined};
-        }
-    }
+        self.handleEmailAddClick = () => {
+            self.addEntry('emails');
+        };
 
-    addEntry = (type: string) => {
-        const {onBlur, onChange, value} = this.props;
-        onChange({...value, [type]: value[type].concat(this.getEmptyEntry(type))});
-        onBlur();
-    };
+        self.handlePhoneAddClick = () => {
+            self.addEntry('phones');
+        };
 
-    handleEmailAddClick = () => {
-        this.addEntry('emails');
-    };
+        self.handleWebsiteAddClick = () => {
+            self.addEntry('websites');
+        };
 
-    handlePhoneAddClick = () => {
-        this.addEntry('phones');
-    };
+        self.handleFaxAddClick = () => {
+            self.addEntry('faxes');
+        };
 
-    handleWebsiteAddClick = () => {
-        this.addEntry('websites');
-    };
+        self.handleSocialMediaAddClick = () => {
+            self.addEntry('socialMedia');
+        };
 
-    handleFaxAddClick = () => {
-        this.addEntry('faxes');
-    };
+        self.updateValue = (
+            type: string,
+            index: number,
+            property: string,
+            updatedValue?: string | null | undefined | number
+        ) => {
+            const {onChange, value} = self.props;
 
-    handleSocialMediaAddClick = () => {
-        this.addEntry('socialMedia');
-    };
+            const newValue = toJS(value);
+            const typeEntries = newValue[type];
+            if (typeEntries[index] === undefined) {
+                typeEntries[index] = self.getEmptyEntry(type);
+            }
 
-    updateValue = (type: string, index: number, property: string, updatedValue?: string | null | undefined | number) => {
-        const {onChange, value} = this.props;
+            typeEntries[index][property] = updatedValue;
 
-        const newValue = toJS(value);
-        const typeEntries = newValue[type];
-        if (typeEntries[index] === undefined) {
-            typeEntries[index] = this.getEmptyEntry(type);
-        }
+            onChange(newValue);
+        };
 
-        typeEntries[index][property] = updatedValue;
+        self.handleEmailChange = (index: number, email?: string | null | undefined) => {
+            self.updateValue('emails', index, 'email', email);
+        };
 
-        onChange(newValue);
-    };
+        self.handlePhoneChange = (index: number, phone?: string | null | undefined) => {
+            self.updateValue('phones', index, 'phone', phone);
+        };
 
-    handleEmailChange = (index: number, email?: string | null | undefined) => {
-        this.updateValue('emails', index, 'email', email);
-    };
+        self.handleWebsiteChange = (index: number, website?: string | null | undefined) => {
+            self.updateValue('websites', index, 'website', website);
+        };
 
-    handlePhoneChange = (index: number, phone?: string | null | undefined) => {
-        this.updateValue('phones', index, 'phone', phone);
-    };
+        self.handleFaxChange = (index: number, fax?: string | null | undefined) => {
+            self.updateValue('faxes', index, 'fax', fax);
+        };
 
-    handleWebsiteChange = (index: number, website?: string | null | undefined) => {
-        this.updateValue('websites', index, 'website', website);
-    };
+        self.handleUsernameChange = (index: number, username?: string | null | undefined) => {
+            self.updateValue('socialMedia', index, 'username', username);
+        };
 
-    handleFaxChange = (index: number, fax?: string | null | undefined) => {
-        this.updateValue('faxes', index, 'fax', fax);
-    };
+        self.removeEntry = (type: string, removeIndex: number) => {
+            const {onBlur, onChange, value} = self.props;
 
-    handleUsernameChange = (index: number, username?: string | null | undefined) => {
-        this.updateValue('socialMedia', index, 'username', username);
-    };
+            onChange({...value, [type]: value[type].filter((email, index) => index !== removeIndex)});
+            onBlur();
+        };
 
-    removeEntry = (type: string, removeIndex: number) => {
-        const {onBlur, onChange, value} = this.props;
+        self.handleEmailRemove = (removeIndex: number) => {
+            self.removeEntry('emails', removeIndex);
+        };
 
-        onChange({...value, [type]: value[type].filter((email, index) => index !== removeIndex)});
-        onBlur();
-    };
+        self.handlePhoneRemove = (removeIndex: number) => {
+            self.removeEntry('phones', removeIndex);
+        };
 
-    handleEmailRemove = (removeIndex: number) => {
-        this.removeEntry('emails', removeIndex);
-    };
+        self.handleWebsiteRemove = (removeIndex: number) => {
+            self.removeEntry('websites', removeIndex);
+        };
 
-    handlePhoneRemove = (removeIndex: number) => {
-        this.removeEntry('phones', removeIndex);
-    };
+        self.handleFaxRemove = (removeIndex: number) => {
+            self.removeEntry('faxes', removeIndex);
+        };
 
-    handleWebsiteRemove = (removeIndex: number) => {
-        this.removeEntry('websites', removeIndex);
-    };
+        self.handleSocialMediaRemove = (removeIndex: number) => {
+            self.removeEntry('socialMedia', removeIndex);
+        };
 
-    handleFaxRemove = (removeIndex: number) => {
-        this.removeEntry('faxes', removeIndex);
-    };
+        self.handleEmailTypeChange = (index: number, type: number) => {
+            self.updateValue('emails', index, 'emailType', type);
+            self.props.onBlur();
+        };
 
-    handleSocialMediaRemove = (removeIndex: number) => {
-        this.removeEntry('socialMedia', removeIndex);
-    };
+        self.handlePhoneTypeChange = (index: number, type: number) => {
+            self.updateValue('phones', index, 'phoneType', type);
+            self.props.onBlur();
+        };
 
-    handleEmailTypeChange = (index: number, type: number) => {
-        this.updateValue('emails', index, 'emailType', type);
-        this.props.onBlur();
-    };
+        self.handleWebsiteTypeChange = (index: number, type: number) => {
+            self.updateValue('websites', index, 'websiteType', type);
+            self.props.onBlur();
+        };
 
-    handlePhoneTypeChange = (index: number, type: number) => {
-        this.updateValue('phones', index, 'phoneType', type);
-        this.props.onBlur();
-    };
+        self.handleFaxTypeChange = (index: number, type: number) => {
+            self.updateValue('faxes', index, 'faxType', type);
+            self.props.onBlur();
+        };
 
-    handleWebsiteTypeChange = (index: number, type: number) => {
-        this.updateValue('websites', index, 'websiteType', type);
-        this.props.onBlur();
-    };
+        self.handleSocialMediaTypeChange = (index: number, type: number) => {
+            self.updateValue('socialMedia', index, 'socialMediaType', type);
+            self.props.onBlur();
+        };
+    },
+    methods: {
+        getEmptyEntry(type: string) {
+            switch (type) {
+                case 'emails':
+                    return {email: undefined, emailType: Email.types[0].value};
+                case 'phones':
+                    return {phone: undefined, phoneType: Phone.types[0].value};
+                case 'websites':
+                    return {website: undefined, websiteType: Website.types[0].value};
+                case 'faxes':
+                    return {fax: undefined, faxType: Fax.types[0].value};
+                case 'socialMedia':
+                    return {socialMediaType: SocialMedia.types[0].value, username: undefined};
+            }
+        },
 
-    handleFaxTypeChange = (index: number, type: number) => {
-        this.updateValue('faxes', index, 'faxType', type);
-        this.props.onBlur();
-    };
+        get emails(): Array<EmailType> {
+            const {value: {emails}} = this.props;
 
-    handleSocialMediaTypeChange = (index: number, type: number) => {
-        this.updateValue('socialMedia', index, 'socialMediaType', type);
-        this.props.onBlur();
-    };
+            if (emails.length === 0) {
+                // @ts-ignore
+                return [this.getEmptyEntry('emails')];
+            }
 
-    @computed get emails(): Array<EmailType> {
-        const {value: {emails}} = this.props;
+            return emails;
+        },
 
-        if (emails.length === 0) {
-            // @ts-ignore
-            return [this.getEmptyEntry('emails')];
-        }
+        get phones(): Array<PhoneType> {
+            const {value: {phones}} = this.props;
 
-        return emails;
-    }
+            if (phones.length === 0) {
+                // @ts-ignore
+                return [this.getEmptyEntry('phones')];
+            }
 
-    @computed get phones(): Array<PhoneType> {
-        const {value: {phones}} = this.props;
+            return phones;
+        },
+    },
+});
 
-        if (phones.length === 0) {
-            // @ts-ignore
-            return [this.getEmptyEntry('phones')];
-        }
-
-        return phones;
-    }
-
-    render() {
-        const {onBlur, value} = this.props;
-
-        const {faxes, socialMedia, websites} = value;
-
-        return (
-            <Form>
-                {this.emails.map((email, index) => (
-                    <Email
-                        email={email.email}
-                        index={index}
-                        key={index}
-                        onBlur={onBlur}
-                        onEmailChange={this.handleEmailChange}
-                        onRemove={this.handleEmailRemove}
-                        onTypeChange={this.handleEmailTypeChange}
-                        type={email.emailType}
-                    />
-                ))}
-                {this.phones.map((phone, index) => (
-                    <Phone
-                        index={index}
-                        key={index}
-                        onBlur={onBlur}
-                        onPhoneChange={this.handlePhoneChange}
-                        onRemove={this.handlePhoneRemove}
-                        onTypeChange={this.handlePhoneTypeChange}
-                        phone={phone.phone}
-                        type={phone.phoneType}
-                    />
-                ))}
-                {faxes.map((fax, index) => (
-                    <Fax
-                        fax={fax.fax}
-                        index={index}
-                        key={index}
-                        onBlur={onBlur}
-                        onFaxChange={this.handleFaxChange}
-                        onRemove={this.handleFaxRemove}
-                        onTypeChange={this.handleFaxTypeChange}
-                        type={fax.faxType}
-                    />
-                ))}
-                {websites.map((website, index) => (
-                    <Website
-                        index={index}
-                        key={index}
-                        onBlur={onBlur}
-                        onRemove={this.handleWebsiteRemove}
-                        onTypeChange={this.handleWebsiteTypeChange}
-                        onWebsiteChange={this.handleWebsiteChange}
-                        type={website.websiteType}
-                        website={website.website}
-                    />
-                ))}
-                {socialMedia.map((socialMedia, index) => (
-                    <SocialMedia
-                        index={index}
-                        key={index}
-                        onBlur={onBlur}
-                        onRemove={this.handleSocialMediaRemove}
-                        onTypeChange={this.handleSocialMediaTypeChange}
-                        onUsernameChange={this.handleUsernameChange}
-                        type={socialMedia.socialMediaType}
-                        username={socialMedia.username}
-                    />
-                ))}
-                <Form.Field colSpan={6} label={translate('sulu_contact.contact_details')}>
-                    <DropdownButton icon="su-plus" label={translate('sulu_admin.add')}>
-                        <DropdownButton.Item onClick={this.handleEmailAddClick}>
-                            {translate('sulu_contact.email')}
-                        </DropdownButton.Item>
-                        <DropdownButton.Item onClick={this.handlePhoneAddClick}>
-                            {translate('sulu_contact.phone')}
-                        </DropdownButton.Item>
-                        <DropdownButton.Item onClick={this.handleFaxAddClick}>
-                            {translate('sulu_contact.fax')}
-                        </DropdownButton.Item>
-                        <DropdownButton.Item onClick={this.handleWebsiteAddClick}>
-                            {translate('sulu_contact.website')}
-                        </DropdownButton.Item>
-                        <DropdownButton.Item onClick={this.handleSocialMediaAddClick}>
-                            {translate('sulu_contact.social_media')}
-                        </DropdownButton.Item>
-                    </DropdownButton>
-                </Form.Field>
-            </Form>
-        );
-    }
-}
+decorate(ContactDetails, {
+    emails: computed,
+    phones: computed,
+});
 
 export default ContactDetails;

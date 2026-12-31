@@ -42,6 +42,7 @@ export type SchemaOption = {
     infoText?: string,
     name: string | number,
     title?: string,
+    type?: string,
     value?: string | null | undefined | number | boolean | Array<SchemaOption>,
 };
 

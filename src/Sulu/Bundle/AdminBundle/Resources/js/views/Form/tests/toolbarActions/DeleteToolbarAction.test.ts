@@ -250,7 +250,7 @@ test('Call delete when dialog is confirmed', () => {
     deleteToolbarAction.router.route.options.backView = 'sulu_test.list';
 
     const deletePromise = Promise.resolve();
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValue(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -281,7 +281,7 @@ test('Call delete when dialog is confirmed with deleteLocale', () => {
     deleteToolbarAction.router.route.options.backView = 'sulu_test.list';
 
     const deletePromise = Promise.resolve();
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValue(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -313,7 +313,7 @@ test('Call delete when dialog is confirmed with router_attributes_to_back_view o
     deleteToolbarAction.router.route.options.backView = 'sulu_test.list';
 
     const deletePromise = Promise.resolve();
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValue(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -346,7 +346,7 @@ test('Call delete when dialog is confirmed with router_attributes_to_back_view o
     deleteToolbarAction.router.route.options.backView = 'sulu_test.list';
 
     const deletePromise = Promise.resolve();
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValue(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -393,7 +393,7 @@ test('Call delete with force when dialog is confirmed twice', (done) => {
         json: jest.fn().mockReturnValue(jsonDeletePromise),
         status: 409,
     });
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -420,7 +420,7 @@ test('Call delete with force when dialog is confirmed twice', (done) => {
         expect(referencedDialogProps?.referencingResourcesData.referencingResources[1].title).toEqual('Item 2');
 
         const deletePromise = Promise.resolve({});
-        deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+        (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
         referencedDialogProps?.onConfirm();
 
@@ -456,7 +456,7 @@ test('Call delete with force and deleteLocale when dialog is confirmed twice', (
         json: jest.fn().mockReturnValue(jsonDeletePromise),
         status: 409,
     });
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -483,7 +483,7 @@ test('Call delete with force and deleteLocale when dialog is confirmed twice', (
         expect(referencedDialogProps?.referencingResourcesData.referencingResources[1].title).toEqual('Item 2');
 
         const deletePromise = Promise.resolve({});
-        deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+        (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
         referencedDialogProps?.onConfirm();
 
@@ -519,7 +519,7 @@ test('Cancel delete conflict occured with the allowConflictDeletion option set t
         json: jest.fn().mockReturnValue(jsonDeletePromise),
         status: 409,
     });
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -546,7 +546,7 @@ test('Cancel delete conflict occured with the allowConflictDeletion option set t
         expect(referencedDialogProps?.referencingResourcesData.referencingResources[1].title).toEqual('Item 2');
 
         const deletePromise = Promise.resolve({});
-        deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+        (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
         referencedDialogProps?.onCancel();
 
@@ -583,7 +583,7 @@ test('Call delete when DeleteDependantResourcesDialog is finished', (done) => {
         json: jest.fn().mockReturnValue(jsonDeletePromise),
         status: 409,
     });
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -609,7 +609,7 @@ test('Call delete when DeleteDependantResourcesDialog is finished', (done) => {
         }));
 
         const deletePromise = Promise.resolve({});
-        deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+        (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
         dependantDialogProps?.onFinish();
 
@@ -645,7 +645,7 @@ test('Do not call delete when DeleteDependantResourcesDialog is cancelled', (don
         json: jest.fn().mockReturnValue(jsonDeletePromise),
         status: 409,
     });
-    deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+    (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
     const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
     if (!toolbarItemConfig) {
@@ -671,7 +671,7 @@ test('Do not call delete when DeleteDependantResourcesDialog is cancelled', (don
         }));
 
         const deletePromise = Promise.resolve({});
-        deleteToolbarAction.resourceFormStore.delete.mockReturnValueOnce(deletePromise);
+        (deleteToolbarAction.resourceFormStore.delete as jest.Mock).mockReturnValueOnce(deletePromise);
 
         dependantDialogProps?.onCancel();
 

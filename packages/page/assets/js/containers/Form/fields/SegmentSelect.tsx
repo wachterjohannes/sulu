@@ -1,26 +1,29 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import SegmentSelectContainer from '../../SegmentSelect';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 import type {Value} from '../../SegmentSelect/types';
 
-export default class SegmentSelect extends React.Component<FieldTypeProps<Value>> {
-    handleChange = (value: Value) => {
-        const {onChange, onFinish} = this.props;
+type Self = {
+    handleChange: (value: Value) => void,
+};
 
-        onChange(value);
-        onFinish();
-    };
+export default extendable(function SegmentSelect({disabled, formInspector, value}: FieldTypeProps<Value>, self: Self) {
+    return (
+        <SegmentSelectContainer
+            disabled={disabled}
+            onChange={self.handleChange}
+            value={value}
+            webspace={formInspector.metadataOptions?.webspace}
+        />
+    );
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
 
-    render() {
-        const {disabled, formInspector, value} = this.props;
-
-        return (
-            <SegmentSelectContainer
-                disabled={disabled}
-                onChange={this.handleChange}
-                value={value}
-                webspace={formInspector.metadataOptions?.webspace}
-            />
-        );
-    }
-}
+            onChange(value);
+            onFinish();
+        };
+    },
+});

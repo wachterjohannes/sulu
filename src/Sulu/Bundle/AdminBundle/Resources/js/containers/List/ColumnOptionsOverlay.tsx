@@ -1,11 +1,13 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {action, observable} from 'mobx';
+import {action, decorate, observable} from 'mobx';
 import {arrayMove, SortableContainer, SortableElement} from 'react-sortable-hoc';
+import {extendable} from '../../compat/extendable';
 import Overlay from '../../components/Overlay';
 import {translate} from '../../utils';
 import ColumnOptionComponent from './ColumnOption';
 import columnOptionsStyles from './columnOptions.scss';
+import type {Props as ColumnOptionProps} from './ColumnOption';
+import type {ReactNode} from 'react';
 import type {Schema, SchemaEntry} from './types';
 
 type Props = {
@@ -20,9 +22,9 @@ type ColumnOption = {
     schemaKey: string,
 };
 
-const SortableItem = SortableElement(ColumnOptionComponent);
+const SortableItem = SortableElement<ColumnOptionProps>(ColumnOptionComponent);
 
-const SortableList = SortableContainer(({children, className}) => {
+const SortableList = SortableContainer<{children: ReactNode, className: string}>(({children, className}) => {
     return (
         <div className={className}>
             {children}
@@ -30,101 +32,115 @@ const SortableList = SortableContainer(({children, className}) => {
     );
 });
 
-@observer
-class ColumnOptionsOverlay extends React.Component<Props> {
-    @observable columnOptions: Array<ColumnOption> = [];
+interface ColumnOptionsOverlaySelf {
+    columnOptions: Array<ColumnOption>,
+    handleConfirm: () => void,
+    handleColumnOptionChange: (visibility: 'yes' | 'no', schemaKey: string) => void,
+    setColumnOptions: (schema: Schema) => void,
+    handleItemsSortEnd: (options: {newIndex: number, oldIndex: number}) => void,
+}
 
-    handleConfirm = () => {
-        const newSchema = {};
-        for (const columnOption of this.columnOptions) {
-            newSchema[columnOption.schemaKey] = columnOption.schemaEntry;
-        }
+const ColumnOptionsOverlay = extendable(function ColumnOptionsOverlay(props: Props, self: ColumnOptionsOverlaySelf) {
+    const {
+        onClose,
+        open,
+    } = props;
 
-        this.props.onConfirm(newSchema);
-    };
+    return (
+        <Overlay
+            confirmText={translate('sulu_admin.confirm')}
+            onClose={onClose}
+            onConfirm={self.handleConfirm}
+            open={open}
+            size="small"
+            title={translate('sulu_admin.column_options')}
+        >
+            <SortableList
+                axis="y"
+                className={columnOptionsStyles.overlay}
+                helperClass={columnOptionsStyles.dragging}
+                lockAxis="y"
+                lockToContainerEdges={true}
+                onSortEnd={self.handleItemsSortEnd}
+                useDragHandle={true}
+            >
+                {self.columnOptions.map((columnOption, index) => {
+                    if (columnOption.schemaEntry.visibility === 'never') {
+                        return null;
+                    }
 
-    @action handleColumnOptionChange = (visibility: 'yes' | 'no', schemaKey: string) => {
-        for (const columnOption of this.columnOptions) {
-            if (columnOption.schemaKey === schemaKey) {
-                columnOption.schemaEntry.visibility = visibility;
-
-                return;
+                    return (
+                        <SortableItem
+                            index={index}
+                            key={index}
+                            label={columnOption.schemaEntry.label}
+                            onChange={self.handleColumnOptionChange}
+                            schemaKey={columnOption.schemaKey}
+                            visibility={columnOption.schemaEntry.visibility}
+                        />
+                    );
+                })}
+            </SortableList>
+        </Overlay>
+    );
+}, {
+    setup(self) {
+        self.handleConfirm = () => {
+            const newSchema = {};
+            for (const columnOption of self.columnOptions) {
+                newSchema[columnOption.schemaKey] = columnOption.schemaEntry;
             }
-        }
-    };
 
-    @action setColumnOptions = (schema: Schema) => {
-        const columnOptions = [];
-        Object.keys(schema).map((schemaKey) => {
-            const schemaEntry = {...schema[schemaKey]};
-            columnOptions.push({
-                schemaKey,
-                schemaEntry,
-            });
+            self.props.onConfirm(newSchema);
+        };
+
+        self.handleColumnOptionChange = action((visibility: 'yes' | 'no', schemaKey: string) => {
+            for (const columnOption of self.columnOptions) {
+                if (columnOption.schemaKey === schemaKey) {
+                    columnOption.schemaEntry.visibility = visibility;
+
+                    return;
+                }
+            }
         });
 
-        this.columnOptions = columnOptions;
-    };
+        self.setColumnOptions = action((schema: Schema) => {
+            const columnOptions: Array<ColumnOption> = [];
+            Object.keys(schema).map((schemaKey) => {
+                const schemaEntry = {...schema[schemaKey]};
+                columnOptions.push({
+                    schemaKey,
+                    schemaEntry,
+                });
+            });
 
-    @action componentDidMount() {
-        this.setColumnOptions(this.props.schema);
-    }
+            self.columnOptions = columnOptions;
+        });
 
-    @action componentDidUpdate(prevProps: Props) {
-        const schema = this.props.schema;
-        if (prevProps.schema !== schema) {
-            this.setColumnOptions(schema);
-        }
-    }
+        self.handleItemsSortEnd = action(({newIndex, oldIndex}: {newIndex: number, oldIndex: number}) => {
+            self.columnOptions = arrayMove(self.columnOptions, oldIndex, newIndex);
+        });
+    },
+    methods: {
+        columnOptions: [],
 
-    @action handleItemsSortEnd = ({newIndex, oldIndex}: {newIndex: number, oldIndex: number}) => {
-        this.columnOptions = arrayMove(this.columnOptions, oldIndex, newIndex);
-    };
+        componentDidUpdate(prevProps: Props) {
+            const schema = this.props.schema;
+            if (prevProps.schema !== schema) {
+                this.setColumnOptions(schema);
+            }
+        },
 
-    render() {
-        const {
-            onClose,
-            open,
-        } = this.props;
+        componentDidMount() {
+            this.setColumnOptions(this.props.schema);
+        },
+    },
+});
 
-        return (
-            <Overlay
-                confirmText={translate('sulu_admin.confirm')}
-                onClose={onClose}
-                onConfirm={this.handleConfirm}
-                open={open}
-                size="small"
-                title={translate('sulu_admin.column_options')}
-            >
-                <SortableList
-                    axis="y"
-                    className={columnOptionsStyles.overlay}
-                    helperClass={columnOptionsStyles.dragging}
-                    lockAxis="y"
-                    lockToContainerEdges={true}
-                    onSortEnd={this.handleItemsSortEnd}
-                    useDragHandle={true}
-                >
-                    {this.columnOptions.map((columnOption, index) => {
-                        if (columnOption.schemaEntry.visibility === 'never') {
-                            return null;
-                        }
-
-                        return (
-                            <SortableItem
-                                index={index}
-                                key={index}
-                                label={columnOption.schemaEntry.label}
-                                onChange={this.handleColumnOptionChange}
-                                schemaKey={columnOption.schemaKey}
-                                visibility={columnOption.schemaEntry.visibility}
-                            />
-                        );
-                    })}
-                </SortableList>
-            </Overlay>
-        );
-    }
-}
+decorate(ColumnOptionsOverlay, {
+    columnOptions: observable,
+    componentDidMount: action,
+    componentDidUpdate: action,
+});
 
 export default ColumnOptionsOverlay;

@@ -27,7 +27,7 @@ test('Load searchResources', () => {
 
     const promise = Promise.resolve(response);
 
-    ResourceRequester.getList.mockReturnValue(promise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(promise);
     const searchResourcesPromise = searchResourcesStores.loadSearchResources();
 
     expect(ResourceRequester.getList).toHaveBeenCalledWith('search_resources');

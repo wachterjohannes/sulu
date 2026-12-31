@@ -1,7 +1,7 @@
-import {FormatValidator} from 'ajv';
 import idnEmailValidator from './idnEmailValidator';
+import type {FormatValidator} from 'ajv/dist/types';
 
-const formats: {[key: string]: typeof FormatValidator} = {
+const formats: {[key: string]: FormatValidator<string>} = {
     'idn-email': idnEmailValidator,
 };
 

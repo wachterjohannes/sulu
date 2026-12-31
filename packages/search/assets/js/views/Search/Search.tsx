@@ -1,17 +1,14 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {withToolbar} from 'sulu-admin-bundle/containers';
 import SearchContainer from '../../containers/Search';
 import type {ViewProps} from 'sulu-admin-bundle/containers';
 
-class Search extends React.Component<ViewProps> {
-    render() {
-        const {router} = this.props;
-
-        return (
-            <SearchContainer router={router} />
-        );
-    }
-}
+const Search = extendable(function Search({router}: ViewProps) {
+    return (
+        <SearchContainer router={router} />
+    );
+});
 
 export default withToolbar(Search, function() {
     return {};

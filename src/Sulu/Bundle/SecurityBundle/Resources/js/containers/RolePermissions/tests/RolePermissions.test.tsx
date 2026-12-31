@@ -36,10 +36,12 @@ test('Render matrix with correct given values', async() => {
             },
         }
     );
-    ResourceRequester.get.mockReturnValue(rolePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-    securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit', 'delete', 'security']);
-    securityContextStore.getSystems.mockReturnValue(['Sulu', 'Website']);
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+        ['view', 'add', 'edit', 'delete', 'security']
+    );
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu', 'Website']);
 
     const value = {
         '1': {
@@ -76,10 +78,12 @@ test('Hide system if specific system is given', async() => {
             },
         }
     );
-    ResourceRequester.get.mockReturnValue(rolePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-    securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit', 'delete', 'security']);
-    securityContextStore.getSystems.mockReturnValue(['Sulu', 'Website', 'Blog']);
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+        ['view', 'add', 'edit', 'delete', 'security']
+    );
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu', 'Website', 'Blog']);
 
     render(
         <RolePermissions
@@ -117,10 +121,12 @@ test(
                 },
             }
         );
-        ResourceRequester.get.mockReturnValue(rolePromise);
+        (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-        securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit', 'delete', 'security']);
-        securityContextStore.getSystems.mockReturnValue(['Sulu', 'Website', 'Blog']);
+        (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+            ['view', 'add', 'edit', 'delete', 'security']
+        );
+        (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu', 'Website', 'Blog']);
 
         render(
             <RolePermissions
@@ -156,9 +162,9 @@ test('Hide system if no actions are given', async() => {
             },
         }
     );
-    ResourceRequester.get.mockReturnValue(rolePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-    securityContextStore.getAvailableActions.mockImplementation((resourceKey, system) => {
+    (securityContextStore.getAvailableActions as jest.Mock).mockImplementation((resourceKey, system) => {
         if (system === 'Sulu') {
             return ['view', 'add', 'edit', 'delete', 'security'];
         }
@@ -167,7 +173,7 @@ test('Hide system if no actions are given', async() => {
             return [];
         }
     });
-    securityContextStore.getSystems.mockReturnValue(['Sulu', 'Website']);
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu', 'Website']);
 
     render(
         <RolePermissions
@@ -198,10 +204,12 @@ test('Call onChange callback when value changes', async() => {
             },
         }
     );
-    ResourceRequester.get.mockReturnValue(rolePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-    securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit', 'delete', 'live', 'security']);
-    securityContextStore.getSystems.mockReturnValue(['Sulu', 'Website']);
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+        ['view', 'add', 'edit', 'delete', 'live', 'security']
+    );
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu', 'Website']);
 
     const value = {
         '1': {
@@ -249,10 +257,12 @@ test('Call onChange callback when matrix for system is deactivated', async() => 
             },
         }
     );
-    ResourceRequester.get.mockReturnValue(rolePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-    securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit', 'delete', 'live', 'security']);
-    securityContextStore.getSystems.mockReturnValue(['Sulu', 'Website']);
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+        ['view', 'add', 'edit', 'delete', 'live', 'security']
+    );
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu', 'Website']);
 
     const value = {
         '1': {
@@ -321,10 +331,12 @@ test('Call onChange callback when new matrix for system is added', async() => {
             },
         }
     );
-    ResourceRequester.get.mockReturnValue(rolePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-    securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit', 'delete', 'live']);
-    securityContextStore.getSystems.mockReturnValue(['Sulu', 'Website']);
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+        ['view', 'add', 'edit', 'delete', 'live']
+    );
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu', 'Website']);
 
     const value = {
         '1': {
@@ -410,11 +422,13 @@ test('Use context for getting default values', async() => {
             },
         }
     );
-    ResourceRequester.get.mockReturnValue(rolePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-    securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit', 'delete', 'live']);
-    securityContextStore.getSystems.mockReturnValue(['Sulu']);
-    securityContextStore.getSecurityContextByResourceKey.mockReturnValue('sulu.pages.website');
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+        ['view', 'add', 'edit', 'delete', 'live']
+    );
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu']);
+    (securityContextStore.getSecurityContextByResourceKey as jest.Mock).mockReturnValue('sulu.pages.website');
 
     const value = {};
     render(
@@ -460,11 +474,13 @@ test('Use context with replaced webspace for getting default values', async() =>
             },
         }
     );
-    ResourceRequester.get.mockReturnValue(rolePromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
 
-    securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit', 'delete', 'live']);
-    securityContextStore.getSystems.mockReturnValue(['Sulu']);
-    securityContextStore.getSecurityContextByResourceKey.mockReturnValue('sulu.pages.#webspace#');
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+        ['view', 'add', 'edit', 'delete', 'live']
+    );
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu']);
+    (securityContextStore.getSecurityContextByResourceKey as jest.Mock).mockReturnValue('sulu.pages.#webspace#');
 
     const value = {};
     render(
@@ -485,4 +501,50 @@ test('Use context with replaced webspace for getting default values', async() =>
     expect(screen.getByTitle('Edit')).toHaveClass('selected');
     expect(screen.getByTitle('Live')).not.toHaveClass('selected');
     expect(screen.getByTitle('View')).toHaveClass('selected');
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomRolePermissions extends RolePermissions {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+
+    const rolePromise = Promise.resolve(
+        {
+            _embedded: {
+                roles: [
+                    {id: 1, name: 'Administrator', permissions: [], system: 'Sulu'},
+                    {id: 2, name: 'Account Manager', permissions: [], system: 'Sulu'},
+                ],
+            },
+        }
+    );
+    (ResourceRequester.get as jest.Mock).mockReturnValue(rolePromise);
+
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(
+        ['view', 'add', 'edit', 'delete', 'live', 'security']
+    );
+    (securityContextStore.getSystems as jest.Mock).mockReturnValue(['Sulu', 'Website']);
+
+    const value = {
+        '1': {
+            view: true,
+            add: true,
+            edit: true,
+            delete: true,
+        },
+    };
+    render(
+        <CustomRolePermissions onChange={changeSpy} resourceKey="snippets" value={value} />
+    );
+
+    await rolePromise;
+    await waitForSystems(1);
+
+    await user.click(screen.getAllByTitle('Delete')[0]);
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

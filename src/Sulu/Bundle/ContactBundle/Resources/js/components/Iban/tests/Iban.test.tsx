@@ -66,3 +66,35 @@ test('Iban should trigger callbacks correctly', async() => {
 
     expect(onBlur).toHaveBeenCalledTimes(3);
 });
+
+test('Call handleBlur of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomIban extends Iban {
+        handleBlur = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const onBlur = jest.fn();
+    const {rerender} = render(<CustomIban onBlur={onBlur} onChange={onChange} value={null} />);
+    onChange.mockImplementation((value) => {
+        rerender(<CustomIban onBlur={onBlur} onChange={onChange} value={value} />);
+    });
+    const input = screen.getByRole('textbox');
+
+    // provide invalid value
+    await user.type(input, 'xxx');
+    await user.tab();
+
+    // provide one more invalid value
+    await user.clear(input);
+    await user.type(input, 'abc');
+    await user.tab();
+
+    // now add a valid value
+    await user.clear(input);
+    await user.type(input, 'AT611904300234573201');
+    await user.tab();
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

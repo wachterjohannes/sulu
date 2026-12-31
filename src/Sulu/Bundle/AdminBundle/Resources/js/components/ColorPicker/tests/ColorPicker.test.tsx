@@ -18,7 +18,7 @@ test('ColorPicker should render', async() => {
     const user = userEvent.setup();
     const {baseElement} = render(<ColorPicker onChange={jest.fn()} placeholder="My placeholder" value="#abc" />);
 
-    const icon = screen.queryByLabelText('su-square');
+    const icon = screen.getByLabelText('su-square');
 
     await user.click(icon);
     expect(baseElement).toMatchSnapshot();
@@ -33,7 +33,7 @@ test('ColorPicker should disable Input when disabled', async() => {
     />);
 
     const input = screen.queryByDisplayValue('#abc');
-    const icon = screen.queryByLabelText('su-square');
+    const icon = screen.getByLabelText('su-square');
     await user.click(icon);
 
     expect(input).toBeDisabled();
@@ -50,7 +50,7 @@ test('ColorPicker should show error when invalid value is set', async() => {
     const onChange = jest.fn();
     render(<ColorPicker onChange={onChange} value="#abc" />);
 
-    const input = screen.queryByDisplayValue('#abc');
+    const input = screen.getByDisplayValue('#abc');
 
     await user.type(input, 'xxx');
 
@@ -67,7 +67,7 @@ test('ColorPicker should trigger callbacks correctly', async() => {
     const onBlur = jest.fn();
     render(bindValueToOnChange(<ColorPicker onBlur={onBlur} onChange={onChange} value="#abc" />));
 
-    const input = screen.queryByDisplayValue('#abc');
+    const input = screen.getByDisplayValue('#abc');
 
     // provide invalid value
     await user.clear(input);
@@ -94,13 +94,29 @@ test('ColorPicker should call the correct callbacks when value from overlay was 
     const onBlur = jest.fn();
     render((<ColorPicker onBlur={onBlur} onChange={onChange} value="#abc" />));
 
-    const icon = screen.queryByLabelText('su-square');
+    const icon = screen.getByLabelText('su-square');
     await user.click(icon);
 
-    const overlayInput = screen.queryByDisplayValue('AABBCC');
+    const overlayInput = screen.getByDisplayValue('AABBCC');
     await user.clear(overlayInput);
     await user.type(overlayInput, 'cccccc');
 
     expect(overlayInput).toHaveValue('cccccc');
     await waitFor(() => expect(onChange).toHaveBeenCalledWith('#cccccc'));
+});
+
+test('An extension should be able to override a computed value', async() => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+
+    const ExtendedColorPicker = class extends (ColorPicker as any) {
+        get isValidValue() {
+            return this.value === 'my-color' || super.isValidValue;
+        }
+    } as unknown as typeof ColorPicker;
+
+    render(<ExtendedColorPicker onChange={onChange} placeholder="Color" value={undefined} />);
+    await user.type(screen.getByPlaceholderText('Color'), 'my-color');
+
+    expect(onChange).toHaveBeenLastCalledWith('my-color');
 });

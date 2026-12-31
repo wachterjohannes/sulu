@@ -386,3 +386,27 @@ test('Should instantiate the list with the passed adapter', () => {
 
     expect(mockListOverlayProps.adapter).toEqual('column_list');
 });
+
+test('Should call the overridden handleConfirm of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedMultiListOverlay extends MultiListOverlay {
+        handleConfirm = overrideSpy;
+    }
+
+    render(
+        <ExtendedMultiListOverlay
+            adapter="table"
+            listKey="snippets"
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+            resourceKey="snippets"
+            title="Selection"
+        />
+    );
+    await user.click(screen.getByLabelText('confirm'));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

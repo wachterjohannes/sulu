@@ -11,7 +11,6 @@ exports[`The component should render in dark skin 1`] = `
     >
       <input
         type="radio"
-        value=""
       />
       <span />
     </span>
@@ -31,7 +30,6 @@ exports[`The component should render in disabled state 1`] = `
       <input
         disabled=""
         type="radio"
-        value=""
       />
       <span />
     </span>
@@ -50,7 +48,6 @@ exports[`The component should render in light skin 1`] = `
     >
       <input
         type="radio"
-        value=""
       />
       <span />
     </span>

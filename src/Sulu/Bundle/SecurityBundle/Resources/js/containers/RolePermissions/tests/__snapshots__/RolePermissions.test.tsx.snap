@@ -38,7 +38,6 @@ exports[`Render matrix with correct given values 2`] = `
         >
           <input
             type="checkbox"
-            value=""
           />
           <span />
         </span>

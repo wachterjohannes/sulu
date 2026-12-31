@@ -1,6 +1,6 @@
 import React from 'react';
 import {comparer, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {ListStore} from 'sulu-admin-bundle/containers';
 import MediaSelectionOverlay from '../MediaSelectionOverlay';
 import type {IObservableValue} from 'mobx';
@@ -15,68 +15,70 @@ type Props = {
     types: Array<string>,
 };
 
-@observer
-class MultiMediaSelectionOverlay extends React.Component<Props> {
-    static defaultProps = {
+interface MultiMediaSelectionOverlaySelf {
+    collectionId: IObservableValue<string | null | undefined | number>,
+    mediaListStore: ListStore,
+    collectionListStore: ListStore,
+    excludedIdsDisposer: () => void,
+}
+
+const MultiMediaSelectionOverlay = extendable(function MultiMediaSelectionOverlay(
+    props: Props,
+    self: MultiMediaSelectionOverlaySelf
+) {
+    const {
+        confirmLoading,
+        onClose,
+        onConfirm,
+        open,
+        locale,
+    } = props;
+
+    return (
+        <MediaSelectionOverlay
+            collectionId={self.collectionId}
+            collectionListStore={self.collectionListStore}
+            confirmLoading={confirmLoading}
+            locale={locale}
+            mediaListStore={self.mediaListStore}
+            onClose={onClose}
+            onConfirm={onConfirm}
+            open={open}
+        />
+    );
+}, {
+    defaultProps: {
         confirmLoading: false,
         excludedIds: [],
         types: [],
-    };
-
-    collectionId: IObservableValue<string | null | undefined | number> = observable.box();
-    mediaListStore: ListStore;
-    collectionListStore: ListStore;
-    excludedIdsDisposer: () => void;
-
-    constructor(props: Props) {
-        super(props);
+    },
+    setup(self) {
+        self.collectionId = observable.box();
 
         const excludedIds = computed(
-            () => this.props.excludedIds.length ? this.props.excludedIds : undefined,
+            () => self.props.excludedIds.length ? self.props.excludedIds : undefined,
             {equals: comparer.structural}
         );
-        this.excludedIdsDisposer = excludedIds.observe(() => this.mediaListStore.clear());
+        self.excludedIdsDisposer = excludedIds.observe(() => self.mediaListStore.clear());
 
-        this.mediaListStore = MediaSelectionOverlay.createMediaListStore(
-            this.collectionId,
+        self.mediaListStore = MediaSelectionOverlay.createMediaListStore(
+            self.collectionId,
             excludedIds,
-            props.locale,
-            props.types
+            self.props.locale,
+            self.props.types
         );
-        this.collectionListStore = MediaSelectionOverlay.createCollectionListStore(
-            this.collectionId,
-            props.locale
+        self.collectionListStore = MediaSelectionOverlay.createCollectionListStore(
+            self.collectionId,
+            self.props.locale
         );
-    }
-
-    componentWillUnmount() {
-        this.mediaListStore.destroy();
-        this.collectionListStore.destroy();
-        this.excludedIdsDisposer();
-    }
-
-    render() {
-        const {
-            confirmLoading,
-            onClose,
-            onConfirm,
-            open,
-            locale,
-        } = this.props;
-
-        return (
-            <MediaSelectionOverlay
-                collectionId={this.collectionId}
-                collectionListStore={this.collectionListStore}
-                confirmLoading={confirmLoading}
-                locale={locale}
-                mediaListStore={this.mediaListStore}
-                onClose={onClose}
-                onConfirm={onConfirm}
-                open={open}
-            />
-        );
-    }
-}
+    },
+    methods: {
+        componentWillUnmount() {
+            this.mediaListStore.destroy();
+            this.collectionListStore.destroy();
+            this.excludedIdsDisposer();
+        },
+    },
+});
 
 export default MultiMediaSelectionOverlay;

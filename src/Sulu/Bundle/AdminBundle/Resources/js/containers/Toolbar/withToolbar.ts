@@ -1,39 +1,33 @@
 import {autorun} from 'mobx';
 import log from 'loglevel';
+import {withLifecycle} from '../../compat/extendable';
 import {getViewKeyFromRoute} from '../../services/Router';
 import {buildHocDisplayName} from '../../utils/react';
 import toolbarStorePool, {DEFAULT_STORE_KEY} from './stores/toolbarStorePool';
-import type {ViewProps} from '../index';
 import type {ToolbarConfig} from './types';
-import type {Component} from 'react';
+import type {ComponentType} from 'react';
 
 const UPDATE_ROUTE_HOOK_PRIORITY = 1024;
 
-export default function withToolbar<P extends ViewProps, C extends Class<Component<P>>>(
+/** The toolbar function is called with the instance of the component as "this". */
+export default function withToolbar<C extends ComponentType<any>>(
     Component: C,
-    toolbar: () => ToolbarConfig,
+    toolbar: (this: C extends abstract new (...args: any[]) => infer I ? I : any) => ToolbarConfig,
     toolbarStoreKey: string = DEFAULT_STORE_KEY
 ): C {
-    const WithToolbarComponent = class extends Component {
-        updateRouteHookDisposer: () => void;
+    const displayName = buildHocDisplayName('withToolbar', Component);
 
-        componentDidMount() {
-            if (super.componentDidMount) {
-                super.componentDidMount();
-            }
-
-            const {router} = this.props;
+    return Object.assign(withLifecycle(Component, {
+        mount(self) {
+            const {router} = self.props;
 
             const toolbarDisposer = autorun(() => {
-                const toolbarConfig = toolbar.call(this);
+                const toolbarConfig = toolbar.call(self);
                 toolbarStorePool.setToolbarConfig(toolbarStoreKey, toolbarConfig);
-                log.info(
-                    (WithToolbarComponent.displayName || '') + ' configured toolbar "' + toolbarStoreKey + '"',
-                    toolbarConfig
-                );
+                log.info(displayName + ' configured toolbar "' + toolbarStoreKey + '"', toolbarConfig);
             });
 
-            this.updateRouteHookDisposer = router.addUpdateRouteHook((newRoute, newAttributes) => {
+            self.updateRouteHookDisposer = router.addUpdateRouteHook((newRoute, newAttributes) => {
                 const {attributes: oldAttributes, route: oldRoute} = router;
                 if (getViewKeyFromRoute(newRoute, newAttributes) !== getViewKeyFromRoute(oldRoute, oldAttributes)) {
                     toolbarDisposer();
@@ -41,21 +35,10 @@ export default function withToolbar<P extends ViewProps, C extends Class<Compone
 
                 return true;
             }, UPDATE_ROUTE_HOOK_PRIORITY);
-        }
-
-        componentWillUnmount() {
-            if (super.componentWillUnmount) {
-                super.componentWillUnmount();
-            }
-
-            this.updateRouteHookDisposer();
-
+        },
+        unmount(self) {
+            self.updateRouteHookDisposer();
             toolbarStorePool.setToolbarConfig(toolbarStoreKey, {});
-        }
-    };
-
-    WithToolbarComponent.displayName = buildHocDisplayName('withToolbar', Component);
-
-    // @ts-ignore
-    return WithToolbarComponent;
+        },
+    }), {displayName});
 }

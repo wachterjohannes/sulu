@@ -1,60 +1,63 @@
 import React, {Fragment} from 'react';
 import classNames from 'classnames';
-import {observable, action} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import ArrowMenu from '../ArrowMenu';
 import toolbarStyles from './toolbar.scss';
 import toolbarDropdownStyles from './toolbarDropdown.scss';
 import type {ToolbarDropdown as ToolbarDropdownProps} from './types';
 
-@observer
-class ToolbarDropdown extends React.Component<ToolbarDropdownProps> {
-    static defaultProps = {
+const ToolbarDropdown = extendable(function ToolbarDropdown(props: ToolbarDropdownProps, self) {
+    return (
+        <Fragment>
+            <ArrowMenu anchorElement={self.renderButton()} onClose={self.handleMenuClose} open={self.open}>
+                <ArrowMenu.Section>
+                    {
+                        props.options.map(({disabled, label, onClick}, index) => (
+                            <ArrowMenu.Action disabled={disabled} key={index} onClick={onClick}>
+                                {label}
+                            </ArrowMenu.Action>
+                        ))
+                    }
+                </ArrowMenu.Section>
+            </ArrowMenu>
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         skin: 'primary',
-    };
+    },
+    setup(self) {
+        self.open = false;
 
-    @observable open: boolean = false;
+        self.handleClick = action(() => {
+            self.open = true;
+        });
 
-    @action handleClick = () => {
-        this.open = true;
-    };
+        self.handleMenuClose = action(() => {
+            self.open = false;
+        });
+    },
+    methods: {
+        renderButton() {
+            const {icon, skin} = this.props;
+            const className = classNames(
+                toolbarStyles.item,
+                toolbarStyles[skin]
+            );
+            return (
+                <button className={className} onClick={this.handleClick} type="button">
+                    <Icon name={icon} />
+                    <Icon className={toolbarDropdownStyles.buttonArrowIcon} name="su-angle-down" />
+                </button>
+            );
+        },
+    },
+});
 
-    @action handleMenuClose = () => {
-        this.open = false;
-    };
-
-    renderButton() {
-        const {icon, skin} = this.props;
-        const className = classNames(
-            toolbarStyles.item,
-            toolbarStyles[skin]
-        );
-        return (
-            <button className={className} onClick={this.handleClick} type="button">
-                <Icon name={icon} />
-                <Icon className={toolbarDropdownStyles.buttonArrowIcon} name="su-angle-down" />
-            </button>
-        );
-    }
-
-    render() {
-        return (
-            <Fragment>
-                <ArrowMenu anchorElement={this.renderButton()} onClose={this.handleMenuClose} open={this.open}>
-                    <ArrowMenu.Section>
-                        {
-                            this.props.options.map(({disabled, label, onClick}, index) => (
-                                <ArrowMenu.Action disabled={disabled} key={index} onClick={onClick}>
-                                    {label}
-                                </ArrowMenu.Action>
-                            ))
-                        }
-                    </ArrowMenu.Section>
-                </ArrowMenu>
-            </Fragment>
-        );
-    }
-}
+decorate(ToolbarDropdown, {
+    open: observable,
+});
 
 export default ToolbarDropdown;

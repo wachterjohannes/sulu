@@ -1,13 +1,22 @@
 import React from 'react';
-import moment from 'moment';
 import log from 'loglevel';
 import classNames from 'classnames';
 import {translate} from '../../../utils';
+import {formatDate, getDayDifference, parseIsoDate} from '../../../utils/Date';
 import dateTimeFieldTransformerStyles from './dateTimeFieldTransformer.scss';
 import type {FieldTransformer} from '../types';
 import type {ReactNode} from 'react';
 
 export type Skin = 'default' | 'light';
+
+type FormattableDate = Date & {format: (format: string) => string};
+
+// subclasses expect an object with a "format" function as they had been written for moment.js
+function createFormattableDate(date: Date): FormattableDate {
+    const formattableDate = new Date(date);
+
+    return Object.assign(formattableDate, {format: (format: string) => formatDate(formattableDate, format)});
+}
 
 export default class DateTimeFieldTransformer implements FieldTransformer {
     transform(value: any, parameters: { [key: string]: any }): ReactNode {
@@ -15,18 +24,18 @@ export default class DateTimeFieldTransformer implements FieldTransformer {
             return null;
         }
 
-        let momentObject;
+        let date;
 
         if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))) {
             const timestamp = Number(value);
             // If timestamp is in seconds (less than 10 digits), convert to milliseconds
             const timestampMs = timestamp < 10000000000 ? timestamp * 1000 : timestamp;
-            momentObject = moment(timestampMs);
+            date = new Date(timestampMs);
         } else {
-            momentObject = moment(value, moment.ISO_8601);
+            date = parseIsoDate(value);
         }
 
-        if (!momentObject.isValid()) {
+        if (!date || isNaN(date.getTime())) {
             log.error('Invalid date given: "' + value + '". Format needs to be in "ISO 8601" or a valid timestamp.');
 
             return null;
@@ -36,8 +45,8 @@ export default class DateTimeFieldTransformer implements FieldTransformer {
             skin = 'default',
             format = 'default',
         }: {
-            format: string,
-            skin: Skin,
+            format?: string,
+            skin?: Skin,
         } = parameters || {};
 
         if (typeof skin !== 'string') {
@@ -46,16 +55,17 @@ export default class DateTimeFieldTransformer implements FieldTransformer {
             return null;
         }
 
+        const formattableDate = createFormattableDate(date);
         let formattedDate;
         switch (format){
             case 'relative':
-                formattedDate = this.getRelativeDateTime(momentObject);
+                formattedDate = this.getRelativeDateTime(formattableDate);
                 break;
             case 'default_with_seconds':
-                formattedDate = this.getDefaultDateTimeWithSeconds(momentObject);
+                formattedDate = this.getDefaultDateTimeWithSeconds(formattableDate);
                 break;
             default:
-                formattedDate = this.getDefaultDateTime(momentObject);
+                formattedDate = this.getDefaultDateTime(formattableDate);
                 break;
         }
 
@@ -69,26 +79,22 @@ export default class DateTimeFieldTransformer implements FieldTransformer {
         );
     }
 
-    getRelativeDateTime(momentObject: moment) {
-        const defaultFct = () => {
-            return '[' + this.getDefaultDateTime(momentObject) + ']';
+    getRelativeDateTime(date: FormattableDate) {
+        const texts: {[days: string]: string} = {
+            '-1': translate('sulu_admin.lastDay'),
+            '0': translate('sulu_admin.sameDay'),
+            '1': translate('sulu_admin.nextDay'),
         };
+        const text = texts[getDayDifference(date)];
 
-        return momentObject.calendar({
-            sameDay: '[' + translate('sulu_admin.sameDay') + '] HH:mm',
-            lastDay: '[' + translate('sulu_admin.lastDay') + '] HH:mm',
-            nextDay: '[' + translate('sulu_admin.nextDay') + '] HH:mm',
-            nextWeek: defaultFct(),
-            lastWeek: defaultFct(),
-            sameElse: defaultFct(),
-        });
+        return text === undefined ? this.getDefaultDateTime(date) : date.format('[' + text + '] HH:mm');
     }
 
-    getDefaultDateTime(momentObject: moment): string {
-        return momentObject.format('LLL');
+    getDefaultDateTime(date: FormattableDate): string {
+        return date.format('LLL');
     }
 
-    getDefaultDateTimeWithSeconds(momentObject: moment): string {
-        return momentObject.format('L') + ' · ' + momentObject.format('LTS');
+    getDefaultDateTimeWithSeconds(date: FormattableDate): string {
+        return date.format('L') + ' · ' + date.format('LTS');
     }
 }

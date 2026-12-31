@@ -21,7 +21,7 @@ jest.mock('../../../containers', () => ({
     TextEditor: jest.fn(({value}) => <div data-testid="text-editor">{value}</div>),
 }));
 
-const router = {
+const router: any = {
     route: {
         options: {
             translationPrefix: 'test_request_log.',
@@ -80,12 +80,13 @@ jest.mock('../../../containers/List', () => {
     const MockReact = require('react');
 
     class MockList extends MockReact.Component<{onItemClick: (arg0: number) => void}> {
+        static lastProps: any;
+
         requestSelectionDelete = jest.fn();
 
         constructor(props) {
             super(props);
 
-            // @ts-ignore
             MockList.lastProps = props;
         }
 
@@ -115,15 +116,13 @@ jest.mock('../../../containers/List', () => {
 });
 
 beforeEach(() => {
-    // @ts-ignore
-    translate.mockImplementation((key) => key);
+    jest.mocked(translate).mockImplementation((key) => key);
 });
 
 test('creates the list store against the request_log resource and list key', () => {
     const {ListStore} = require('../../../containers/List');
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     expect(ListStore).toHaveBeenCalledWith(
         'request_log',
@@ -136,10 +135,9 @@ test('creates the list store against the request_log resource and list key', () 
 });
 
 test('loads and renders the detail overlay when a row is clicked', async() => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve(detailPayload));
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve(detailPayload));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -157,7 +155,7 @@ test('loads and renders the detail overlay when a row is clicked', async() => {
 
 test('indents a message that is JSON and collapses long content', async() => {
     const context = {content: {title: 'A', blocks: [1, 2, 3, 4, 5, 6], article: 'x'.repeat(50)}};
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...detailPayload,
         chain: [{
             annotations: [],
@@ -168,8 +166,7 @@ test('indents a message that is JSON and collapses long content', async() => {
         }],
     }));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -181,13 +178,12 @@ test('indents a message that is JSON and collapses long content', async() => {
 
 test('leaves markdown with citations untouched', async() => {
     const answer = 'It is a test page.[[1]](https://example.com/a) See also [2](https://example.com/b).';
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...detailPayload,
         chain: [{annotations: [], content: answer, contentType: 'text', title: 'Response', type: 'response'}],
     }));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -195,7 +191,7 @@ test('leaves markdown with citations untouched', async() => {
 });
 
 test('shows a translation as original next to result', async() => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...detailPayload,
         chain: [
             {annotations: [], content: 'Hello world', contentType: 'text', title: 'User', type: 'user'},
@@ -208,8 +204,7 @@ test('shows a translation as original next to result', async() => {
         requestType: 'translation',
     }));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -223,7 +218,7 @@ test('shows a translation as original next to result', async() => {
 
 test('renders an html translation column through the read-only text editor once expanded', async() => {
     const long = '<p>' + 'a'.repeat(700) + '</p>';
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...detailPayload,
         chain: [
             {annotations: [], content: long, contentType: 'html', title: 'User', type: 'user'},
@@ -236,8 +231,7 @@ test('renders an html translation column through the read-only text editor once 
         requestType: 'translation',
     }));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -252,7 +246,7 @@ test('renders an html translation column through the read-only text editor once 
 });
 
 test('shows one original/result pair per field for a full-content translation, keyed by segment', async() => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...detailPayload,
         chain: [
             {
@@ -295,8 +289,7 @@ test('shows one original/result pair per field for a full-content translation, k
         requestType: 'translation',
     }));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -310,7 +303,7 @@ test('shows one original/result pair per field for a full-content translation, k
 });
 
 test('shows a segment with an original but no response as an empty result column instead of dropping it', async() => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...detailPayload,
         chain: [
             {
@@ -329,8 +322,7 @@ test('shows a segment with an original but no response as an empty result column
         requestType: 'translation',
     }));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -340,7 +332,7 @@ test('shows a segment with an original but no response as an empty result column
 });
 
 test('merges a writeback step into the preceding response card instead of its own step', async() => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...detailPayload,
         chain: [
             {annotations: [], content: 'Optimize this page.', contentType: 'text', title: 'User', type: 'user'},
@@ -355,8 +347,7 @@ test('merges a writeback step into the preceding response card instead of its ow
         ],
     }));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -365,15 +356,14 @@ test('merges a writeback step into the preceding response card instead of its ow
 });
 
 test('shows the error banner with the error code and message for a failed request', async() => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         ...detailPayload,
         status: 'failed',
         errorCode: 'RATE_LIMIT',
         errorMessage: 'Too many requests.',
     }));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -382,10 +372,9 @@ test('shows the error banner with the error code and message for a failed reques
 });
 
 test('renders an error message when loading the detail fails', async() => {
-    ResourceRequester.get.mockReturnValue(Promise.reject(new Error('failed')));
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.reject(new Error('failed')));
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
     await userEvent.click(screen.getByText('open-item'));
 
@@ -393,8 +382,7 @@ test('renders an error message when loading the detail fails', async() => {
 });
 
 function toolbarLabels(allowDelete) {
-    // @ts-ignore
-    const toolbarItems = RequestLog.toolbarConfig.call({
+    const toolbarItems = (RequestLog as any).toolbarConfig.call({
         allowDelete,
         listStore: {deletingSelection: false, selectionIds: []},
         translateKey: (key) => key,
@@ -406,22 +394,30 @@ function toolbarLabels(allowDelete) {
 test('allows selecting and deleting rows when the route does not restrict it', () => {
     const List = require('../../../containers/List').default;
 
-    // @ts-ignore
-    render(<RequestLog router={router} />);
+    render(<RequestLog route={router.route} router={router} />);
 
-    // @ts-ignore
     expect(List.lastProps.selectable).toBe(true);
     expect(toolbarLabels(true)).toContain('sulu_admin.delete');
 });
 
 test('hides row selection and the delete button when the route disallows deleting', () => {
     const List = require('../../../containers/List').default;
-    const restrictedRouter = {route: {options: {allowDelete: false, translationPrefix: 'test_request_log.'}}};
+    const restrictedRouter: any = {route: {options: {allowDelete: false, translationPrefix: 'test_request_log.'}}};
 
-    // @ts-ignore
-    render(<RequestLog router={restrictedRouter} />);
+    render(<RequestLog route={restrictedRouter.route} router={restrictedRouter} />);
 
-    // @ts-ignore
     expect(List.lastProps.selectable).toBe(false);
     expect(toolbarLabels(false)).not.toContain('sulu_admin.delete');
+});
+
+test('Should call "loadDetail" overridden by a subclass', async() => {
+    const spy = jest.fn();
+    class ExtendedRequestLog extends RequestLog {
+        loadDetail = spy;
+    }
+
+    render(<ExtendedRequestLog route={router.route} router={router} />);
+    await userEvent.click(screen.getByText('open-item'));
+
+    expect(spy).toHaveBeenCalledWith(42);
 });

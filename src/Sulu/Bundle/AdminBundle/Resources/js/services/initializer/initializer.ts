@@ -1,16 +1,15 @@
 import {action, computed, observable} from 'mobx';
-import moment from 'moment';
 import Config from '../Config';
+import {setDateLocale} from '../../utils/Date';
 import {setTranslations} from '../../utils/Translator';
 import Requester from '../Requester';
 import {resourceRouteRegistry} from '../ResourceRequester';
 import type {UpdateConfigHook} from './types';
 
 function getBrowserLanguage() {
-    // detect browser locale (ie, ff, chrome fallbacks)
     const language = window.navigator.languages ? window.navigator.languages[0] : null;
 
-    return language || window.navigator.language || window.navigator.browserLanguage || window.navigator.userLanguage;
+    return language || window.navigator.language;
 }
 
 function getDefaultLocale() {
@@ -23,10 +22,6 @@ function getDefaultLocale() {
     }
 
     return locale;
-}
-
-function setMomentLocale() {
-    moment.locale(getBrowserLanguage());
 }
 
 class Initializer {
@@ -115,7 +110,7 @@ class Initializer {
                 this.config = config;
 
                 if (!this.initialized) {
-                    setMomentLocale();
+                    setDateLocale(getBrowserLanguage());
                 }
 
                 for (const bundle in this.updateConfigHooks) {

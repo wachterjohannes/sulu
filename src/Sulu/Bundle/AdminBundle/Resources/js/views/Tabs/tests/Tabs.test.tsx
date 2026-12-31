@@ -12,7 +12,7 @@ Requester.handleResponseHooks = [];
 
 jest.mock('debounce', () => jest.fn((callback) => callback));
 
-window.ResizeObserver = jest.fn(function() {
+window.ResizeObserver = jest.fn<any, any>(function() {
     this.observe = jest.fn();
     this.disconnect = jest.fn();
 });
@@ -56,7 +56,7 @@ test('Should render the children after the tabs', () => {
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = route;
@@ -64,7 +64,7 @@ test('Should render the children after the tabs', () => {
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(<Tabs isRootView={true} route={route} router={router}>{() => (<Child />)}</Tabs>);
 
     expect(screen.getByRole('button', {name: 'tabTitle1'})).toBeInTheDocument();
@@ -74,7 +74,7 @@ test('Should render the children after the tabs', () => {
 
 test('Should render the tab badges', async() => {
     const promise = Promise.resolve({count: 2});
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
 
     const childRoute1 = new Route({
@@ -117,7 +117,7 @@ test('Should render the tab badges', async() => {
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = route;
@@ -125,7 +125,7 @@ test('Should render the tab badges', async() => {
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(<Tabs isRootView={true} route={route} router={router}>{() => (<Child />)}</Tabs>);
 
     await promise;
@@ -159,7 +159,7 @@ test('Should render the header between children and tabs', () => {
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = route;
@@ -167,7 +167,7 @@ test('Should render the header between children and tabs', () => {
 
     const router = new Router({});
 
-    const Child = () => (<h2>Child</h2>);
+    const Child: React.FC<{route?: Route}> = () => (<h2>Child</h2>);
     render(
         <Tabs
             header={<h1>Header</h1>}
@@ -209,7 +209,7 @@ test('Should render the children with the passed props', () => {
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = route;
@@ -270,7 +270,7 @@ test('Should render the active child with disabledTabGap option', () => {
     const activeRoute = route.children[1];
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = activeRoute;
@@ -278,7 +278,7 @@ test('Should render the active child with disabledTabGap option', () => {
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     const {container} = render(
         <Tabs
             route={route}
@@ -343,7 +343,7 @@ test('Should consider the tabOrder when rendering the tabs', () => {
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = route;
@@ -351,7 +351,7 @@ test('Should consider the tabOrder when rendering the tabs', () => {
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(<Tabs route={route} router={router}>{() => (<Child />)}</Tabs>);
 
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
@@ -398,7 +398,7 @@ test('Should mark currently active tab as selected according to prop', () => {
     const activeRoute = route.children[1];
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = activeRoute;
@@ -406,7 +406,7 @@ test('Should mark currently active tab as selected according to prop', () => {
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(
         <Tabs route={route} router={router} selectedIndex={0}>{() => (<Child route={activeRoute} />)}</Tabs>
     );
@@ -453,7 +453,7 @@ test('Should mark currently active tab as selected', () => {
     const activeRoute = route.children[1];
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = activeRoute;
@@ -461,7 +461,7 @@ test('Should mark currently active tab as selected', () => {
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(
         <Tabs route={route} router={router}>{() => (<Child route={activeRoute} />)}</Tabs>
     );
@@ -507,7 +507,7 @@ test('Should redirect to child route with highest priority if no tab is active b
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = route;
@@ -515,7 +515,7 @@ test('Should redirect to child route with highest priority if no tab is active b
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(<Tabs route={route} router={router}>{() => (<Child />)}</Tabs>);
 
     await waitFor(() => expect(router.redirect).toHaveBeenCalledWith('route2', attributes));
@@ -559,7 +559,7 @@ test('Should redirect to child route from props with highest priority if no tab 
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.redirect = jest.fn();
         this.route = route;
@@ -567,7 +567,7 @@ test('Should redirect to child route from props with highest priority if no tab 
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(<Tabs route={route} routeChildren={childRoutes} router={router}>{() => (<Child />)}</Tabs>);
 
     await waitFor(() => expect(router.redirect).toHaveBeenCalledWith('route2', attributes));
@@ -609,7 +609,7 @@ test('Navigate to tab with filtered attributes if it was clicked', async() => {
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.navigate = jest.fn();
         this.redirect = jest.fn();
@@ -618,7 +618,7 @@ test('Navigate to tab with filtered attributes if it was clicked', async() => {
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(<Tabs route={route} router={router}>{() => (<Child />)}</Tabs>);
 
     await user.click(screen.getByRole('button', {name: 'tabTitle2'}));
@@ -664,7 +664,7 @@ test('Navigate to tab if it was clicked', async() => {
     };
 
     // @ts-ignore
-    Router.mockImplementation(function() {
+    Router.mockImplementation(function(this: any) {
         this.attributes = attributes;
         this.navigate = jest.fn();
         this.redirect = jest.fn();
@@ -673,9 +673,40 @@ test('Navigate to tab if it was clicked', async() => {
 
     const router = new Router({});
 
-    const Child = () => (<h1>Child</h1>);
+    const Child: React.FC<{route?: Route}> = () => (<h1>Child</h1>);
     render(<Tabs route={route} router={router}>{() => (<Child />)}</Tabs>);
 
     await user.click(screen.getByRole('button', {name: 'tabTitle2'}));
     expect(router.navigate).toHaveBeenCalledWith('route2', {id: 1});
+});
+
+test('Should call the overridden handleSelect of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedTabs extends Tabs {
+        handleSelect = overrideSpy;
+    }
+
+    const childRoutes = ['1', '2'].map((number) => new Route({
+        name: 'route' + number,
+        options: {tabTitle: 'tabTitle' + number},
+        path: '/route' + number,
+        type: 'route1',
+    }));
+    const parentRoute = new Route({name: 'parent', path: '/parent', type: 'route1'});
+    parentRoute.children.push(...childRoutes);
+
+    (Router as unknown as jest.Mock).mockImplementation(function(this: any) {
+        this.attributes = {};
+        this.navigate = jest.fn();
+        this.redirect = jest.fn();
+        this.route = childRoutes[0];
+    });
+    const router = new Router({});
+
+    render(<ExtendedTabs route={parentRoute} router={router}>{() => null}</ExtendedTabs>);
+    await user.click(screen.getByRole('button', {name: 'tabTitle2'}));
+
+    expect(overrideSpy).toHaveBeenCalledWith(1);
 });

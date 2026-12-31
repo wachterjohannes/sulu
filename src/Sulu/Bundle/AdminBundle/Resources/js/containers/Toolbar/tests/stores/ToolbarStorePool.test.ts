@@ -32,12 +32,12 @@ test('Set the config of the store', () => {
         items: [
             {
                 type: 'button',
-                value: 'Test',
+                label: 'Test',
                 icon: 'test',
                 onClick: () => {},
             },
         ],
     });
 
-    expect(toolbarStorePool.getStore(storeKey).config.items[0].value).toBe('Test');
+    expect(toolbarStorePool.getStore(storeKey).config.items?.[0].label).toBe('Test');
 });

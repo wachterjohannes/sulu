@@ -1,7 +1,7 @@
 import React from 'react';
-import {action, autorun, computed, observable} from 'mobx';
+import {action, autorun, computed, decorate, observable} from 'mobx';
 import debounce from 'debounce';
-import {observer} from 'mobx-react';
+import {extendable} from '../../compat/extendable';
 import Input from '../Input';
 import Grid from '../Grid';
 import passwordConfirmationStyles from './passwordConfirmation.scss';
@@ -15,93 +15,114 @@ type Props = {
 const LOCK_ICON = 'su-lock';
 const INPUT_TYPE = 'password';
 
-@observer
-class PasswordConfirmation extends React.Component<Props> {
-    static defaultProps = {
+interface PasswordConfirmationSelf {
+    disposer: () => void,
+    firstValue: string | null | undefined,
+    handleChange: () => void,
+    handleChangeDebounced: debounce.DebouncedFunction<(valid: any) => void>,
+    handleFirstChange: (value?: string | null | undefined) => void,
+    handleSecondChange: (value?: string | null | undefined) => void,
+    passwordsMatch: boolean,
+    props: Props,
+    secondValue: string | null | undefined,
+    setValidFlag: (valid: boolean) => void,
+    valid: boolean,
+}
+
+const PasswordConfirmation = extendable(function PasswordConfirmation(
+    {disabled}: Props,
+    self: PasswordConfirmationSelf
+) {
+    return (
+        <Grid className={passwordConfirmationStyles.grid}>
+            <Grid.Item colSpan={6}>
+                <Input
+                    autocomplete="new-password"
+                    disabled={disabled}
+                    icon={LOCK_ICON}
+                    onChange={self.handleFirstChange}
+                    type={INPUT_TYPE}
+                    valid={self.valid}
+                    value={self.firstValue}
+                />
+            </Grid.Item>
+            <Grid.Item className={passwordConfirmationStyles.item} colSpan={6}>
+                <Input
+                    autocomplete="new-password"
+                    disabled={disabled}
+                    icon={LOCK_ICON}
+                    onChange={self.handleSecondChange}
+                    type={INPUT_TYPE}
+                    valid={self.valid}
+                    value={self.secondValue}
+                />
+            </Grid.Item>
+        </Grid>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         valid: true,
-    };
+    },
+    methods: {
+        componentDidMount() {
+            this.disposer = autorun(this.handleChange);
+        },
 
-    @observable firstValue: string | null | undefined = '';
-    @observable secondValue: string | null | undefined = '';
-    @observable valid: boolean = true;
-    disposer: () => void;
+        componentWillUnmount() {
+            this.disposer();
+        },
 
-    componentDidMount() {
-        this.disposer = autorun(this.handleChange);
-    }
+        get passwordsMatch(): boolean {
+            return this.firstValue === this.secondValue;
+        },
+    },
+    setup(self) {
+        self.firstValue = '';
+        self.secondValue = '';
 
-    componentWillUnmount() {
-        this.disposer();
-    }
+        self.valid = true;
 
-    @action setValidFlag = (valid: boolean) => {
-        this.valid = valid;
-    };
+        self.setValidFlag = action((valid: boolean) => {
+            self.valid = valid;
+        });
 
-    @computed get passwordsMatch(): boolean {
-        return this.firstValue === this.secondValue;
-    }
+        self.handleFirstChange = action((value?: string | null | undefined) => {
+            self.firstValue = value;
+        });
 
-    @action handleFirstChange = (value?: string | null | undefined) => {
-        this.firstValue = value;
-    };
+        self.handleSecondChange = action((value?: string | null | undefined) => {
+            self.secondValue = value;
+        });
 
-    @action handleSecondChange = (value?: string | null | undefined) => {
-        this.secondValue = value;
-    };
+        self.handleChange = () => {
+            const {
+                firstValue,
+                secondValue,
+                passwordsMatch,
+                props: {
+                    valid,
+                },
+            } = self;
 
-    handleChange = () => {
-        const {
-            firstValue,
-            secondValue,
-            passwordsMatch,
-            props: {
-                valid,
-            },
-        } = this;
+            self.handleChangeDebounced(valid && ((!firstValue || !secondValue) || passwordsMatch));
+        };
 
-        this.handleChangeDebounced(valid && ((!firstValue || !secondValue) || passwordsMatch));
-    };
+        self.handleChangeDebounced = debounce((valid) => {
+            self.setValidFlag(valid);
 
-    handleChangeDebounced = debounce((valid) => {
-        this.setValidFlag(valid);
+            if (self.firstValue && self.passwordsMatch) {
+                self.props.onChange(self.firstValue);
+            }
+        }, 500);
+    },
+});
 
-        if (this.firstValue && this.passwordsMatch) {
-            this.props.onChange(this.firstValue);
-        }
-    }, 500);
-
-    render() {
-        const {disabled} = this.props;
-
-        return (
-            <Grid className={passwordConfirmationStyles.grid}>
-                <Grid.Item colSpan={6}>
-                    <Input
-                        autocomplete="new-password"
-                        disabled={disabled}
-                        icon={LOCK_ICON}
-                        onChange={this.handleFirstChange}
-                        type={INPUT_TYPE}
-                        valid={this.valid}
-                        value={this.firstValue}
-                    />
-                </Grid.Item>
-                <Grid.Item className={passwordConfirmationStyles.item} colSpan={6}>
-                    <Input
-                        autocomplete="new-password"
-                        disabled={disabled}
-                        icon={LOCK_ICON}
-                        onChange={this.handleSecondChange}
-                        type={INPUT_TYPE}
-                        valid={this.valid}
-                        value={this.secondValue}
-                    />
-                </Grid.Item>
-            </Grid>
-        );
-    }
-}
+decorate(PasswordConfirmation, {
+    firstValue: observable,
+    secondValue: observable,
+    valid: observable,
+    passwordsMatch: computed,
+});
 
 export default PasswordConfirmation;

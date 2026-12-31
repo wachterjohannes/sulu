@@ -16,9 +16,6 @@ export default class ColorFieldTransformer implements FieldTransformer {
             return null;
         }
 
-        const style = {};
-        style.backgroundColor = value;
-
-        return <div className={colorFieldTransformerStyles.colorBox} style={style} />;
+        return <div className={colorFieldTransformerStyles.colorBox} style={{backgroundColor: value}} />;
     }
 }

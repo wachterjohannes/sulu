@@ -25,7 +25,7 @@ test.each([
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(searchPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(searchPromise);
 
     expect(searchStore.loading).toEqual(false);
     searchStore.search(query, resourceKey);

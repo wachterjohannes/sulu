@@ -1,4 +1,3 @@
-/* eslint-disable flowtype/require-valid-file-annotation */
 /* eslint-disable import/no-nodejs-modules */
 const path = require('path');
 const fs = require('fs');
@@ -27,7 +26,7 @@ const compareFolderName = (folderA, folderB) => {
 };
 
 const javaScriptFileExists = (path, fileName) => {
-    return fs.existsSync(`${path}/${fileName}.js`);
+    return ['.tsx', '.ts', '.js'].some((extension) => fs.existsSync(`${path}/${fileName}${extension}`));
 };
 
 module.exports = { // eslint-disable-line
@@ -50,7 +49,7 @@ module.exports = { // eslint-disable-line
                 const folders = glob.sync('./{src/Sulu/Bundle/*/Resources,packages/*/assets}/js/views/*');
 
                 return folders
-                    .filter((folder) => path.basename(folder) !== 'index.js')
+                    .filter((folder) => !path.basename(folder).startsWith('index.'))
                     .filter((folder) => javaScriptFileExists(folder, path.basename(folder)))
                     .map((folder) => {
                         const component = path.basename(folder);
@@ -64,7 +63,7 @@ module.exports = { // eslint-disable-line
                 const folders = glob.sync('./{src/Sulu/Bundle/*/Resources,packages/*/assets}/js/services/*');
 
                 return folders
-                    .filter((folder) => path.basename(folder) !== 'index.js')
+                    .filter((folder) => !path.basename(folder).startsWith('index.'))
                     .filter((folder) => javaScriptFileExists(folder, path.basename(folder)))
                     .sort(compareFolderName)
                     .map((folder) => {
@@ -87,7 +86,7 @@ module.exports = { // eslint-disable-line
                 return folders.map((folder) => {
                     const component = path.basename(folder);
 
-                    return path.join(folder, component + '.js');
+                    return path.join(folder, component + '.tsx');
                 });
             },
         },
@@ -98,7 +97,7 @@ module.exports = { // eslint-disable-line
                 folders = folders.filter((folder) => !firstLetterIsUppercase(path.basename(folder)));
 
                 return folders
-                    .filter((folder) => path.basename(folder) !== 'index.js')
+                    .filter((folder) => !path.basename(folder).startsWith('index.'))
                     .sort(compareFolderName)
                     .map((folder) => {
                         const component = path.basename(folder);
@@ -120,7 +119,7 @@ module.exports = { // eslint-disable-line
                 return folders.map((folder) => {
                     const component = path.basename(folder);
 
-                    return path.join(folder, component + '.js');
+                    return path.join(folder, component + '.tsx');
                 });
             },
         },

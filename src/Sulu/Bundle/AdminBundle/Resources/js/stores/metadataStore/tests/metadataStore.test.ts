@@ -57,11 +57,11 @@ test('Load metadata for given type and key', () => {
     tagResponse.json.mockReturnValue(Promise.resolve(tagMetadata));
     const tagResponsePromise = Promise.resolve(tagResponse);
 
-    SymfonyRouting.generate.mockImplementation((routeName, value) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, value) => {
         return '/metadata/' + value.type + '/' + value.key;
     });
 
-    Requester.fetch.mockImplementation((key) => {
+    (Requester.fetch as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case '/metadata/form/snippets':
                 return snippetResponsePromise;
@@ -101,7 +101,7 @@ test('Load configuration twice should return the same promise', () => {
     response.json.mockReturnValue(Promise.resolve(tagMetadata));
 
     const tagPromise = Promise.resolve(response);
-    Requester.fetch.mockReturnValue(tagPromise);
+    (Requester.fetch as jest.Mock).mockReturnValue(tagPromise);
 
     const tagPromise1 = metadataStore.loadMetadata('form', 'tags');
     const tagPromise2 = metadataStore.loadMetadata('form', 'tags');
@@ -129,7 +129,7 @@ test('Load metadata should not cache metadata if no-store is set in response', (
     response.headers.get.mockReturnValue('no-store');
 
     const responsePromise = Promise.resolve(response);
-    Requester.fetch.mockReturnValue(responsePromise);
+    (Requester.fetch as jest.Mock).mockReturnValue(responsePromise);
 
     const metadataPromise1 = metadataStore.loadMetadata('form', 'no_cache');
 
@@ -160,7 +160,7 @@ test('Load metadata should cache metadata if no-store is not set in response', (
     response.json.mockReturnValue(Promise.resolve(metadata));
 
     const responsePromise = Promise.resolve(response);
-    Requester.fetch.mockReturnValue(responsePromise);
+    (Requester.fetch as jest.Mock).mockReturnValue(responsePromise);
 
     const metadataPromise1 = metadataStore.loadMetadata('form', 'no_cache');
 
@@ -182,7 +182,7 @@ test('Load metadata should reject with response when the response contains error
     };
 
     const promise = Promise.resolve(response);
-    Requester.fetch.mockReturnValue(promise);
+    (Requester.fetch as jest.Mock).mockReturnValue(promise);
 
     expect(metadataStore.loadMetadata('form', 'reject')).rejects.toEqual(response);
 });

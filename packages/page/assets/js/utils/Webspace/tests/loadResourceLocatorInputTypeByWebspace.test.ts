@@ -6,7 +6,7 @@ jest.mock('../../../stores/webspaceStore', () => ({
 }));
 
 test.each(['sulu', 'example'])('Load input type for resource locator by webspace', (webspaceKey) => {
-    webspaceStore.getWebspace.mockReturnValue({resourceLocatorStrategy: {inputType: 'leaf'}});
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue({resourceLocatorStrategy: {inputType: 'leaf'}});
     const inputType = loadResourceLocatorInputTypeByWebspace(webspaceKey);
 
     expect(inputType).toEqual(inputType);

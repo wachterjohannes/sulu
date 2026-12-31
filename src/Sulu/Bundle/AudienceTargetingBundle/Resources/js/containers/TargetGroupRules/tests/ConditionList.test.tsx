@@ -91,3 +91,23 @@ test('Remove an existing Condition', async() => {
 
     expect(changeSpy).toHaveBeenCalledWith([{condition: {}, type: 'browser'}]);
 });
+
+test('Call handleAddClick of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomConditionList extends ConditionList {
+        handleAddClick = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const value = [
+        {condition: {}, type: 'browser'},
+    ];
+
+    const changeSpy = jest.fn();
+
+    render(<CustomConditionList onChange={changeSpy} value={value} />);
+
+    await user.click(screen.getByRole('button', {name: /sulu_audience_targeting.add_condition/}));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

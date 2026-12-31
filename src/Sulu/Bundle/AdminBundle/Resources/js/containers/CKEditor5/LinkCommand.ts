@@ -1,13 +1,14 @@
 import {Command} from '@ckeditor/ckeditor5-core';
-import CKEditor5 from './CKEditor5';
+import type {Editor} from '@ckeditor/ckeditor5-core';
 import type {AttributeMap} from './types';
 
 export default class LinkCommand extends Command {
     isEnabled: boolean = true;
     attributeMap: AttributeMap;
+    buttonEnabled: boolean;
     titleProperty: string;
 
-    constructor(editor: CKEditor5, attributeMap: AttributeMap, titleProperty: string) {
+    constructor(editor: Editor, attributeMap: AttributeMap, titleProperty: string) {
         super(editor);
 
         this.attributeMap = attributeMap;
@@ -18,7 +19,7 @@ export default class LinkCommand extends Command {
 
     execute(eventInfo: Record<string, any>) {
         this.editor.model.change((writer) => {
-            const linkAttributes = Object.keys(this.attributeMap).reduce((attributes, key) => {
+            const linkAttributes = Object.keys(this.attributeMap).reduce<Record<string, any>>((attributes, key) => {
                 const eventInfoValue = eventInfo[this.attributeMap[key]];
 
                 if (!eventInfoValue) {
@@ -59,8 +60,8 @@ export default class LinkCommand extends Command {
 
         const range = selection.getFirstRange();
 
-        for (const item of range.getItems()) {
-            const textNode = item.textNode;
+        for (const item of range ? range.getItems() : []) {
+            const textNode = item.is('$textProxy') ? item.textNode : undefined;
 
             if (!textNode || !this.hasLinkAttribute(textNode)) {
                 continue;

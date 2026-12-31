@@ -153,7 +153,7 @@ test('Component should create formStore, load restore data and set it to the for
             parentId: 32,
         },
     });
-    ResourceRequester.get.mockReturnValue(trashItemPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(trashItemPromise);
 
     render(
         <RestoreFormOverlay
@@ -265,4 +265,27 @@ test('Component should destroy formStore on unmount', () => {
     unmount();
 
     expect(formStore.destroy).toHaveBeenCalled();
+});
+
+test('Call updateFormStoreInstance of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomRestoreFormOverlay extends RestoreFormOverlay {
+        updateFormStoreInstance() {
+            overrideSpy();
+
+            return super.updateFormStoreInstance();
+        }
+    }
+
+    render(
+        <CustomRestoreFormOverlay
+            formKey="test"
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+            trashItemId={null}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

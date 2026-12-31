@@ -19,7 +19,6 @@ exports[`Render disabled toggler 1`] = `
         >
           <input
             type="checkbox"
-            value=""
           />
           <span />
         </span>
@@ -61,7 +60,6 @@ exports[`Render loading toggler 1`] = `
         >
           <input
             type="checkbox"
-            value=""
           />
           <span />
         </span>
@@ -92,7 +90,6 @@ exports[`Render toggler with skin 1`] = `
         >
           <input
             type="checkbox"
-            value=""
           />
           <span />
         </span>
@@ -124,7 +121,6 @@ exports[`Render with active toggler 1`] = `
           <input
             checked=""
             type="checkbox"
-            value=""
           />
           <span />
         </span>

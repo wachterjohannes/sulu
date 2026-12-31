@@ -185,8 +185,7 @@ test('Return no dialog if no id is set', () => {
 test('Close dialog when onClose from unpublish dialog is called', () => {
     const setUnpublishedToolbarAction = createSetUnpublishedToolbarAction();
     setUnpublishedToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    setUnpublishedToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (setUnpublishedToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
     setUnpublishedToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = setUnpublishedToolbarAction.getToolbarItemConfig();
@@ -223,14 +222,12 @@ test('Unpublish page when dialog is confirmed', () => {
     };
 
     const unpublishPromise = Promise.resolve(data);
-    ResourceRequester.post.mockReturnValue(unpublishPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(unpublishPromise);
 
     const setUnpublishedToolbarAction = createSetUnpublishedToolbarAction();
     setUnpublishedToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    setUnpublishedToolbarAction.resourceFormStore.resourceKey = 'pages';
-    // @ts-ignore
-    setUnpublishedToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (setUnpublishedToolbarAction.resourceFormStore as any).resourceKey = 'pages';
+    (setUnpublishedToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
     setUnpublishedToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = setUnpublishedToolbarAction.getToolbarItemConfig();

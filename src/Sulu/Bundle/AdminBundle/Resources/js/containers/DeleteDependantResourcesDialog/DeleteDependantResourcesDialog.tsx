@@ -1,7 +1,7 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {toJS, action, computed, observable} from 'mobx';
+import {action, computed, decorate, observable, toJS} from 'mobx';
 import equals from 'fast-deep-equal';
+import {extendable} from '../../compat/extendable';
 import Dialog from '../../components/Dialog';
 import {type SnackbarType} from '../../components/Snackbar';
 import ProgressBar from '../../components/ProgressBar';
@@ -24,307 +24,370 @@ type Props = {
     onError?: (error?: any) => void,
     onFinish?: () => void,
     requestOptions?: {[key: string]: any} | null,
+};
+
+type ReferencedResource = {
+    error: ReferencingResourcesData,
+    resource: Resource,
+};
+
+interface DeleteDependantResourcesDialogSelf {
+    inProgress: boolean,
+    finished: boolean,
+    showSnackbar: boolean,
+    error: string | undefined,
+    closed: boolean,
+    totalDeletedResources: number,
+    referencingResourcesData: Array<ReferencingResourcesData> | null | undefined,
+    promises: Array<RequestPromise<any>>,
+    resolveReferencingResources: ((confirmed: boolean) => void) | null | undefined,
+    readonly title: string,
+    readonly detail: string,
+    readonly dependantResourceBatches: DependantResourceBatches,
+    readonly dependantResourcesCount: number,
+    readonly errored: boolean,
+    readonly awaitsReferencingResourcesConfirmation: boolean,
+    handleConfirm: () => void,
+    deleteResources: (resources: Array<Resource>, options?: Record<string, any>) => Promise<void>,
+    deleteReferencedResources: (
+        referencedResources: Array<Resource>,
+        referencingResourcesData: Array<ReferencingResourcesData>
+    ) => Promise<void>,
+    confirmReferencingResources: (referencingResourcesData: Array<ReferencingResourcesData>) => Promise<boolean>,
+    deleteResourceBatches: (batchedResources: DependantResourceBatches) => Promise<void>,
+    handleCancel: () => void,
+    handleSnackbarCloseClick: () => void,
+    readonly snackbarType: SnackbarType | undefined,
+    readonly snackbarMessage: string | undefined,
 }
 
-@observer
-class DeleteDependantResourcesDialog extends React.Component<Props> {
-    @observable inProgress: boolean = false;
-    @observable finished: boolean = false;
-    @observable showSnackbar: boolean = true;
-    @observable error: string | undefined = undefined;
-    @observable closed: boolean = false;
-    @observable totalDeletedResources: number = 0;
-    @observable.ref referencingResourcesData: Array<ReferencingResourcesData> | null | undefined = undefined;
+const DeleteDependantResourcesDialog = extendable(function DeleteDependantResourcesDialog(
+    props: Props,
+    self: DeleteDependantResourcesDialogSelf
+) {
+    return (
+        <Dialog
+            cancelText={
+                self.errored || self.finished
+                    ? translate('sulu_admin.close')
+                    : translate('sulu_admin.cancel')
+            }
+            confirmDisabled={self.errored || self.finished}
+            confirmLoading={self.inProgress && !self.awaitsReferencingResourcesConfirmation}
+            confirmText={translate('sulu_admin.delete')}
+            onCancel={self.handleCancel}
+            onConfirm={self.handleConfirm}
+            onSnackbarCloseClick={self.handleSnackbarCloseClick}
+            open={!self.closed}
+            snackbarMessage={self.snackbarMessage}
+            snackbarType={self.snackbarType}
+            title={self.awaitsReferencingResourcesConfirmation
+                ? translate('sulu_admin.delete_linked_warning_title')
+                : self.title
+            }
+        >
+            {!self.inProgress && !self.finished && !self.errored && (
+                <p>
+                    {self.detail}
+                </p>
+            )}
 
-    promises: Array<RequestPromise<any>> = [];
-    resolveReferencingResources: ((confirmed: boolean) => void) | null | undefined = undefined;
+            {self.referencingResourcesData && (
+                <ReferencingResources
+                    allowDeletion={true}
+                    referencingResourcesData={self.referencingResourcesData}
+                />
+            )}
 
-    @computed get title(): string {
-        return this.props.dependantResourcesData.title;
-    }
+            {(self.inProgress || self.finished || self.errored) && !self.awaitsReferencingResourcesConfirmation && (
+                <React.Fragment>
+                    <div className={styles.progressBar}>
+                        <ProgressBar
+                            max={self.dependantResourcesCount}
+                            skin={self.errored
+                                ? 'error'
+                                : self.finished
+                                    ? 'success'
+                                    : 'progress'}
+                            value={self.errored
+                                ? self.totalDeletedResources + 1
+                                : self.totalDeletedResources
+                            }
+                        />
+                    </div>
 
-    @computed get detail(): string {
-        return this.props.dependantResourcesData.detail;
-    }
+                    <p>
+                        {translate('sulu_admin.delete_dependants_progress_text', {
+                            count: `${self.totalDeletedResources}/${self.dependantResourcesCount}`,
+                        })}
+                    </p>
+                </React.Fragment>
+            )}
+        </Dialog>
+    );
+}, {
+    setup(self) {
+        self.promises = [];
 
-    @computed get dependantResourceBatches(): DependantResourceBatches {
-        return this.props.dependantResourcesData.dependantResourceBatches;
-    }
+        self.resolveReferencingResources = undefined;
 
-    @computed get dependantResourcesCount(): number {
-        return this.props.dependantResourcesData.dependantResourcesCount;
-    }
+        self.handleConfirm = action(() => {
+            const {onFinish, onError} = self.props;
 
-    @action componentDidUpdate(prevProps: Readonly<Props>) {
-        if (!equals(toJS(prevProps.dependantResourcesData), toJS(this.props.dependantResourcesData))
-            || !equals(toJS(prevProps.requestOptions), toJS(this.props.requestOptions))) {
-            this.inProgress = false;
-            this.finished = false;
-            this.showSnackbar = true;
-            this.error = undefined;
-            this.closed = false;
-            this.totalDeletedResources = 0;
-            this.referencingResourcesData = undefined;
-            this.promises = [];
-            this.resolveReferencingResources = undefined;
-        }
-    }
+            if (self.resolveReferencingResources) {
+                self.resolveReferencingResources(true);
 
-    @computed get errored() {
-        return !!this.error;
-    }
+                return;
+            }
 
-    @computed get awaitsReferencingResourcesConfirmation(): boolean {
-        return !!this.referencingResourcesData;
-    }
+            self.inProgress = true;
 
-    @action handleConfirm = () => {
-        const {onFinish, onError} = this.props;
-
-        if (this.resolveReferencingResources) {
-            this.resolveReferencingResources(true);
-
-            return;
-        }
-
-        this.inProgress = true;
-
-        this.deleteResourceBatches(this.dependantResourceBatches)
-            .then(action(() => {
-                if (!this.inProgress) {
-                    // cancelled
-                    return;
-                }
-
-                this.inProgress = false;
-                this.finished = true;
-
-                if (!onFinish) {
-                    return;
-                }
-
-                onFinish();
-            }))
-            .catch((errorResponse) => {
-                errorResponse.json().then(action((error) => {
-                    this.inProgress = false;
-                    this.error = error.detail || error.title || translate('sulu_admin.unexpected_delete_server_error');
-
-                    if (!onError) {
+            self.deleteResourceBatches(self.dependantResourceBatches)
+                .then(action(() => {
+                    if (!self.inProgress) {
+                        // cancelled
                         return;
                     }
 
-                    onError(error);
-                }));
-            });
-    };
+                    self.inProgress = false;
+                    self.finished = true;
 
-    deleteResources = (resources: Array<Resource>, options: Record<string, any> = {}): Promise<void> => {
-        const {requestOptions} = this.props;
-        const handledPromises = [];
+                    if (!onFinish) {
+                        return;
+                    }
 
-        resources.forEach((resource: Resource) => {
-            const promise = ResourceRequester.delete(resource.resourceKey, {
-                ...requestOptions,
-                ...options,
-                id: resource.id,
-            });
-
-            promise
-                .then(action(() => {
-                    this.totalDeletedResources++;
+                    onFinish();
                 }))
-                .catch(() => {
-                    // Ignore exception here, because it is being caught in `handleConfirm`
-                    // This just prevents an `Uncaught (in promise)` exception to be thrown
+                .catch((errorResponse) => {
+                    errorResponse.json().then(action((error) => {
+                        self.inProgress = false;
+                        self.error = error.detail || error.title || translate('sulu_admin.unexpected_delete_server_error');
+
+                        if (!onError) {
+                            return;
+                        }
+
+                        onError(error);
+                    }));
+                });
+        });
+
+        self.deleteResources = (resources: Array<Resource>, options: Record<string, any> = {}): Promise<void> => {
+            const {requestOptions} = self.props;
+            const handledPromises: Array<Promise<ReferencedResource | undefined>> = [];
+
+            resources.forEach((resource: Resource) => {
+                const promise = ResourceRequester.delete(resource.resourceKey, {
+                    ...requestOptions,
+                    ...options,
+                    id: resource.id,
                 });
 
-            this.promises.push(promise);
-            handledPromises.push(promise.then(() => undefined, (errorResponse) => {
-                if (errorResponse.status !== 409) {
-                    return Promise.reject(errorResponse);
-                }
+                promise
+                    .then(action(() => {
+                        self.totalDeletedResources++;
+                    }))
+                    .catch(() => {
+                        // Ignore exception here, because it is being caught in `handleConfirm`
+                        // This just prevents an `Uncaught (in promise)` exception to be thrown
+                    });
 
-                return errorResponse.clone().json().then((error) => {
-                    if (error.code !== ERROR_CODE_REFERENCING_RESOURCES_FOUND) {
+                self.promises.push(promise);
+                handledPromises.push(promise.then(() => undefined, (errorResponse) => {
+                    if (errorResponse.status !== 409) {
                         return Promise.reject(errorResponse);
                     }
 
-                    return {resource, error};
+                    return errorResponse.clone().json().then((error) => {
+                        if (error.code !== ERROR_CODE_REFERENCING_RESOURCES_FOUND) {
+                            return Promise.reject(errorResponse);
+                        }
+
+                        return {resource, error};
+                    });
+                }));
+            });
+
+            return Promise.all(handledPromises)
+                .then((results) => {
+                    self.promises.splice(0, self.promises.length);
+
+                    const referenced = results.filter((result) => !!result);
+
+                    return self.deleteReferencedResources(
+                        referenced.map(({resource}) => resource),
+                        referenced.map(({error}) => error)
+                    );
                 });
-            }));
-        });
+        };
 
-        return Promise.all(handledPromises)
-            .then((results) => {
-                this.promises.splice(0, this.promises.length);
-
-                const referenced = results.filter(Boolean);
-
-                return this.deleteReferencedResources(
-                    referenced.map(({resource}) => resource),
-                    referenced.map(({error}) => error)
-                );
-            });
-    };
-
-    deleteReferencedResources = (
-        referencedResources: Array<Resource>,
-        referencingResourcesData: Array<ReferencingResourcesData>
-    ): Promise<void> => {
-        if (referencedResources.length === 0 || !this.inProgress) {
-            return Promise.resolve();
-        }
-
-        return this.confirmReferencingResources(referencingResourcesData)
-            .then((confirmed) => {
-                if (!confirmed) {
-                    return;
-                }
-
-                return this.deleteResources(referencedResources, {force: true});
-            });
-    };
-
-    @action confirmReferencingResources = (
-        referencingResourcesData: Array<ReferencingResourcesData>
-    ): Promise<boolean> => {
-        this.referencingResourcesData = referencingResourcesData;
-
-        return new Promise((resolve) => {
-            this.resolveReferencingResources = action((confirmed: boolean) => {
-                this.referencingResourcesData = undefined;
-                this.resolveReferencingResources = undefined;
-
-                resolve(confirmed);
-            });
-        });
-    };
-
-    deleteResourceBatches = (batchedResources: DependantResourceBatches): Promise<void> => {
-        if (batchedResources.length === 0) {
-            return Promise.resolve();
-        }
-
-        const [currentBatch, ...remainingBatches] = batchedResources;
-
-        return this.deleteResources(currentBatch)
-            .then(() => {
-                if (!this.inProgress) {
-                    // do not delete next batch if user cancelled the dialog during the previous batch
-                    return;
-                }
-
-                return this.deleteResourceBatches(remainingBatches);
-            });
-    };
-
-    @action handleCancel = () => {
-        const {onCancel} = this.props;
-
-        if (this.inProgress) {
-            this.inProgress = false;
-
-            if (this.resolveReferencingResources) {
-                this.resolveReferencingResources(false);
+        self.deleteReferencedResources = (
+            referencedResources: Array<Resource>,
+            referencingResourcesData: Array<ReferencingResourcesData>
+        ): Promise<void> => {
+            if (referencedResources.length === 0 || !self.inProgress) {
+                return Promise.resolve();
             }
 
-            this.promises.forEach((promise: RequestPromise<any>) => {
-                promise.abort();
+            return self.confirmReferencingResources(referencingResourcesData)
+                .then((confirmed) => {
+                    if (!confirmed) {
+                        return;
+                    }
+
+                    return self.deleteResources(referencedResources, {force: true});
+                });
+        };
+
+        self.confirmReferencingResources = action((
+            referencingResourcesData: Array<ReferencingResourcesData>
+        ): Promise<boolean> => {
+            self.referencingResourcesData = referencingResourcesData;
+
+            return new Promise((resolve) => {
+                self.resolveReferencingResources = action((confirmed: boolean) => {
+                    self.referencingResourcesData = undefined;
+                    self.resolveReferencingResources = undefined;
+
+                    resolve(confirmed);
+                });
             });
-        }
+        });
 
-        this.closed = true;
+        self.deleteResourceBatches = (batchedResources: DependantResourceBatches): Promise<void> => {
+            if (batchedResources.length === 0) {
+                return Promise.resolve();
+            }
 
-        if (!onCancel) {
-            return;
-        }
+            const [currentBatch, ...remainingBatches] = batchedResources;
 
-        onCancel();
-    };
+            return self.deleteResources(currentBatch)
+                .then(() => {
+                    if (!self.inProgress) {
+                        // do not delete next batch if user cancelled the dialog during the previous batch
+                        return;
+                    }
 
-    @action handleSnackbarCloseClick = () => {
-        this.showSnackbar = false;
-    };
+                    return self.deleteResourceBatches(remainingBatches);
+                });
+        };
 
-    @computed get snackbarType(): SnackbarType | undefined {
-        if (this.showSnackbar && this.errored) {
-            return 'error';
-        }
+        self.handleCancel = action(() => {
+            const {onCancel} = self.props;
 
-        return undefined;
-    }
+            if (self.inProgress) {
+                self.inProgress = false;
 
-    @computed get snackbarMessage(): string | undefined {
-        if (this.snackbarType === 'error' && this.error) {
-            return this.error;
-        }
-
-        return undefined;
-    }
-
-    render() {
-        return (
-            <Dialog
-                cancelText={
-                    this.errored || this.finished
-                        ? translate('sulu_admin.close')
-                        : translate('sulu_admin.cancel')
+                if (self.resolveReferencingResources) {
+                    self.resolveReferencingResources(false);
                 }
-                confirmDisabled={this.errored || this.finished}
-                confirmLoading={this.inProgress && !this.awaitsReferencingResourcesConfirmation}
-                confirmText={translate('sulu_admin.delete')}
-                onCancel={this.handleCancel}
-                onConfirm={this.handleConfirm}
-                onSnackbarCloseClick={this.handleSnackbarCloseClick}
-                open={!this.closed}
-                snackbarMessage={this.snackbarMessage}
-                snackbarType={this.snackbarType}
-                title={this.awaitsReferencingResourcesConfirmation
-                    ? translate('sulu_admin.delete_linked_warning_title')
-                    : this.title
-                }
-            >
-                {!this.inProgress && !this.finished && !this.errored && (
-                    <p>
-                        {this.detail}
-                    </p>
-                )}
 
-                {this.referencingResourcesData && (
-                    <ReferencingResources
-                        allowDeletion={true}
-                        referencingResourcesData={this.referencingResourcesData}
-                    />
-                )}
+                self.promises.forEach((promise: RequestPromise<any>) => {
+                    promise.abort();
+                });
+            }
 
-                {(this.inProgress || this.finished || this.errored) && !this.awaitsReferencingResourcesConfirmation && (
-                    <React.Fragment>
-                        <div className={styles.progressBar}>
-                            <ProgressBar
-                                max={this.dependantResourcesCount}
-                                skin={this.errored
-                                    ? 'error'
-                                    : this.finished
-                                        ? 'success'
-                                        : 'progress'}
-                                value={this.errored
-                                    ? this.totalDeletedResources + 1
-                                    : this.totalDeletedResources
-                                }
-                            />
-                        </div>
+            self.closed = true;
 
-                        <p>
-                            {translate('sulu_admin.delete_dependants_progress_text', {
-                                count: `${this.totalDeletedResources}/${this.dependantResourcesCount}`,
-                            })}
-                        </p>
-                    </React.Fragment>
-                )}
-            </Dialog>
-        );
-    }
-}
+            if (!onCancel) {
+                return;
+            }
+
+            onCancel();
+        });
+
+        self.handleSnackbarCloseClick = action(() => {
+            self.showSnackbar = false;
+        });
+    },
+    methods: {
+        inProgress: false,
+
+        finished: false,
+
+        showSnackbar: true,
+
+        error: undefined,
+
+        closed: false,
+
+        totalDeletedResources: 0,
+
+        referencingResourcesData: undefined,
+
+        componentDidUpdate(prevProps: Props) {
+            if (!equals(toJS(prevProps.dependantResourcesData), toJS(this.props.dependantResourcesData))
+                || !equals(toJS(prevProps.requestOptions), toJS(this.props.requestOptions))) {
+                this.inProgress = false;
+                this.finished = false;
+                this.showSnackbar = true;
+                this.error = undefined;
+                this.closed = false;
+                this.totalDeletedResources = 0;
+                this.referencingResourcesData = undefined;
+                this.promises = [];
+                this.resolveReferencingResources = undefined;
+            }
+        },
+
+        get title(): string {
+            return this.props.dependantResourcesData.title;
+        },
+
+        get detail(): string {
+            return this.props.dependantResourcesData.detail;
+        },
+
+        get dependantResourceBatches(): DependantResourceBatches {
+            return this.props.dependantResourcesData.dependantResourceBatches;
+        },
+
+        get dependantResourcesCount(): number {
+            return this.props.dependantResourcesData.dependantResourcesCount;
+        },
+
+        get errored(): boolean {
+            return !!this.error;
+        },
+
+        get awaitsReferencingResourcesConfirmation(): boolean {
+            return !!this.referencingResourcesData;
+        },
+
+        get snackbarType(): SnackbarType | undefined {
+            if (this.showSnackbar && this.errored) {
+                return 'error';
+            }
+
+            return undefined;
+        },
+
+        get snackbarMessage(): string | undefined {
+            if (this.snackbarType === 'error' && this.error) {
+                return this.error;
+            }
+
+            return undefined;
+        },
+    },
+});
+
+decorate(DeleteDependantResourcesDialog, {
+    inProgress: observable,
+    finished: observable,
+    showSnackbar: observable,
+    error: observable,
+    closed: observable,
+    totalDeletedResources: observable,
+    referencingResourcesData: observable.ref,
+    title: computed,
+    detail: computed,
+    dependantResourceBatches: computed,
+    dependantResourcesCount: computed,
+    errored: computed,
+    awaitsReferencingResourcesConfirmation: computed,
+    snackbarType: computed,
+    snackbarMessage: computed,
+});
 
 export default DeleteDependantResourcesDialog;

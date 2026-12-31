@@ -86,7 +86,7 @@ jest.mock('sulu-admin-bundle/containers/Form/stores/memoryFormStoreFactory', () 
 }));
 
 jest.mock('../../MediaCollection', () => {
-    const React = require('react');
+    const React: typeof import('react') = require('react');
 
     class MediaCollectionMock extends React.Component<any> {
         handleCollectionNavigate = () => {
@@ -208,7 +208,7 @@ test('Render an open MediaSelectionOverlay', () => {
         mediaListAdapters: ['media_card_selection', 'table'],
         overlayType: 'dialog',
         uploadOverlayOpen: false,
-    }), expect.anything());
+    }), undefined);
 });
 
 test('Render an open MediaSelectionOverlay with selected items', () => {
@@ -273,7 +273,7 @@ test('Should reset the selection of the media list when the overlay is closed', 
 
 test('Should change the current collection id and reset the page of the lists on collection-change', async() => {
     const user = userEvent.setup();
-    const collectionId = observable.box();
+    const collectionId = observable.box<any>();
     renderMediaSelectionOverlay({collectionId});
 
     expect(collectionListStoreMock.setPage).not.toHaveBeenCalled();
@@ -285,4 +285,28 @@ test('Should change the current collection id and reset the page of the lists on
     expect(mediaListStoreMock.setPage).toHaveBeenCalledWith(1);
     expect(collectionId.get()).toEqual(1);
     expect(mediaListStoreMock.clearSelection).not.toHaveBeenCalled();
+});
+
+test('Should call a member overridden by a subclass of MediaSelectionOverlay', () => {
+    const spy = jest.fn();
+    class CustomMediaSelectionOverlay extends MediaSelectionOverlay {
+        updateCollectionStore(collectionId) {
+            super.updateCollectionStore(collectionId);
+            spy(collectionId);
+        }
+    }
+
+    render(
+        <CustomMediaSelectionOverlay
+            collectionId={observable.box<any>(4)}
+            collectionListStore={collectionListStoreMock}
+            locale={observable.box('en')}
+            mediaListStore={mediaListStoreMock}
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+        />
+    );
+
+    expect(spy).toHaveBeenCalledWith(4);
 });

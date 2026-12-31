@@ -1,37 +1,40 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {ResourceStore} from 'sulu-admin-bundle/stores';
 import {ResourceFormStore} from 'sulu-admin-bundle/containers';
 import MediaVersionUploadComponent from '../../MediaVersionUpload';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 
-class MediaVersionUpload extends React.Component<FieldTypeProps<void>> {
-    resourceStore: ResourceStore;
+interface MediaVersionUploadSelf {
+    resourceStore: ResourceStore,
+}
 
-    constructor(props: FieldTypeProps<void>) {
-        super(props);
-        const {formInspector} = this.props;
+const MediaVersionUpload = extendable(function MediaVersionUpload(
+    props: FieldTypeProps<void>,
+    self: MediaVersionUploadSelf
+) {
+    return (
+        <MediaVersionUploadComponent
+            onSuccess={props.onSuccess}
+            resourceStore={self.resourceStore}
+        />
+    );
+}, {
+    setup(self) {
+        const {formInspector} = self.props;
 
         const formStore = formInspector.formStore;
         if (!(formStore instanceof ResourceFormStore)) {
             throw new Error('The MediaVersionUpload field needs a ResourceFormStore instance!');
         }
 
-        this.resourceStore = formStore.resourceStore;
+        self.resourceStore = formStore.resourceStore;
 
-        const locale = this.resourceStore.locale;
+        const locale = self.resourceStore.locale;
         if (!locale) {
             throw new Error('The resourceStore for the MediaVersionUpload must have a locale');
         }
-    }
-
-    render() {
-        return (
-            <MediaVersionUploadComponent
-                onSuccess={this.props.onSuccess}
-                resourceStore={this.resourceStore}
-            />
-        );
-    }
-}
+    },
+});
 
 export default MediaVersionUpload;

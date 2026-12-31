@@ -150,8 +150,7 @@ test('Submit form with passed form data dialog when confirm button of dialog is 
         {condition: 'title == "test1" && __parent.title == "test2"', formKey: 'test', title: 'Test'}
     );
 
-    // @ts-ignore
-    saveWithFormDialogToolbarAction.resourceFormStore.data = {
+    (saveWithFormDialogToolbarAction.resourceFormStore as any).data = {
         title: 'test1',
     };
 
@@ -180,8 +179,7 @@ test('Submit form with passed form data dialog when confirm button of dialog is 
         open: true,
     }));
 
-    // @ts-ignore
-    saveWithFormDialogToolbarAction.dialogFormStore.data = {test: 'Test'};
+    (saveWithFormDialogToolbarAction.dialogFormStore as any).data = {test: 'Test'};
 
     const formContainer = (dialogProps.children as any);
     formContainer.props.onSubmit();

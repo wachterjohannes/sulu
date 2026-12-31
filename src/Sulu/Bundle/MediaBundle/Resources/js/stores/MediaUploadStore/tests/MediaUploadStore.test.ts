@@ -24,11 +24,11 @@ jest.mock('sulu-admin-bundle/stores', () => ({
 }));
 
 test('Calling the "update" method should make a "POST" request to the media update api', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/media/1?action=new-version&locale=en');
+    (resourceRouteRegistry.getUrl as jest.Mock).mockReturnValue('/media/1?action=new-version&locale=en');
 
     const openSpy = jest.fn();
 
-    window.XMLHttpRequest = jest.fn(function() {
+    (window as any).XMLHttpRequest = jest.fn(function() {
         this.open = openSpy;
         this.onload = jest.fn();
         this.onerror = jest.fn();
@@ -60,9 +60,9 @@ test('Calling the "update" method should make a "POST" request to the media upda
 });
 
 test('Promise returned by "update" method should be resolved if request is successful', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/media/1?action=new-version&locale=en');
+    (resourceRouteRegistry.getUrl as jest.Mock).mockReturnValue('/media/1?action=new-version&locale=en');
 
-    window.XMLHttpRequest = jest.fn(function() {
+    (window as any).XMLHttpRequest = jest.fn(function() {
         this.open = jest.fn();
         this.onload = jest.fn();
         this.onerror = jest.fn();
@@ -79,7 +79,9 @@ test('Promise returned by "update" method should be resolved if request is succe
 
     const updatePromise = mediaUploadStore.update(fileData);
 
-    window.XMLHttpRequest.mock.instances[0].onload({target: {status: 200, response: '{"title": "updated-title"}'}});
+    (window as any).XMLHttpRequest.mock.instances[0].onload({
+        target: {status: 200, response: '{"title": "updated-title"}'},
+    });
 
     expect(updatePromise).resolves.toEqual({title: 'updated-title'});
 
@@ -94,9 +96,9 @@ test('Promise returned by "update" method should be resolved if request is succe
 });
 
 test('Promise returned by "update" method should be rejected if request has error status', (done) => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/media/1?action=new-version&locale=en');
+    (resourceRouteRegistry.getUrl as jest.Mock).mockReturnValue('/media/1?action=new-version&locale=en');
 
-    window.XMLHttpRequest = jest.fn(function() {
+    (window as any).XMLHttpRequest = jest.fn(function() {
         this.open = jest.fn();
         this.onload = jest.fn();
         this.onerror = jest.fn();
@@ -112,7 +114,7 @@ test('Promise returned by "update" method should be rejected if request has erro
 
     const updatePromise = mediaUploadStore.update(fileData);
 
-    window.XMLHttpRequest.mock.instances[0].onload({
+    (window as any).XMLHttpRequest.mock.instances[0].onload({
         target: {
             status: 400,
             response: '{"code":5003,"message":"Bad Request"}',
@@ -135,9 +137,9 @@ test('Promise returned by "update" method should be rejected if request has erro
 });
 
 test('Promise returned by "update" method should be rejected if request is not successful', (done) => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/media/1?action=new-version&locale=en');
+    (resourceRouteRegistry.getUrl as jest.Mock).mockReturnValue('/media/1?action=new-version&locale=en');
 
-    window.XMLHttpRequest = jest.fn(function() {
+    (window as any).XMLHttpRequest = jest.fn(function() {
         this.open = jest.fn();
         this.onload = jest.fn();
         this.onerror = jest.fn();
@@ -153,7 +155,7 @@ test('Promise returned by "update" method should be rejected if request is not s
 
     const updatePromise = mediaUploadStore.update(fileData);
 
-    window.XMLHttpRequest.mock.instances[0].onerror({target: {status: 'network-error'}});
+    (window as any).XMLHttpRequest.mock.instances[0].onerror({target: {status: 'network-error'}});
 
     expect(updatePromise).rejects.toEqual({status: 'network-error'});
 
@@ -171,11 +173,11 @@ test('Promise returned by "update" method should be rejected if request is not s
 });
 
 test('Calling the "create" method should make a "POST" request to the media update api', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/media?locale=en&collection=1');
+    (resourceRouteRegistry.getUrl as jest.Mock).mockReturnValue('/media?locale=en&collection=1');
 
     const openSpy = jest.fn();
 
-    window.XMLHttpRequest = jest.fn(function() {
+    (window as any).XMLHttpRequest = jest.fn(function() {
         this.open = openSpy;
         this.onload = jest.fn();
         this.onerror = jest.fn();
@@ -194,7 +196,7 @@ test('Calling the "create" method should make a "POST" request to the media upda
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'media', {collection: 1, locale: 'en'});
     expect(openSpy).toHaveBeenCalledWith('POST', '/media?locale=en&collection=1');
 
-    window.XMLHttpRequest.mock.instances[0].onload({target: {status: 200, response: '{"title": "test1"}'}});
+    (window as any).XMLHttpRequest.mock.instances[0].onload({target: {status: 200, response: '{"title": "test1"}'}});
 
     return createPromise.then(() => {
         expect(mediaUploadStore.media).toEqual({title: 'test1'});
@@ -215,7 +217,7 @@ test('Calling "delete" method should call the "delete" method of the ResourceReq
         observable.box('en')
     );
 
-    ResourceRequester.delete.mockReturnValue(Promise.resolve());
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve());
 
     const deletePromise = mediaUploadStore.delete();
     expect(ResourceRequester.delete).toHaveBeenCalledWith('media', {id: 2, locale: 'en'});
@@ -239,7 +241,7 @@ test('Calling "delete" method with force should pass it to the ResourceRequester
         observable.box('en')
     );
 
-    ResourceRequester.delete.mockReturnValue(Promise.resolve());
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve());
 
     const deletePromise = mediaUploadStore.delete({force: true});
     expect(ResourceRequester.delete).toHaveBeenCalledWith('media', {force: true, id: 2, locale: 'en'});
@@ -264,7 +266,7 @@ test('Calling "delete" method should reject without setting an error if the medi
     );
 
     const errorResponse = {status: 409};
-    ResourceRequester.delete.mockReturnValue(Promise.reject(errorResponse));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.reject(errorResponse));
 
     return mediaUploadStore.delete().catch((error) => {
         expect(error).toBe(errorResponse);
@@ -296,7 +298,7 @@ test('Calling "deletePreviewImage" method should call the "delete" method of the
         url: '',
         adminUrl: '',
     };
-    ResourceRequester.delete.mockReturnValue(Promise.resolve(media));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve(media));
 
     const deletePromise = mediaUploadStore.deletePreviewImage();
     expect(ResourceRequester.delete).toHaveBeenCalledWith('media_preview', {id: 2});
@@ -307,11 +309,11 @@ test('Calling "deletePreviewImage" method should call the "delete" method of the
 });
 
 test('Calling the "updatePreviewImage" method should make a "POST" request to the preview media update api', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/media/1/preview?locale=en');
+    (resourceRouteRegistry.getUrl as jest.Mock).mockReturnValue('/media/1/preview?locale=en');
 
     const openSpy = jest.fn();
 
-    window.XMLHttpRequest = jest.fn(function() {
+    (window as any).XMLHttpRequest = jest.fn(function() {
         this.open = openSpy;
         this.onload = jest.fn();
         this.onerror = jest.fn();
@@ -343,7 +345,7 @@ test('Calling the "updatePreviewImage" method should make a "POST" request to th
 });
 
 test('After the "update" call request was successful the progress will be reset', () => {
-    window.XMLHttpRequest = jest.fn(function() {
+    (window as any).XMLHttpRequest = jest.fn(function() {
         this.open = jest.fn();
         this.onerror = jest.fn();
         this.upload = jest.fn();
@@ -368,7 +370,7 @@ test('After the "update" call request was successful the progress will be reset'
     mediaUploadStore.progress = 4;
     expect(mediaUploadStore.uploading).toEqual(true);
 
-    window.XMLHttpRequest.mock.instances[0].onload({target: {status: 200, response: '{"title": "test1"}'}});
+    (window as any).XMLHttpRequest.mock.instances[0].onload({target: {status: 200, response: '{"title": "test1"}'}});
 
     return updatePromise.then(() => {
         expect(mediaUploadStore.uploading).toEqual(false);
@@ -381,7 +383,7 @@ test('After the "update" call request was successful the progress will be reset'
 });
 
 test('After the "updatePreviewImage" call request was successful the progress will be reset', () => {
-    window.XMLHttpRequest = jest.fn(function() {
+    (window as any).XMLHttpRequest = jest.fn(function() {
         this.open = jest.fn();
         this.onerror = jest.fn();
         this.upload = jest.fn();
@@ -409,7 +411,7 @@ test('After the "updatePreviewImage" call request was successful the progress wi
     const response = '{"id": 1, "mimeType": "image/jpeg", "title": "test", "thumbnails": {"50x50": "image.jpg"}, ' +
         '"url": "", "adminUrl": ""}';
 
-    window.XMLHttpRequest.mock.instances[0].onload({target: {status: 200, response}});
+    (window as any).XMLHttpRequest.mock.instances[0].onload({target: {status: 200, response}});
 
     return updatePreviewPromise.then(() => {
         expect(mediaUploadStore.uploading).toEqual(false);

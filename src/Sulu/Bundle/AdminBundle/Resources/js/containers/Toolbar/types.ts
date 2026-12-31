@@ -12,14 +12,14 @@ export type DropdownItemConfig = Omit<Dropdown, 'type'> & {
     type: 'dropdown',
 };
 
-export type SelectItemConfig<T> = Omit<Select<T>, 'type'> & {
+export type SelectItemConfig<T extends string | number | null | undefined> = Omit<Select<T>, 'type'> & {
     type: 'select',
 };
 
 export type TogglerItemConfig = Omit<Toggler, 'type'> & {
     type: 'toggler',
 };
-export type ToolbarItemConfig<T> = ButtonItemConfig | DropdownItemConfig | SelectItemConfig<T> | TogglerItemConfig;
+export type ToolbarItemConfig<T extends string | number | null | undefined> = ButtonItemConfig | DropdownItemConfig | SelectItemConfig<T> | TogglerItemConfig;
 
 export type ToolbarProps = {
     navigationOpen?: boolean,

@@ -11,7 +11,7 @@ export default class SmartContentStore {
     provider: string;
     locale: IObservableValue<string> | null | undefined;
     dataSourceResourceKey: string | null | undefined;
-    params: Record<string, any>;
+    params: Record<string, any> | undefined;
     webspaceKey: string | null | undefined;
     @observable items: Array<Record<string, any>> = [];
     @observable itemsLoading: boolean = true;
@@ -35,11 +35,11 @@ export default class SmartContentStore {
 
     constructor(
         provider: string,
-        filterCriteria: FilterCriteria | null | undefined,
+        filterCriteria?: FilterCriteria | null | undefined,
         locale?: IObservableValue<string> | null | undefined,
-        dataSourceResourceKey: string | null | undefined,
-        id: string | null | undefined | number,
-        params: Record<string, any>,
+        dataSourceResourceKey?: string | null | undefined,
+        id?: string | null | undefined | number,
+        params?: Record<string, any>,
         webspaceKey?: string | null | undefined
     ) {
         this.provider = provider;

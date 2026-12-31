@@ -57,3 +57,26 @@ test('Call onChange and onFinish if value of componetn changes', async() => {
     expect(changeSpy).toHaveBeenCalledWith([{}]);
     expect(finishSpy).toHaveBeenCalledWith();
 });
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomTargetGroupRule extends TargetGroupRule {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const finishSpy = jest.fn();
+
+    render(
+        <CustomTargetGroupRule
+            {...fieldTypeDefaultProps}
+            onChange={changeSpy}
+            onFinish={finishSpy}
+        />
+    );
+
+    await user.click(screen.getByRole('button', {name: 'target-group-rules'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

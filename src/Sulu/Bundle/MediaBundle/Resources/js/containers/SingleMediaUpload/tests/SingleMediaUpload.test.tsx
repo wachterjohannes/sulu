@@ -135,7 +135,7 @@ test('Render a SingleMediaUpload with an empty icon if no image is passed', () =
         undefined,
         observable.box('en')
     );
-    mediaUploadStore.getThumbnail.mockReturnValue(undefined);
+    (mediaUploadStore.getThumbnail as jest.Mock).mockReturnValue(undefined);
 
     const {container} = render(
         <SingleMediaUpload collectionId={5} mediaUploadStore={mediaUploadStore} uploadText="Upload media" />
@@ -237,7 +237,7 @@ test('Call update on MediaUploadStore if id is given and drop event occurs', asy
     );
 
     const promise = Promise.resolve({});
-    mediaUploadStore.update.mockReturnValue(promise);
+    (mediaUploadStore.update as jest.Mock).mockReturnValue(promise);
 
     const {container} = render(
         <SingleMediaUpload
@@ -266,7 +266,7 @@ test('Call create with passed collectionId if id is not given and drop event occ
     );
 
     const promise = Promise.resolve({});
-    mediaUploadStore.create.mockReturnValue(promise);
+    (mediaUploadStore.create as jest.Mock).mockReturnValue(promise);
 
     const {container} = render(
         <SingleMediaUpload
@@ -333,7 +333,7 @@ test('Delete the image when the delete button is clicked and the overlay is conf
         resolveDeletePromise = (media) => resolve(media);
     });
     const user = userEvent.setup();
-    mediaUploadStore.delete.mockReturnValue(deletePromise);
+    (mediaUploadStore.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const uploadCompleteSpy = jest.fn();
 
@@ -382,7 +382,7 @@ test('Ask before deleting a referenced image and delete it with force when confi
         referencingResources: [{id: 'page-1', resourceKey: 'pages', title: 'Page 1'}],
         referencingResourcesCount: 1,
     };
-    mediaUploadStore.delete.mockImplementationOnce(() => Promise.reject({
+    (mediaUploadStore.delete as jest.Mock).mockImplementationOnce(() => Promise.reject({
         json: () => Promise.resolve({code: 1106, ...referencingResourcesData}),
         status: 409,
     }));
@@ -406,7 +406,7 @@ test('Ask before deleting a referenced image and delete it with force when confi
     expectDeleteDialogClosed();
     expect(uploadCompleteSpy).not.toHaveBeenCalled();
 
-    mediaUploadStore.delete.mockReturnValueOnce(Promise.resolve());
+    (mediaUploadStore.delete as jest.Mock).mockReturnValueOnce(Promise.resolve());
     await user.click(screen.getByRole('button', {name: 'sulu_admin.delete'}));
 
     expect(mediaUploadStore.delete).toHaveBeenLastCalledWith({force: true});
@@ -428,7 +428,7 @@ test('Close the dialog if deleting the image fails for another reason than refer
         },
         observable.box('en')
     );
-    mediaUploadStore.delete.mockImplementationOnce(() => Promise.reject({status: 500}));
+    (mediaUploadStore.delete as jest.Mock).mockImplementationOnce(() => Promise.reject({status: 500}));
 
     render(<SingleMediaUpload mediaUploadStore={mediaUploadStore} uploadText="Upload media" />);
 
@@ -448,4 +448,21 @@ test('Throw exception if neither the collectionId nor the media is given', () =>
     expect(() => render(
         <SingleMediaUpload mediaUploadStore={mediaUploadStore} uploadText="UploadMedia" />
     )).toThrow('"collectionId"');
+});
+
+test('Should call a member overridden by a subclass of SingleMediaUpload', async() => {
+    const user = userEvent.setup();
+    const mediaUploadStore = new MediaUploadStore(
+        {id: 1, locale: 'en', mimeType: 'image/jpeg', title: 'test', thumbnails: {}, url: 'test.jpg', adminUrl: ''},
+        observable.box('en')
+    );
+    const spy = jest.fn();
+    class CustomSingleMediaUpload extends SingleMediaUpload {
+        handleDownloadMediaClick = spy;
+    }
+
+    render(<CustomSingleMediaUpload mediaUploadStore={mediaUploadStore} uploadText="Upload media" />);
+    await user.click(screen.getByRole('button', {name: /sulu_media.download_media/}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

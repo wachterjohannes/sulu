@@ -1,9 +1,9 @@
 import React, {Fragment} from 'react';
-import {SketchPicker} from 'react-color';
-import {observer} from 'mobx-react';
-import {action, computed, observable} from 'mobx';
+import {action, computed, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Input from '../Input';
 import Popover from '../Popover';
+import SketchPicker from './SketchPicker';
 import colorPickerStyles from './colorPicker.scss';
 
 import './colorPickerGlobal.scss';
@@ -19,153 +19,158 @@ type Props = {
     value: string | null | undefined,
 };
 
-@observer
-class ColorPicker extends React.Component<Props> {
-    static defaultProps = {
+const ColorPicker = extendable(function ColorPicker(props: Props, self) {
+    const {
+        disabled,
+        id,
+        name,
+        placeholder,
+        valid,
+    } = props;
+
+    const iconStyle = {
+        color: self.isValidValue ? self.value : 'transparent',
+    };
+
+    return (
+        <Fragment>
+            <Input
+                disabled={disabled}
+                icon="su-square"
+                iconClassName={colorPickerStyles.icon}
+                iconStyle={iconStyle}
+                id={id}
+                inputContainerRef={self.setRef}
+                name={name}
+                onBlur={self.handleBlur}
+                onChange={self.handleInputChange}
+                onIconClick={!disabled ? self.handlePopoverOpen : undefined}
+                placeholder={placeholder}
+                valid={valid && !self.showError}
+                value={self.value}
+            />
+            <Popover
+                anchorElement={self.popoverAnchorElement}
+                horizontalOffset={35}
+                onClose={self.handlePopoverClose}
+                open={self.popoverOpen}
+                verticalOffset={-30}
+            >
+                {
+                    (setPopoverElementRef, popoverStyle) => (
+                        <div
+                            ref={setPopoverElementRef}
+                            style={popoverStyle}
+                        >
+                            <SketchPicker
+                                color={self.value ? self.value : undefined}
+                                onChangeComplete={self.handleChange}
+                            />
+                        </div>
+                    )
+                }
+            </Popover>
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         valid: true,
-    };
+    },
+    setup(self) {
+        self.showError = false;
+        self.popoverOpen = false;
 
-    @observable value: string | null | undefined;
-    @observable showError: boolean = false;
-    @observable popoverOpen: boolean = false;
-    @observable popoverAnchorElement: any | null | undefined;
+        self.handlePopoverOpen = action(() => {
+            self.popoverOpen = true;
+        });
 
-    @action handlePopoverOpen = () => {
-        this.popoverOpen = true;
-    };
+        self.handlePopoverClose = action(() => {
+            self.popoverOpen = false;
+        });
 
-    @action handlePopoverClose = () => {
-        this.popoverOpen = false;
-    };
+        self.setRef = action((ref?: any | null | undefined) => {
+            self.popoverAnchorElement = ref;
+        });
 
-    @action setRef = (ref?: any | null | undefined) => {
-        this.popoverAnchorElement = ref;
-    };
+        self.handleBlur = () => {
+            if (self.isValidValue) {
+                self.setShowError(false);
+            } else {
+                self.props.onChange(undefined);
+                self.setShowError(true);
+            }
 
-    @action setValue(value?: string | null | undefined) {
-        this.value = value;
-    }
+            const {onBlur} = self.props;
 
-    @action setShowError(showError: boolean) {
-        this.showError = showError;
-    }
-
-    @computed get isValidValue(): boolean {
-        if (!this.value) {
-            return true;
-        }
-
-        return /(^#[0-9A-F]{6}$)|(^#[0-9A-F]{3}$)/i.test(this.value);
-    }
-
-    componentDidMount() {
-        this.setValue(this.props.value);
-    }
-
-    componentDidUpdate() {
-        if (this.value && !this.props.value) {
-            return;
-        }
-
-        this.setValue(this.props.value);
-    }
-
-    handleBlur = () => {
-        if (this.isValidValue) {
-            this.setShowError(false);
-        } else {
-            this.props.onChange(undefined);
-            this.setShowError(true);
-        }
-
-        const {onBlur} = this.props;
-
-        if (onBlur) {
-            onBlur();
-        }
-    };
-
-    handleChange = (value: Record<string, any>) => {
-        const {onBlur, onChange} = this.props;
-
-        this.setShowError(false);
-        onChange(value && value instanceof Object && value.hasOwnProperty('hex') ? value.hex : undefined);
-
-        if (onBlur) {
-            onBlur();
-        }
-    };
-
-    handleInputChange = (value?: string | null | undefined) => {
-        this.setValue(value);
-
-        if (!this.isValidValue) {
-            this.props.onChange(undefined);
-
-            return;
-        }
-
-        this.setShowError(false);
-        this.props.onChange(this.value);
-    };
-
-    render() {
-        const {
-            disabled,
-            id,
-            name,
-            placeholder,
-            valid,
-        } = this.props;
-
-        const iconStyle = {
-            color: this.isValidValue ? this.value : 'transparent',
+            if (onBlur) {
+                onBlur();
+            }
         };
 
-        return (
-            <Fragment>
-                <Input
-                    disabled={disabled}
-                    icon="su-square"
-                    iconClassName={colorPickerStyles.icon}
-                    iconStyle={iconStyle}
-                    id={id}
-                    inputContainerRef={this.setRef}
-                    name={name}
-                    onBlur={this.handleBlur}
-                    onChange={this.handleInputChange}
-                    onIconClick={!disabled ? this.handlePopoverOpen : undefined}
-                    placeholder={placeholder}
-                    valid={valid && !this.showError}
-                    value={this.value}
-                />
-                <Popover
-                    anchorElement={this.popoverAnchorElement}
-                    horizontalOffset={35}
-                    onClose={this.handlePopoverClose}
-                    open={this.popoverOpen}
-                    verticalOffset={-30}
-                >
-                    {
-                        (setPopoverElementRef, popoverStyle) => (
-                            <div
-                                ref={setPopoverElementRef}
-                                style={popoverStyle}
-                            >
-                                <SketchPicker
-                                    color={this.value ? this.value : undefined}
-                                    disableAlpha={true}
-                                    onChangeComplete={this.handleChange}
-                                    presetColors={[]}
-                                />
-                            </div>
-                        )
-                    }
-                </Popover>
-            </Fragment>
-        );
-    }
-}
+        self.handleChange = (value: Record<string, any>) => {
+            const {onBlur, onChange} = self.props;
+
+            self.setShowError(false);
+            onChange(value && value instanceof Object && value.hasOwnProperty('hex') ? value.hex : undefined);
+
+            if (onBlur) {
+                onBlur();
+            }
+        };
+
+        self.handleInputChange = (value?: string | null | undefined) => {
+            self.setValue(value);
+
+            if (!self.isValidValue) {
+                self.props.onChange(undefined);
+
+                return;
+            }
+
+            self.setShowError(false);
+            self.props.onChange(self.value);
+        };
+    },
+    methods: {
+        setValue(value?: string | null | undefined) {
+            this.value = value;
+        },
+
+        setShowError(showError: boolean) {
+            this.showError = showError;
+        },
+
+        get isValidValue(): boolean {
+            if (!this.value) {
+                return true;
+            }
+
+            return /(^#[0-9A-F]{6}$)|(^#[0-9A-F]{3}$)/i.test(this.value);
+        },
+
+        componentDidMount() {
+            this.setValue(this.props.value);
+        },
+
+        componentDidUpdate() {
+            if (this.value && !this.props.value) {
+                return;
+            }
+
+            this.setValue(this.props.value);
+        },
+    },
+});
+
+decorate(ColorPicker, {
+    value: observable,
+    showError: observable,
+    popoverOpen: observable,
+    popoverAnchorElement: observable,
+    setValue: action,
+    setShowError: action,
+    isValidValue: computed,
+});
 
 export default ColorPicker;

@@ -68,3 +68,17 @@ test('Should mark the input fields as invalid if the valid prop is false', () =>
     // eslint-disable-next-line testing-library/no-container
     expect(container.querySelector('.error')).toBeInTheDocument();
 });
+
+test('A subclass can override handleFirstChange', async() => {
+    const spy = jest.fn();
+    class ExtendedPasswordConfirmation extends (PasswordConfirmation as any) {
+        handleFirstChange = spy;
+    }
+    const Component = ExtendedPasswordConfirmation as unknown as typeof PasswordConfirmation;
+    const user = userEvent.setup();
+    render(<Component onChange={jest.fn()} />);
+
+    await user.type(screen.getAllByDisplayValue('')[0], 'a');
+
+    expect(spy).toHaveBeenCalled();
+});

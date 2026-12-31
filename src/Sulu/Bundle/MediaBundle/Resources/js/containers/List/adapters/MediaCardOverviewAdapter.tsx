@@ -1,26 +1,25 @@
-import {observer} from 'mobx-react';
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
+import {inherit} from 'sulu-admin-bundle/containers/List/adapters/AbstractAdapter';
 import {AbstractAdapter, FlatStructureStrategy, InfiniteLoadingStrategy} from 'sulu-admin-bundle/containers';
 import MediaCardAdapter from './MediaCardAdapter';
+import type {ListAdapterProps} from 'sulu-admin-bundle/containers';
 
 const EDIT_ICON = 'su-pen';
 
-@observer
-class MediaCardOverviewAdapter extends AbstractAdapter {
-    static LoadingStrategy = InfiniteLoadingStrategy;
-
-    static StructureStrategy = FlatStructureStrategy;
-
-    static icon = 'su-th-large';
-
-    render() {
-        return (
-            <MediaCardAdapter
-                {...this.props}
-                icon={EDIT_ICON}
-            />
-        );
-    }
-}
+const MediaCardOverviewAdapter = inherit(extendable(function MediaCardOverviewAdapter(props: ListAdapterProps) {
+    return (
+        <MediaCardAdapter
+            {...props}
+            icon={EDIT_ICON}
+        />
+    );
+}, {
+    statics: {
+        LoadingStrategy: InfiniteLoadingStrategy,
+        StructureStrategy: FlatStructureStrategy,
+        icon: 'su-th-large',
+    },
+}), AbstractAdapter);
 
 export default MediaCardOverviewAdapter;

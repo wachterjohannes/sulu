@@ -8,7 +8,7 @@ import TeaserStore from '../stores/TeaserStore';
 let mockMultiItemSelectionProps: Record<string, any> = {};
 let mockMultiListOverlayProps: {[key: string]: Record<string, any>} = {};
 let mockTextEditorProps: Record<string, any> = {};
-let mockTeaserStoreInstances = [];
+let mockTeaserStoreInstances: Array<any> = [];
 
 const mockReact = require('react');
 
@@ -133,7 +133,7 @@ jest.mock('../registries/teaserProviderRegistry', () => ({
 }));
 
 function mockTeaserStore(options: Record<string, any> = {}) {
-    (TeaserStore as any).mockImplementation(function() {
+    (TeaserStore as any).mockImplementation(function(this: any) {
         this.add = jest.fn();
         this.destroy = jest.fn();
         this['findById'] = options.teaserLookup || jest.fn();
@@ -853,4 +853,24 @@ test('Call destroy of TeaserStore when unmounted', () => {
     unmount();
 
     expect(teaserStore.destroy).toHaveBeenCalledWith();
+});
+
+test('Call handleConfirm of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomTeaserSelection extends TeaserSelection {
+        handleConfirm = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+
+    render(<CustomTeaserSelection locale={observable.box('en')} onChange={changeSpy} value={undefined} />);
+
+    await user.click(screen.getByRole('button', {name: 'Pages'}));
+
+    act(() => {
+        mockMultiListOverlayProps.pages.onConfirm([{id: 6}, {id: 5}]);
+    });
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

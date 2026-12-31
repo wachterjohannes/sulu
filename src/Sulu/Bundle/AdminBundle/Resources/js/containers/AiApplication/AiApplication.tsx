@@ -1,7 +1,7 @@
-import React, {Component} from 'react';
-import {action, computed, observable, toJS} from 'mobx';
-import {observer} from 'mobx-react';
+import React from 'react';
+import {action, extendObservable, toJS} from 'mobx';
 import symfonyRouting from 'fos-jsrouting/router';
+import {extendable} from '../../compat/extendable';
 import {translate} from '../../utils';
 import localizationStore from '../../stores/localizationStore';
 import {FormInspector} from '../../containers';
@@ -10,6 +10,7 @@ import Translator from '../Translator';
 import FeatureBadge from './FeatureBadge';
 import ActionOverlay from './ActionOverlay';
 import type {ExpertType} from '../WritingAssistant/types';
+import type {CSSProperties} from 'react';
 
 /* what a resource records about itself rather than about its content, across pages, articles and snippets */
 const SYSTEM_FIELDS = [
@@ -49,17 +50,27 @@ type Props = {
     },
 };
 
-/**
- * @internal
- */
-@observer
-export default class AiApplication extends Component<Props> {
-    static defaultProps = {
-        htmlFieldTypes: ['text_editor'],
-        textFieldTypes: ['text_line', 'text_area'],
-    };
-
-    @observable selectedComponent: {
+type Self = {
+    actionUrl: string | undefined,
+    canonicalFieldType: (schemaType: string) => 'text_line' | 'text_area' | 'text_editor',
+    contentData: Record<string, any> | null | undefined,
+    delta: number,
+    handleGlobalClick: (event: Event) => void,
+    handleScrollResize: () => void,
+    handleSuluFocus: (event: Event) => void,
+    handleTranslateClose: () => void,
+    handleTranslateConfirm: (translatedText: string) => void,
+    handleTranslateOpen: () => void,
+    handleWritingAssistantClose: () => void,
+    handleWritingAssistantConfirm: (optimizedText: string) => void,
+    handleWritingAssistantOpen: () => void,
+    hasFocus: boolean,
+    isInsideBlock: (formInspector: FormInspector, schemaPath: string) => boolean,
+    isRelevantElement: (element: HTMLElement) => boolean,
+    moveCursorToEnd: (element: HTMLInputElement) => void,
+    position: CSSProperties,
+    props: Props,
+    selectedComponent: {
         dataPath: string,
         formInspector: FormInspector,
         getValue: () => string,
@@ -67,367 +78,391 @@ export default class AiApplication extends Component<Props> {
         name: string,
         schemaType: string,
         setValue: (value: string) => void,
-    };
-    @observable selectedText: string;
-    @observable selectedRect: ClientRect;
-    @observable selectedElement: HTMLElement;
-    @observable writingAssistantOpen: boolean = false;
-    @observable translateOpen: boolean = false;
-    @observable hasFocus: boolean = false;
-    @observable writingAssistantIdentifier: number | null | undefined = undefined;
-    @observable translateIdentifier: number | null | undefined = undefined;
+    },
+    selectedElement: HTMLElement,
+    selectedRect: ClientRect,
+    selectedText: string,
+    setFocus: (focused: boolean) => void,
+    suggestedLocales: Array<string>,
+    translateIdentifier: number | null | undefined,
+    translateOpen: boolean,
+    translationUrl: string,
+    writingAssistantIdentifier: number | null | undefined,
+    writingAssistantOpen: boolean,
+    writingAssistantUrl: string,
+};
 
-    componentDidMount() {
-        ['scroll', 'resize'].forEach((eventName) => {
-            window.addEventListener(eventName, this.handleScrollResize, true);
-        });
+/**
+ * @internal
+ */
+export default extendable(function AiApplication(props: Props, self: Self) {
+    const {
+        writingAssistant: {
+            enabled: writingAssistantEnabled,
+        },
+        translation: {
+            enabled: translationEnabled,
+        },
+    } = props;
 
-        document.addEventListener('sulu.focus', this.handleSuluFocus);
-        document.addEventListener('click', this.handleGlobalClick);
+    if (!self.hasFocus
+        && !self.writingAssistantOpen
+        && !self.translateOpen
+    ) {
+        return null;
     }
 
-    componentWillUnmount() {
-        ['scroll', 'resize'].forEach((eventName) => {
-            window.removeEventListener(eventName, this.handleScrollResize, true);
-        });
-
-        document.removeEventListener('sulu.focus', this.handleSuluFocus);
-        document.removeEventListener('click', this.handleGlobalClick);
+    const locale = self.selectedComponent.formInspector.locale?.get().toLowerCase();
+    if (!locale) {
+        return null;
     }
 
-    @action handleScrollResize = () => {
-        if (this.selectedElement && this.selectedElement.parentElement) {
-            this.selectedRect = this.selectedElement.parentElement.getBoundingClientRect();
-        }
-    };
-
-    @action handleSuluFocus = (event: Event) => {
-        if (this.translateOpen || this.writingAssistantOpen || !(event.target instanceof HTMLElement)) {
-            return;
-        }
-
-        this.selectedElement = event.target;
-        if (this.selectedElement.parentElement) {
-            this.selectedRect = this.selectedElement.parentElement.getBoundingClientRect();
-        }
-
-        const detail: {
-            dataPath: string,
-            formInspector: FormInspector,
-            getValue: () => string,
-            schemaPath: string,
-            schemaType: string,
-            setValue: (value: string) => void,
-        // @ts-ignore
-        } = event.detail;
-        if (!detail) {
-            return;
-        }
-
-        this.selectedComponent = {
-            dataPath: detail.dataPath,
-            formInspector: detail.formInspector,
-            getValue: detail.getValue,
-            isInsideBlock: this.isInsideBlock(detail.formInspector, detail.schemaPath),
-            name: detail.schemaPath.split('/').slice(0, -1)[0],
-            schemaType: detail.schemaType,
-            setValue: detail.setValue,
-        };
-        this.selectedText = this.selectedComponent.getValue();
-        this.setFocus(true);
-    };
-
-    @action handleGlobalClick = (event: Event) => {
-        if ((event.target instanceof HTMLElement) && !this.isRelevantElement(event.target)) {
-            this.hasFocus = false;
-        }
-    };
-
-    @action setFocus = (focused: boolean) => {
-        this.hasFocus = focused;
-    };
-
-    isRelevantElement(element: HTMLElement) {
-        return element.matches('input, textarea, [contenteditable]')
-            || element.closest('[contenteditable]');
+    const schemaType = self.selectedComponent?.schemaType || 'text_line';
+    if (!props.textFieldTypes.includes(schemaType)
+        && !props.htmlFieldTypes.includes(schemaType)
+    ) {
+        return null;
     }
 
-    isInsideBlock(formInspector: FormInspector, schemaPath: string) {
-        const parts = schemaPath.split('/');
+    const canonicalType = self.canonicalFieldType(schemaType);
 
-        for (let i = 2; i < parts.length; i++) {
-            const path = '/' + parts.slice(1, i).join('/');
+    return (
+        <div style={self.position}>
+            {!self.writingAssistantOpen && !self.translateOpen && (
+                <FeatureBadge
+                    messages={{
+                        translate: translate('sulu_admin.translator'),
+                        writingAssistant: translate('sulu_admin.writing_assistant'),
+                    }}
+                    onTranslateClick={translationEnabled ? self.handleTranslateOpen : undefined}
+                    onWritingAssistantClick={writingAssistantEnabled ? self.handleWritingAssistantOpen : undefined}
+                    skin={self.selectedComponent.isInsideBlock ? 'gray' : 'white'}
+                />
+            )}
+            {self.writingAssistantOpen && writingAssistantEnabled && (
+                <WritingAssistant
+                    action={props.feedback?.enabled ? ActionOverlay : undefined}
+                    actionProps={{
+                        formKey: props.feedback?.formKey,
+                        url: self.actionUrl,
+                    }}
+                    configuration={props.writingAssistant}
+                    contactEmail={props.writingAssistant.contactEmail}
+                    contentData={self.contentData}
+                    dataPath={self.selectedComponent.dataPath}
+                    locale={locale}
+                    messages={{
+                        addMessage: translate('sulu_admin.writing_assistant_prompt_placeholder'),
+                        contactAdmin: translate('sulu_admin.contact_admin'),
+                        copiedToClipboard: translate('sulu_admin.sucessfully_copied_to_clipboard'),
+                        experts: translate('sulu_admin.experts'),
+                        includeContentContext: translate('sulu_admin.include_content_context'),
+                        includeContentContextInfo: translate('sulu_admin.include_content_context_info'),
+                        initialMessage: translate('sulu_admin.selected_text'),
+                        morePredefinedPrompts: translate('sulu_admin.more_predefined_prompts'),
+                        predefinedPrompts: translate('sulu_admin.predefined_prompts'),
+                        requestFailed: translate('sulu_admin.request_failed'),
+                        requestFailedDescription: translate('sulu_admin.request_failed_description'),
+                        send: translate('sulu_admin.send'),
+                        tryAgain: translate('sulu_admin.try_again'),
+                        writingAssistant: translate('sulu_admin.writing_assistant'),
+                    }}
+                    onConfirm={self.handleWritingAssistantConfirm}
+                    onDialogClose={self.handleWritingAssistantClose}
+                    resourceId={self.selectedComponent.formInspector.id}
+                    resourceKey={self.selectedComponent.formInspector.resourceKey}
+                    type={canonicalType}
+                    url={self.writingAssistantUrl}
+                    value={self.selectedText}
+                    webspaceKey={self.selectedComponent.formInspector.options?.webspace}
+                />
+            )}
+            {self.translateOpen && translationEnabled && (
+                <Translator
+                    action={props.feedback?.enabled ? ActionOverlay : undefined}
+                    actionProps={{
+                        formKey: props.feedback?.formKey,
+                        url: self.actionUrl,
+                    }}
+                    contactEmail={props.writingAssistant.contactEmail}
+                    locale={locale}
+                    messages={{
+                        allLanguages: translate('sulu_admin.all_languages'),
+                        contactAdmin: translate('sulu_admin.contact_admin'),
+                        title: translate('sulu_admin.translator'),
+                        insert: translate('sulu_admin.insert'),
+                        detected: translate('sulu_admin.detected'),
+                        errorTranslatingText: translate('sulu_admin.translator_error'),
+                        searchLanguages: translate('sulu_admin.search_languages'),
+                        sourceLanguage: translate('sulu_admin.source_language'),
+                        targetLanguage: translate('sulu_admin.target_language'),
+                        suggestedLanguages: translate('sulu_admin.suggested_languages'),
+                    }}
+                    onConfirm={self.handleTranslateConfirm}
+                    onDialogClose={self.handleTranslateClose}
+                    resourceId={self.selectedComponent.formInspector.id}
+                    resourceKey={self.selectedComponent.formInspector.resourceKey}
+                    sourceLanguages={props.translation.sourceLanguages}
+                    suggestedLocales={self.suggestedLocales}
+                    targetLanguages={props.translation.targetLanguages}
+                    type={canonicalType}
+                    url={self.translationUrl}
+                    value={self.selectedText}
+                    webspaceKey={self.selectedComponent.formInspector.options?.webspace}
+                />
+            )}
+        </div>
+    );
+}, {
+    defaultProps: {
+        htmlFieldTypes: ['text_editor'],
+        textFieldTypes: ['text_line', 'text_area'],
+    },
+    methods: {
+        componentDidMount() {
+            ['scroll', 'resize'].forEach((eventName) => {
+                window.addEventListener(eventName, this.handleScrollResize, true);
+            });
 
-            try {
-                const schema = formInspector.getSchemaEntryByPath(path);
-                if (schema?.type === 'block') {
-                    return true;
+            document.addEventListener('sulu.focus', this.handleSuluFocus);
+            document.addEventListener('click', this.handleGlobalClick);
+        },
+
+        componentWillUnmount() {
+            ['scroll', 'resize'].forEach((eventName) => {
+                window.removeEventListener(eventName, this.handleScrollResize, true);
+            });
+
+            document.removeEventListener('sulu.focus', this.handleSuluFocus);
+            document.removeEventListener('click', this.handleGlobalClick);
+        },
+
+        isRelevantElement(element: HTMLElement) {
+            return element.matches('input, textarea, [contenteditable]')
+                || !!element.closest('[contenteditable]');
+        },
+
+        isInsideBlock(formInspector: FormInspector, schemaPath: string) {
+            const parts = schemaPath.split('/');
+
+            for (let i = 2; i < parts.length; i++) {
+                const path = '/' + parts.slice(1, i).join('/');
+
+                try {
+                    const schema = formInspector.getSchemaEntryByPath(path);
+                    if (schema?.type === 'block') {
+                        return true;
+                    }
+                } catch (e) {
+                    return false;
                 }
-            } catch (e) {
-                return false;
             }
-        }
 
-        return false;
-    }
+            return false;
+        },
 
-    moveCursorToEnd = (element: HTMLInputElement) => {
-        element.focus();
-        if (typeof element.selectionStart === 'number') {
-            // For input and textarea elements
-            element.selectionStart = element.selectionEnd = element.value.length;
-        } else if (window.getSelection && document.createRange) {
-            // For contenteditable elements
-            const range = document.createRange();
-            range.selectNodeContents(element);
-            range.collapse(false);
-            const selection = window.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(range);
-        }
-    };
+        get position(): CSSProperties {
+            return {
+                position: 'absolute',
+                bottom: this.selectedRect ? (window.innerHeight - this.selectedRect.top + this.delta) + 'px' : 0,
+                right: this.selectedRect ? (window.innerWidth - this.selectedRect.right) + 'px' : 0,
+            };
+        },
 
-    @action handleWritingAssistantClose = () => {
-        this.selectedText = this.selectedComponent.getValue();
-        this.writingAssistantOpen = false;
-        this.setFocus(false);
-    };
+        get delta(): number {
+            const schemaType = this.selectedComponent?.schemaType;
+            if (schemaType && this.canonicalFieldType(schemaType) === 'text_editor') {
+                return 50;
+            }
 
-    @action handleWritingAssistantConfirm = (optimizedText: string) => {
-        this.selectedComponent.setValue(optimizedText);
+            return 5;
+        },
 
-        if (this.selectedElement instanceof HTMLInputElement) {
-            this.moveCursorToEnd(this.selectedElement);
-        }
-        this.writingAssistantOpen = false;
-        this.setFocus(true);
-    };
+        canonicalFieldType(schemaType: string): 'text_line' | 'text_area' | 'text_editor' {
+            if (schemaType === 'text_line' || schemaType === 'text_area' || schemaType === 'text_editor') {
+                return schemaType;
+            }
 
-    @action handleTranslateClose = () => {
-        this.selectedText = this.selectedComponent.getValue();
-        this.translateOpen = false;
-        this.setFocus(false);
-    };
+            if (this.props.htmlFieldTypes.includes(schemaType)) {
+                return 'text_editor';
+            }
 
-    @action handleTranslateConfirm = (translatedText: string) => {
-        this.selectedComponent.setValue(translatedText);
+            return 'text_line';
+        },
 
-        if (this.selectedElement instanceof HTMLInputElement) {
-            this.moveCursorToEnd(this.selectedElement);
-        }
-        this.translateOpen = false;
-        this.setFocus(true);
-    };
+        get writingAssistantUrl(): string {
+            return symfonyRouting.generate(this.props.writingAssistant.route, {
+                chatId: this.writingAssistantIdentifier,
+            });
+        },
 
-    @computed get position() {
-        return {
-            position: 'absolute',
-            bottom: this.selectedRect ? (window.innerHeight - this.selectedRect.top + this.delta) + 'px' : 0,
-            right: this.selectedRect ? (window.innerWidth - this.selectedRect.right) + 'px' : 0,
-        };
-    }
+        get translationUrl(): string {
+            return symfonyRouting.generate(this.props.translation.route, {
+                translateId: this.translateIdentifier,
+            });
+        },
 
-    @computed get delta() {
-        const schemaType = this.selectedComponent?.schemaType;
-        if (schemaType && this.canonicalFieldType(schemaType) === 'text_editor') {
-            return 50;
-        }
+        get suggestedLocales(): Array<string> {
+            return localizationStore.localizations.map((localization) => localization.locale);
+        },
 
-        return 5;
-    }
+        // the whole record is offered, not just the fields of the open tab: writing SEO text needs the page content,
+        // which the SEO form does not describe. everything collected here ends up verbatim in the prompt, so the
+        // bookkeeping the resource carries alongside its content is left out
+        get contentData(): Record<string, any> | null | undefined {
+            const data = this.selectedComponent?.formInspector?.formStore?.data;
+            if (!data) {
+                return undefined;
+            }
 
-    canonicalFieldType(schemaType: string): 'text_line' | 'text_area' | 'text_editor' {
-        if (schemaType === 'text_line' || schemaType === 'text_area' || schemaType === 'text_editor') {
-            return schemaType;
-        }
+            const contentData = {};
 
-        if (this.props.htmlFieldTypes.includes(schemaType)) {
-            return 'text_editor';
-        }
+            Object.keys(data).forEach((key) => {
+                if (key.startsWith('_') || SYSTEM_FIELDS.includes(key)) {
+                    return;
+                }
 
-        return 'text_line';
-    }
+                const value = toJS(data[key]);
+                if (value !== undefined && value !== null && value !== '') {
+                    contentData[key] = value;
+                }
+            });
 
-    @action handleWritingAssistantOpen = () => {
-        this.selectedText = this.selectedComponent.getValue();
+            return Object.keys(contentData).length > 0 ? contentData : undefined;
+        },
 
-        this.writingAssistantOpen = true;
-        this.writingAssistantIdentifier = Math.floor(Math.random() * 10000000);
-    };
+        get actionUrl(): string | undefined {
+            if (!this.props.feedback) {
+                return undefined;
+            }
 
-    @action handleTranslateOpen = () => {
-        this.selectedText = this.selectedComponent.getValue();
-
-        this.translateOpen = true;
-        this.translateIdentifier = Math.floor(Math.random() * 10000000);
-    };
-
-    @computed get writingAssistantUrl() {
-        return symfonyRouting.generate(this.props.writingAssistant.route, {
-            chatId: this.writingAssistantIdentifier,
+            return symfonyRouting.generate(this.props.feedback.route);
+        },
+    },
+    setup(self) {
+        extendObservable(self, {
+            selectedComponent: undefined,
+            selectedText: undefined,
+            selectedRect: undefined,
+            selectedElement: undefined,
+            writingAssistantOpen: false,
+            translateOpen: false,
+            hasFocus: false,
+            writingAssistantIdentifier: undefined,
+            translateIdentifier: undefined,
         });
-    }
 
-    @computed get translationUrl() {
-        return symfonyRouting.generate(this.props.translation.route, {
-            translateId: this.translateIdentifier,
+        self.handleScrollResize = action(() => {
+            if (self.selectedElement && self.selectedElement.parentElement) {
+                self.selectedRect = self.selectedElement.parentElement.getBoundingClientRect();
+            }
         });
-    }
 
-    @computed get suggestedLocales(): Array<string> {
-        return localizationStore.localizations.map((localization) => localization.locale);
-    }
-
-    /* the whole record is offered, not just the fields of the open tab: writing SEO text needs the page content,
-       which the SEO form does not describe. everything collected here ends up verbatim in the prompt, so the
-       bookkeeping the resource carries alongside its content is left out */
-    @computed get contentData(): Record<string, any> | null | undefined {
-        const data = this.selectedComponent?.formInspector?.formStore?.data;
-        if (!data) {
-            return undefined;
-        }
-
-        const contentData = {};
-
-        Object.keys(data).forEach((key) => {
-            if (key.startsWith('_') || SYSTEM_FIELDS.includes(key)) {
+        self.handleSuluFocus = action((event: Event) => {
+            if (self.translateOpen || self.writingAssistantOpen || !(event.target instanceof HTMLElement)) {
                 return;
             }
 
-            const value = toJS(data[key]);
-            if (value !== undefined && value !== null && value !== '') {
-                contentData[key] = value;
+            self.selectedElement = event.target;
+            if (self.selectedElement.parentElement) {
+                self.selectedRect = self.selectedElement.parentElement.getBoundingClientRect();
+            }
+
+            const detail: {
+                dataPath: string,
+                formInspector: FormInspector,
+                getValue: () => string,
+                schemaPath: string,
+                schemaType: string,
+                setValue: (value: string) => void,
+            } = (event as CustomEvent).detail;
+            if (!detail) {
+                return;
+            }
+
+            self.selectedComponent = {
+                dataPath: detail.dataPath,
+                formInspector: detail.formInspector,
+                getValue: detail.getValue,
+                isInsideBlock: self.isInsideBlock(detail.formInspector, detail.schemaPath),
+                name: detail.schemaPath.split('/').slice(0, -1)[0],
+                schemaType: detail.schemaType,
+                setValue: detail.setValue,
+            };
+            self.selectedText = self.selectedComponent.getValue();
+            self.setFocus(true);
+        });
+
+        self.handleGlobalClick = action((event: Event) => {
+            if ((event.target instanceof HTMLElement) && !self.isRelevantElement(event.target)) {
+                self.hasFocus = false;
             }
         });
 
-        return Object.keys(contentData).length > 0 ? contentData : undefined;
-    }
+        self.setFocus = action((focused: boolean) => {
+            self.hasFocus = focused;
+        });
 
-    @computed get actionUrl() {
-        if (!this.props.feedback) {
-            return undefined;
-        }
+        self.moveCursorToEnd = (element: HTMLInputElement) => {
+            element.focus();
+            if (typeof element.selectionStart === 'number') {
+                // For input and textarea elements
+                element.selectionStart = element.selectionEnd = element.value.length;
+            } else if (window.getSelection && document.createRange) {
+                // For contenteditable elements
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                range.collapse(false);
+                const selection = window.getSelection();
+                selection?.removeAllRanges();
+                selection?.addRange(range);
+            }
+        };
 
-        return symfonyRouting.generate(this.props.feedback.route);
-    }
+        self.handleWritingAssistantClose = action(() => {
+            self.selectedText = self.selectedComponent.getValue();
+            self.writingAssistantOpen = false;
+            self.setFocus(false);
+        });
 
-    render() {
-        const {
-            writingAssistant: {
-                enabled: writingAssistantEnabled,
-            },
-            translation: {
-                enabled: translationEnabled,
-            },
-        } = this.props;
+        self.handleWritingAssistantConfirm = action((optimizedText: string) => {
+            self.selectedComponent.setValue(optimizedText);
 
-        if (!this.hasFocus
-            && !this.writingAssistantOpen
-            && !this.translateOpen
-        ) {
-            return null;
-        }
+            if (self.selectedElement instanceof HTMLInputElement) {
+                self.moveCursorToEnd(self.selectedElement);
+            }
+            self.writingAssistantOpen = false;
+            self.setFocus(true);
+        });
 
-        const locale = this.selectedComponent.formInspector.locale?.get().toLowerCase();
-        if (!locale) {
-            return null;
-        }
+        self.handleTranslateClose = action(() => {
+            self.selectedText = self.selectedComponent.getValue();
+            self.translateOpen = false;
+            self.setFocus(false);
+        });
 
-        const schemaType = this.selectedComponent?.schemaType || 'text_line';
-        if (!this.props.textFieldTypes.includes(schemaType)
-            && !this.props.htmlFieldTypes.includes(schemaType)
-        ) {
-            return null;
-        }
+        self.handleTranslateConfirm = action((translatedText: string) => {
+            self.selectedComponent.setValue(translatedText);
 
-        const canonicalType = this.canonicalFieldType(schemaType);
+            if (self.selectedElement instanceof HTMLInputElement) {
+                self.moveCursorToEnd(self.selectedElement);
+            }
+            self.translateOpen = false;
+            self.setFocus(true);
+        });
 
-        return (
-            <div style={this.position}>
-                {!this.writingAssistantOpen && !this.translateOpen && (
-                    <FeatureBadge
-                        messages={{
-                            translate: translate('sulu_admin.translator'),
-                            writingAssistant: translate('sulu_admin.writing_assistant'),
-                        }}
-                        onTranslateClick={translationEnabled ? this.handleTranslateOpen : undefined}
-                        onWritingAssistantClick={writingAssistantEnabled ? this.handleWritingAssistantOpen : undefined}
-                        skin={this.selectedComponent.isInsideBlock ? 'gray' : 'white'}
-                    />
-                )}
-                {this.writingAssistantOpen && writingAssistantEnabled && (
-                    <WritingAssistant
-                        action={this.props.feedback?.enabled ? ActionOverlay : undefined}
-                        actionProps={{
-                            formKey: this.props.feedback?.formKey,
-                            url: this.actionUrl,
-                        }}
-                        configuration={this.props.writingAssistant}
-                        contactEmail={this.props.writingAssistant.contactEmail}
-                        contentData={this.contentData}
-                        dataPath={this.selectedComponent.dataPath}
-                        locale={locale}
-                        messages={{
-                            addMessage: translate('sulu_admin.writing_assistant_prompt_placeholder'),
-                            contactAdmin: translate('sulu_admin.contact_admin'),
-                            copiedToClipboard: translate('sulu_admin.sucessfully_copied_to_clipboard'),
-                            experts: translate('sulu_admin.experts'),
-                            includeContentContext: translate('sulu_admin.include_content_context'),
-                            includeContentContextInfo: translate('sulu_admin.include_content_context_info'),
-                            initialMessage: translate('sulu_admin.selected_text'),
-                            morePredefinedPrompts: translate('sulu_admin.more_predefined_prompts'),
-                            predefinedPrompts: translate('sulu_admin.predefined_prompts'),
-                            requestFailed: translate('sulu_admin.request_failed'),
-                            requestFailedDescription: translate('sulu_admin.request_failed_description'),
-                            send: translate('sulu_admin.send'),
-                            tryAgain: translate('sulu_admin.try_again'),
-                            writingAssistant: translate('sulu_admin.writing_assistant'),
-                        }}
-                        onConfirm={this.handleWritingAssistantConfirm}
-                        onDialogClose={this.handleWritingAssistantClose}
-                        resourceId={this.selectedComponent.formInspector.id}
-                        resourceKey={this.selectedComponent.formInspector.resourceKey}
-                        type={canonicalType}
-                        url={this.writingAssistantUrl}
-                        value={this.selectedText}
-                        webspaceKey={this.selectedComponent.formInspector.options?.webspace}
-                    />
-                )}
-                {this.translateOpen && translationEnabled && (
-                    <Translator
-                        action={this.props.feedback?.enabled ? ActionOverlay : undefined}
-                        actionProps={{
-                            formKey: this.props.feedback?.formKey,
-                            url: this.actionUrl,
-                        }}
-                        contactEmail={this.props.writingAssistant.contactEmail}
-                        locale={locale}
-                        messages={{
-                            allLanguages: translate('sulu_admin.all_languages'),
-                            contactAdmin: translate('sulu_admin.contact_admin'),
-                            title: translate('sulu_admin.translator'),
-                            insert: translate('sulu_admin.insert'),
-                            detected: translate('sulu_admin.detected'),
-                            errorTranslatingText: translate('sulu_admin.translator_error'),
-                            searchLanguages: translate('sulu_admin.search_languages'),
-                            sourceLanguage: translate('sulu_admin.source_language'),
-                            targetLanguage: translate('sulu_admin.target_language'),
-                            suggestedLanguages: translate('sulu_admin.suggested_languages'),
-                        }}
-                        onConfirm={this.handleTranslateConfirm}
-                        onDialogClose={this.handleTranslateClose}
-                        resourceId={this.selectedComponent.formInspector.id}
-                        resourceKey={this.selectedComponent.formInspector.resourceKey}
-                        sourceLanguages={this.props.translation.sourceLanguages}
-                        suggestedLocales={this.suggestedLocales}
-                        targetLanguages={this.props.translation.targetLanguages}
-                        type={canonicalType}
-                        url={this.translationUrl}
-                        value={this.selectedText}
-                        webspaceKey={this.selectedComponent.formInspector.options?.webspace}
-                    />
-                )}
-            </div>
-        );
-    }
-}
+        self.handleWritingAssistantOpen = action(() => {
+            self.selectedText = self.selectedComponent.getValue();
+
+            self.writingAssistantOpen = true;
+            self.writingAssistantIdentifier = Math.floor(Math.random() * 10000000);
+        });
+
+        self.handleTranslateOpen = action(() => {
+            self.selectedText = self.selectedComponent.getValue();
+
+            self.translateOpen = true;
+            self.translateIdentifier = Math.floor(Math.random() * 10000000);
+        });
+    },
+});

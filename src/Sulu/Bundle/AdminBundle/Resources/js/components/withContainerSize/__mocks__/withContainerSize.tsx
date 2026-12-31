@@ -1,32 +1,18 @@
-import React from 'react';
+import React, {useLayoutEffect, useRef} from 'react';
 import type {ComponentType} from 'react';
 
 export default function withContainerSize(Component: ComponentType<any>) {
-    class withContainerSizeComponent extends React.Component<any> {
-        component: any;
+    return function WithContainerSizeComponent(props: Record<string, any>) {
+        const componentRef = useRef<{containerDidMount?: () => void}>(null);
 
-        componentDidMount() {
-            if (this.component.containerDidMount) {
-                this.component.containerDidMount();
+        useLayoutEffect(() => {
+            componentRef.current?.containerDidMount?.();
+
+            if (props.mountSpy) {
+                Promise.resolve().then(props.mountSpy);
             }
-            if (this.props.mountSpy) {
-                Promise.resolve().then(this.props.mountSpy);
-            }
-        }
+        }, []);
 
-        setComponent = (c?: any) => this.component = c;
-
-        render() {
-            const props = {
-                ...this.props,
-                containerWidth: 640,
-                containerHeight: 360,
-                ref: this.setComponent,
-            };
-
-            return <Component {...props} />;
-        }
-    }
-
-    return withContainerSizeComponent;
+        return <Component {...props} containerHeight={360} containerWidth={640} ref={componentRef} />;
+    };
 }

@@ -1,14 +1,14 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {action, computed, observable} from 'mobx';
+import {action, computed, decorate, observable} from 'mobx';
 import classNames from 'classnames';
+import {extendableGeneric} from '../../compat/extendable';
 import ArrowMenu from '../ArrowMenu';
 import Grid from '../Grid';
 import Icon from '../Icon';
 import fieldStyles from './field.scss';
 import gridStyles from './grid.scss';
 import type {ColSpan} from '../Grid';
-import type {ReactNode} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 import type {FormFieldTypes} from './types';
 
 type Props<T extends string | number> = {
@@ -26,131 +26,138 @@ type Props<T extends string | number> = {
     types?: FormFieldTypes,
 };
 
-@observer
-class Field<T extends string | number> extends React.Component<Props<T>> {
-    static defaultProps = {
+interface FieldSelf {
+    handleArrowMenuClose: () => void,
+    handleArrowMenuOpen: () => void,
+    handleTypeChange: (type: any) => void,
+    open: boolean,
+    renderType: () => ReactElement,
+    readonly selectedType: FormFieldTypes[number] | undefined,
+}
+
+const Field = extendableGeneric(function Field<T extends string | number>({
+    children,
+    colSpan,
+    description,
+    error,
+    id,
+    label,
+    required,
+    skin,
+    spaceAfter,
+    types,
+}: Props<T>, ...[self]: Array<FieldSelf>) {
+    const {selectedType} = self;
+
+    const fieldClass = classNames(
+        fieldStyles.field,
+        skin && fieldStyles[skin],
+        {
+            [fieldStyles.error]: !!error,
+        }
+    );
+
+    return (
+        <Grid.Item
+            className={gridStyles.gridItem}
+            colSpan={colSpan}
+            spaceAfter={spaceAfter}
+        >
+            <div className={fieldClass}>
+                {label &&
+                    <label
+                        className={fieldStyles.label}
+                        htmlFor={id}
+                    >
+                        {label}
+                        {selectedType && types &&
+                            <ArrowMenu
+                                anchorElement={self.renderType()}
+                                onClose={self.handleArrowMenuClose}
+                                open={self.open}
+                            >
+                                <ArrowMenu.SingleItemSection
+                                    onChange={self.handleTypeChange}
+                                    value={selectedType.value}
+                                >
+                                    {types.map((type) => (
+                                        <ArrowMenu.Item key={type.value} value={type.value}>
+                                            {type.label}
+                                        </ArrowMenu.Item>
+                                    ))}
+                                </ArrowMenu.SingleItemSection>
+                            </ArrowMenu>
+                        }
+                        {required && ' *'}
+                    </label>
+                }
+                {children}
+                {description &&
+                    <div className={fieldStyles.descriptionLabel}>
+                        {description}
+                    </div>
+                }
+                <div className={fieldStyles.errorLabel}>
+                    {error}
+                </div>
+            </div>
+        </Grid.Item>
+    );
+}, {
+    defaultProps: {
         colSpan: 12,
         required: false,
         spaceAfter: 0,
-    };
+    },
+    setup(self) {
+        self.handleArrowMenuOpen = action(() => {
+            self.open = true;
+        });
 
-    @observable open = false;
+        self.handleArrowMenuClose = action(() => {
+            self.open = false;
+        });
 
-    @computed get selectedType() {
-        const {type, types} = this.props;
+        self.handleTypeChange = action((type: any) => {
+            const {onTypeChange} = self.props;
 
-        if (!types) {
-            return undefined;
-        }
-
-        return types.find((currentType) => currentType.value === type);
-    }
-
-    @action handleArrowMenuOpen = () => {
-        this.open = true;
-    };
-
-    @action handleArrowMenuClose = () => {
-        this.open = false;
-    };
-
-    @action handleTypeChange: (type: T) => void = (type) => {
-        const {onTypeChange} = this.props;
-
-        if (!onTypeChange) {
-            return;
-        }
-
-        this.open = false;
-        onTypeChange(type);
-    };
-
-    renderType() {
-        const {selectedType} = this;
-
-        if (!selectedType) {
-            return <span />;
-        }
-
-        return (
-            <button className={fieldStyles.type} onClick={this.handleArrowMenuOpen} type="button">
-                <span className={fieldStyles.typeDelimiter}>•</span>
-                {selectedType.label}<Icon className={fieldStyles.typeIcon} name="su-angle-down" />
-            </button>
-        );
-    }
-
-    render() {
-        const {
-            children,
-            colSpan,
-            description,
-            error,
-            id,
-            label,
-            required,
-            skin,
-            spaceAfter,
-            types,
-        } = this.props;
-
-        const {selectedType} = this;
-
-        const fieldClass = classNames(
-            fieldStyles.field,
-            {
-                [fieldStyles[skin]]: !!skin,
-                [fieldStyles.error]: !!error,
+            if (!onTypeChange) {
+                return;
             }
-        );
 
-        return (
-            <Grid.Item
-                className={gridStyles.gridItem}
-                colSpan={colSpan}
-                spaceAfter={spaceAfter}
-            >
-                <div className={fieldClass}>
-                    {label &&
-                        <label
-                            className={fieldStyles.label}
-                            htmlFor={id}
-                        >
-                            {label}
-                            {selectedType && types &&
-                                <ArrowMenu
-                                    anchorElement={this.renderType()}
-                                    onClose={this.handleArrowMenuClose}
-                                    open={this.open}
-                                >
-                                    <ArrowMenu.SingleItemSection
-                                        onChange={this.handleTypeChange}
-                                        value={selectedType.value}
-                                    >
-                                        {types.map((type) => (
-                                            <ArrowMenu.Item key={type.value} value={type.value}>
-                                                {type.label}
-                                            </ArrowMenu.Item>
-                                        ))}
-                                    </ArrowMenu.SingleItemSection>
-                                </ArrowMenu>
-                            }
-                            {required && ' *'}
-                        </label>
-                    }
-                    {children}
-                    {description &&
-                        <div className={fieldStyles.descriptionLabel}>
-                            {description}
-                        </div>
-                    }
-                    <div className={fieldStyles.errorLabel}>
-                        {error}
-                    </div>
-                </div>
-            </Grid.Item>
-        );
-    }
-}
+            self.open = false;
+            onTypeChange(type);
+        });
+    },
+    methods: {
+        open: false,
+
+        get selectedType(): FieldSelf['selectedType'] {
+            const {type, types} = this.props;
+
+            return types?.find((currentType: FormFieldTypes[number]) => currentType.value === type);
+        },
+
+        renderType() {
+            const {selectedType} = this;
+
+            if (!selectedType) {
+                return <span />;
+            }
+
+            return (
+                <button className={fieldStyles.type} onClick={this.handleArrowMenuOpen} type="button">
+                    <span className={fieldStyles.typeDelimiter}>•</span>
+                    {selectedType.label}<Icon className={fieldStyles.typeIcon} name="su-angle-down" />
+                </button>
+            );
+        },
+    },
+});
+
+decorate(Field, {
+    open: observable,
+    selectedType: computed,
+});
 
 export default Field;

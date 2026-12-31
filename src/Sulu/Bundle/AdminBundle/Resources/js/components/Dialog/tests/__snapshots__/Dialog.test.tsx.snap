@@ -36,7 +36,6 @@ exports[`The component should render in body when open 1`] = `
                   sulu_admin.error
                 </strong>
                  - 
-                
               </div>
             </div>
           </div>

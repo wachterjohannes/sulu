@@ -9,7 +9,7 @@ jest.mock('../registries/textEditorRegistry', () => ({
 }));
 
 test('Render the TextEditor', () => {
-    textEditorRegistry.get.mockReturnValue(() => (<textarea aria-label="editor" readOnly={true} />));
+    jest.mocked(textEditorRegistry.get).mockReturnValue(() => (<textarea aria-label="editor" readOnly={true} />));
 
     render(
         <TextEditor
@@ -34,7 +34,7 @@ test('Pass correct props to the given adapter', () => {
         return <div data-testid="adapter" />;
     }
 
-    textEditorRegistry.get.mockReturnValue(TestAdapter);
+    jest.mocked(textEditorRegistry.get).mockReturnValue(TestAdapter);
 
     const locale = observable.box('en');
 
@@ -59,7 +59,7 @@ test('Pass correct props to the given adapter', () => {
 test('Throw an exception if a not existing adapter is used', () => {
     const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    textEditorRegistry.get.mockImplementation((key) => {
+    jest.mocked(textEditorRegistry.get).mockImplementation((key) => {
         throw new Error(key);
     });
 

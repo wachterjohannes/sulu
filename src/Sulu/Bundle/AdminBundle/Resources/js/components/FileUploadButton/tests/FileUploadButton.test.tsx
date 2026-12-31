@@ -47,7 +47,7 @@ test('Call onUpload callback when a file is uploaded', async() => {
 
     // eslint-disable-next-line testing-library/no-container
     const input = container.querySelector('input');
-    await user.upload(input, file);
+    await user.upload(input!, file);
 
     expect(uploadSpy).toHaveBeenCalledTimes(1);
     expect(uploadSpy).toHaveBeenCalledWith(file);
@@ -67,10 +67,27 @@ test('Filter dropped files by accept prop', async() => {
 
     // eslint-disable-next-line testing-library/no-container
     const input = container.querySelector('input');
-    await user.upload(input, rejectedFile);
+    await user.upload(input!, rejectedFile);
     expect(uploadSpy).toHaveBeenCalledTimes(0);
 
-    await user.upload(input, acceptedFile);
+    await user.upload(input!, acceptedFile);
     expect(uploadSpy).toHaveBeenCalledWith(acceptedFile);
     expect(uploadSpy).toHaveBeenCalledTimes(1);
+});
+
+test('Subclasses can override members', async() => {
+    const user = userEvent.setup();
+    const dropSpy = jest.fn();
+    const uploadSpy = jest.fn();
+    const file = new File(['hello'], 'hello.png', {type: 'image/png'});
+    class CustomFileUploadButton extends FileUploadButton {
+        handleDrop = dropSpy;
+    }
+
+    const {container} = render(<CustomFileUploadButton onUpload={uploadSpy} />);
+    // eslint-disable-next-line testing-library/no-container
+    await user.upload(container.querySelector('input')!, file);
+
+    expect(dropSpy.mock.calls[0][0]).toEqual([file]);
+    expect(uploadSpy).not.toHaveBeenCalled();
 });

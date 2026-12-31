@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import CroppedText from '../CroppedText';
 import Icon from '../Icon';
 import displayValueStyles from './displayValue.scss';
@@ -15,56 +16,61 @@ type Props = {
     skin: Skin,
 };
 
-export default class DisplayValue extends React.PureComponent<Props> {
-    static defaultProps = {
+interface DisplayValueSelf {
+    button: HTMLButtonElement,
+    handleClick: (event: React.SyntheticEvent<HTMLButtonElement>) => void,
+    props: Props,
+    setButtonRef: (button?: HTMLButtonElement | null | undefined) => void,
+}
+
+export default extendable(function DisplayValue(
+    {children, disabled, icon, skin}: Props,
+    self: DisplayValueSelf
+) {
+    const displayValueClass = classNames(
+        displayValueStyles.displayValue,
+        displayValueStyles[skin],
+        {
+            [displayValueStyles.hasIcon]: !!icon,
+        }
+    );
+
+    return (
+        <button
+            className={displayValueClass}
+            disabled={disabled}
+            onClick={!disabled ? self.handleClick : undefined}
+            ref={self.setButtonRef}
+            type="button"
+        >
+            {!!icon &&
+                <Icon className={displayValueStyles.frontIcon} name={icon} />
+            }
+            {typeof children === 'string' || typeof children === 'number'
+                ? <CroppedText>{String(children)}</CroppedText>
+                : children
+            }
+            <Icon className={displayValueStyles.toggle} name="su-angle-down" />
+        </button>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         skin: 'default',
-    };
+    },
+    setup(self) {
+        self.handleClick = (event: React.SyntheticEvent<HTMLButtonElement>) => {
+            const {onClick} = self.props;
 
-    button: HTMLButtonElement;
+            event.preventDefault();
+            onClick();
+        };
 
-    handleClick = (event: React.SyntheticEvent<HTMLButtonElement>) => {
-        const {onClick} = this.props;
-
-        event.preventDefault();
-        onClick();
-    };
-
-    setButtonRef = (button?: HTMLButtonElement | null | undefined) => {
-        const {displayValueRef} = this.props;
-        if (displayValueRef && button) {
-            displayValueRef(button);
-        }
-    };
-
-    render() {
-        const {children, disabled, icon, skin} = this.props;
-
-        const displayValueClass = classNames(
-            displayValueStyles.displayValue,
-            displayValueStyles[skin],
-            {
-                [displayValueStyles.hasIcon]: !!icon,
+        self.setButtonRef = (button?: HTMLButtonElement | null | undefined) => {
+            const {displayValueRef} = self.props;
+            if (displayValueRef && button) {
+                displayValueRef(button);
             }
-        );
-
-        return (
-            <button
-                className={displayValueClass}
-                disabled={disabled}
-                onClick={!disabled ? this.handleClick : undefined}
-                ref={this.setButtonRef}
-                type="button"
-            >
-                {!!icon &&
-                    <Icon className={displayValueStyles.frontIcon} name={icon} />
-                }
-                {typeof children === 'string' || typeof children === 'number'
-                    ? <CroppedText>{String(children)}</CroppedText>
-                    : children
-                }
-                <Icon className={displayValueStyles.toggle} name="su-angle-down" />
-            </button>
-        );
-    }
-}
+        };
+    },
+});

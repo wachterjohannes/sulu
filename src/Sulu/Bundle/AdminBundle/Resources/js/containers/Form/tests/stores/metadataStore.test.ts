@@ -34,7 +34,7 @@ test('Return form and schema fields for given resourceKey from MetadataStore', (
 
     const snippetPromise = Promise.resolve(snippetMetadata);
     const contactPromise = Promise.resolve(contactMetadata);
-    generalMetadataStore.loadMetadata.mockImplementation((type, resourceKey) => {
+    (generalMetadataStore.loadMetadata as jest.Mock).mockImplementation((type, resourceKey) => {
         switch (resourceKey) {
             case 'snippets':
                 return snippetPromise;
@@ -93,7 +93,7 @@ test('Return form fields for given resourceKey and type', () => {
     };
 
     const snippetPromise = Promise.resolve(snippetMetadata);
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     const snippetSidebarFieldPromise = metadataStore.getSchema('snippets', 'sidebar');
     const snippetFooterFieldPromise = metadataStore.getSchema('snippets', 'footer');
@@ -129,7 +129,7 @@ test('Return schema for given resourceKey and type', () => {
     };
 
     const snippetPromise = Promise.resolve(snippetMetadata);
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     const snippetSidebarSchemaPromise = metadataStore.getJsonSchema('snippets', 'sidebar');
     const snippetFooterSchemaPromise = metadataStore.getJsonSchema('snippets', 'footer');
@@ -152,7 +152,7 @@ test('Throw if a type is requested, but the given resourceKey does not have type
     };
 
     const snippetPromise = Promise.resolve(snippetMetadata);
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     const snippetFieldsPromise = metadataStore.getSchema('snippets', 'sidebar');
 
@@ -172,7 +172,7 @@ test('Throw if a schema for a type is requested, but the given resourceKey does 
     };
 
     const snippetPromise = Promise.resolve(snippetMetadata);
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     const snippetFieldsPromise = metadataStore.getJsonSchema('snippets', 'sidebar', undefined);
 
@@ -196,7 +196,7 @@ test('Throw if a type is omitted, but the given reosurceKey has type support', (
     };
 
     const snippetPromise = Promise.resolve(snippetMetadata);
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     const snippetSchemaPromise = metadataStore.getSchema('snippets');
 
@@ -220,7 +220,7 @@ test('Throw if a type is omitted when loading the JSON Schema, but the given reo
     };
 
     const snippetPromise = Promise.resolve(snippetMetadata);
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     const snippetSchemaPromise = metadataStore.getSchema('snippets');
 
@@ -235,7 +235,7 @@ test('Throw exception if no form fields for given resourceKey are available', ()
     const contactMetadata = {};
     const contactPromise = Promise.resolve(contactMetadata);
 
-    generalMetadataStore.loadMetadata.mockReturnValue(contactPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(contactPromise);
 
     return metadataStore.getSchema('contacts').catch((error) => {
         expect(generalMetadataStore.loadMetadata).toHaveBeenCalledWith('form', 'contacts', undefined);
@@ -247,7 +247,7 @@ test('Throw exception if no schema for given resourceKey are available', () => {
     const contactMetadata = {};
     const contactPromise = Promise.resolve(contactMetadata);
 
-    generalMetadataStore.loadMetadata.mockReturnValue(contactPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(contactPromise);
 
     return metadataStore.getJsonSchema('contacts').catch((error) => {
         expect(generalMetadataStore.loadMetadata).toHaveBeenCalledWith('form', 'contacts', undefined);
@@ -263,7 +263,7 @@ test('Throw exception if no json schema for given resourceKey and type is availa
     };
     const snippetPromise = Promise.resolve(snippetMetadata);
 
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     return metadataStore.getSchema('snippets', 'default').catch((error) => {
         expect(generalMetadataStore.loadMetadata).toHaveBeenCalledWith('form', 'snippets', undefined);
@@ -281,7 +281,7 @@ test('Throw exception if no form fields for given resourceKey and type are avail
     };
     const snippetPromise = Promise.resolve(snippetMetadata);
 
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     return metadataStore.getJsonSchema('snippets', 'default').catch((error) => {
         expect(generalMetadataStore.loadMetadata).toHaveBeenCalledWith('form', 'snippets', undefined);
@@ -302,7 +302,7 @@ test('Return available types with default type for given resourceKey', () => {
         defaultType: 'sidebar',
     };
     const snippetPromise = Promise.resolve(snippetMetadata);
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     const snippetTypesPromise = metadataStore.getSchemaTypes('snippets');
     expect(generalMetadataStore.loadMetadata).toHaveBeenCalledWith('form', 'snippets', undefined);
@@ -317,7 +317,7 @@ test('Return empty object as available types for given resourceKey if types are 
         form: {},
     };
     const snippetPromise = Promise.resolve(snippetMetadata);
-    generalMetadataStore.loadMetadata.mockReturnValue(snippetPromise);
+    (generalMetadataStore.loadMetadata as jest.Mock).mockReturnValue(snippetPromise);
 
     const snippetTypesPromise = metadataStore.getSchemaTypes('snippets');
     expect(generalMetadataStore.loadMetadata).toHaveBeenCalledWith('form', 'snippets', undefined);

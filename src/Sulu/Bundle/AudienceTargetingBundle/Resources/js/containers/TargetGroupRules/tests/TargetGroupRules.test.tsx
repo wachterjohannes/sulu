@@ -311,3 +311,29 @@ test('Remove rules', async() => {
         },
     ]);
 });
+
+test('Call handleOverlayClose of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomTargetGroupRules extends TargetGroupRules {
+        handleOverlayClose = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+
+    const value = [
+        {
+            conditions: [],
+            frequency: 1,
+            title: 'Rule 1',
+        },
+    ];
+
+    render(<CustomTargetGroupRules onChange={changeSpy} value={value} />);
+
+    await user.click(screen.getByRole('button', {name: 'su-plus'}));
+
+    await user.click(screen.getByRole('button', {name: 'su-times'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

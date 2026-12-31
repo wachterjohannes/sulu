@@ -7,6 +7,7 @@ import SingleSelect from '../../../components/SingleSelect';
 import resourceRouteRegistry from '../../../services/ResourceRequester/registries/resourceRouteRegistry';
 import exportToolbarActionStyles from './exportToolbarAction.scss';
 import AbstractListToolbarAction from './AbstractListToolbarAction';
+import type {ToolbarItemConfig} from '../../../containers/Toolbar/types';
 
 export default class ExportToolbarAction extends AbstractListToolbarAction {
     @observable showOverlay = false;
@@ -82,7 +83,7 @@ export default class ExportToolbarAction extends AbstractListToolbarAction {
         );
     }
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ToolbarItemConfig<any> {
         return {
             disabled: this.listStore.data.length === 0,
             icon: 'su-download',

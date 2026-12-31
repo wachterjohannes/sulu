@@ -1,6 +1,6 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {computed} from 'mobx';
+import {computed, decorate} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import {buildHocDisplayName} from '../../utils/react';
 import type {ComponentType} from 'react';
 import type {SelectionData} from './types';
@@ -16,90 +16,71 @@ type Props = {
 };
 
 export default function withPercentageValues(Component: ComponentType<any>) {
-    @observer
-    class WithPercentageValuesComponent extends React.Component<Props> {
-        wrappedComponent = Component;
+    const WithPercentageValuesComponent = extendable(function WithPercentageValuesComponent(props: Props, self) {
+        if (!props.usePercentageValues) {
+            return <Component {...props} />;
+        }
 
-        static defaultProps = {
+        return (
+            <Component
+                {...props}
+                maxRadius={self.transformedMaxRadius}
+                minRadius={self.transformedMinRadius}
+                onChange={self.handleChange}
+                value={self.transformedValue}
+            />
+        );
+    }, {
+        defaultProps: {
             maxRadius: undefined,
             minRadius: undefined,
             usePercentageValues: false,
-        };
+        },
+        setup(self) {
+            self.wrappedComponent = Component;
 
-        handleChange = (value?: SelectionData | null | undefined) => {
-            const {containerHeight, containerWidth, onChange} = this.props;
+            self.handleChange = (value?: SelectionData | null | undefined) => {
+                const {containerHeight, containerWidth, onChange} = self.props;
 
-            if (!value) {
-                onChange(value);
-
-                return;
-            }
-
-            onChange({
-                ...value,
-                left: value.left / containerWidth,
-                top: value.top / containerHeight,
-                radius: value.radius / containerWidth,
-            });
-        };
-
-        @computed get transformedMaxRadius() {
-            const {containerWidth, maxRadius} = this.props;
-
-            if (!maxRadius) {
-                return maxRadius;
-            }
-
-            return maxRadius * containerWidth;
-        }
-
-        @computed get transformedMinRadius() {
-            const {containerWidth, minRadius} = this.props;
-
-            if (!minRadius) {
-                return minRadius;
-            }
-
-            return minRadius * containerWidth;
-        }
-
-        @computed get transformedValue() {
-            const {containerHeight, containerWidth, value} = this.props;
-
-            if (!value) {
-                return value;
-            }
-
-            return {
-                ...value,
-                left: value.left * containerWidth,
-                top: value.top * containerHeight,
-                radius: value.radius * containerWidth,
+                onChange(value && {
+                    ...value,
+                    left: value.left / containerWidth,
+                    top: value.top / containerHeight,
+                    radius: value.radius / containerWidth,
+                });
             };
-        }
+        },
+        methods: {
+            get transformedMaxRadius(): number | undefined {
+                const {containerWidth, maxRadius} = this.props;
 
-        render() {
-            const {usePercentageValues} = this.props;
+                return maxRadius && maxRadius * containerWidth;
+            },
 
-            if (!usePercentageValues) {
-                return (
-                    <Component {...this.props} />
-                );
-            }
+            get transformedMinRadius(): number | undefined {
+                const {containerWidth, minRadius} = this.props;
 
-            const props = {
-                ...this.props,
-                maxRadius: this.transformedMaxRadius,
-                minRadius: this.transformedMinRadius,
-                onChange: this.handleChange,
-                value: this.transformedValue,
-            };
+                return minRadius && minRadius * containerWidth;
+            },
 
-            return (
-                <Component {...props} />
-            );
-        }
-    }
+            get transformedValue(): SelectionData | undefined {
+                const {containerHeight, containerWidth, value} = this.props;
+
+                return value && {
+                    ...value,
+                    left: value.left * containerWidth,
+                    top: value.top * containerHeight,
+                    radius: value.radius * containerWidth,
+                };
+            },
+        },
+    });
+
+    decorate(WithPercentageValuesComponent, {
+        transformedMaxRadius: computed,
+        transformedMinRadius: computed,
+        transformedValue: computed,
+    });
 
     WithPercentageValuesComponent.displayName = buildHocDisplayName('withPercentageValues', Component);
 

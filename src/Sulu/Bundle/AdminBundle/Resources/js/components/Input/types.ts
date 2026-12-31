@@ -1,4 +1,5 @@
 import type * as React from 'react';
+
 export type InputProps<T extends string | null | undefined | number | null | undefined> = {
     alignment?: 'left' | 'center' | 'right',
     autocomplete?: string,
@@ -12,7 +13,7 @@ export type InputProps<T extends string | null | undefined | number | null | und
     id?: string,
     inputClass?: string,
     inputContainerRef?: (ref?: any | null | undefined) => void,
-    inputMode?: string,
+    inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'],
     inputRef?: (ref?: HTMLInputElement | null | undefined) => void,
     loading?: boolean,
     max?: T | null | undefined,
@@ -23,7 +24,7 @@ export type InputProps<T extends string | null | undefined | number | null | und
     onBlur?: () => void,
     onChange: (value: string | null | undefined, event: React.SyntheticEvent<HTMLInputElement>) => void,
     onClearClick?: () => void,
-    onFocus?: (event: Event) => void,
+    onFocus?: (event: React.FocusEvent<HTMLInputElement>) => void,
     onIconClick?: () => void,
     onKeyPress?: (key: string | null | undefined, event: React.KeyboardEvent<HTMLInputElement>) => void,
     placeholder?: string,

@@ -139,3 +139,17 @@ test('Should change order when item receives new props', async() => {
     rerender(<Item id={2} order={1} showOrderField={true}>Test with indicators</Item>);
     expect(input).toHaveValue('1');
 });
+
+test('An extension should be able to override a handler', async() => {
+    const user = userEvent.setup();
+    const clickSpy = jest.fn();
+
+    const ExtendedItem = class extends (Item as any) {
+        handleClick = clickSpy;
+    } as unknown as typeof Item;
+
+    render(<ExtendedItem id={1} onClick={jest.fn()}>Test</ExtendedItem>);
+    await user.click(screen.getByText('Test'));
+
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+});

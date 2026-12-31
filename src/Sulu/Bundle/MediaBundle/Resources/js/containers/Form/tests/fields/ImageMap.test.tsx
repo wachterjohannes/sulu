@@ -13,6 +13,9 @@ import fieldRegistry from 'sulu-admin-bundle/containers/Form/registries/fieldReg
 import SingleSelect from 'sulu-admin-bundle/containers/Form/fields/SingleSelect';
 import jsonpointer from 'json-pointer';
 import ImageMap from '../../fields/ImageMap';
+import ImageMapContainer from '../../../ImageMap/ImageMap';
+import HotspotsFormRenderer from '../../../ImageMap/HotspotsFormRenderer';
+import ImageRenderer from '../../../ImageMap/ImageRenderer';
 
 let mockSingleSelectionStoreInstances: Array<Record<string, any>> = [];
 
@@ -72,7 +75,7 @@ jest.mock('sulu-admin-bundle/containers/Form/registries/fieldRegistry', () => ({
 mockResizeObserver();
 
 beforeEach(() => {
-    fieldRegistry.get.mockReturnValue(mockFieldType);
+    (fieldRegistry.get as jest.Mock).mockReturnValue(mockFieldType);
     mockSingleSelectionStoreInstances = [];
 });
 
@@ -390,7 +393,7 @@ test('Should set correct default values for multiple single_select in form', asy
         },
     };
 
-    fieldRegistry.get.mockReturnValue(SingleSelect);
+    (fieldRegistry.get as jest.Mock).mockReturnValue(SingleSelect);
 
     render(
         <ImageMap
@@ -415,4 +418,102 @@ test('Should set correct default values for multiple single_select in form', asy
             }], 'imageId': 55,
         }
     );
+});
+
+test('Should call a member overridden by a subclass of ImageMap', () => {
+    const formInspector = new FormInspector(
+        new ResourceFormStore(
+            new ResourceStore('test', undefined, {locale: observable.box('en')}),
+            'test'
+        )
+    );
+    const types = {default: {title: 'Default', form: {text: {label: 'Text', type: 'text_line'}}}};
+    const spy = jest.fn();
+    class CustomImageMap extends ImageMap {
+        getHotspotFormSchemaType = (type) => {
+            spy(type);
+
+            return types.default;
+        };
+    }
+
+    render(
+        <CustomImageMap
+            {...fieldTypeDefaultProps}
+            defaultType="default"
+            formInspector={formInspector}
+            types={types}
+            value={{imageId: 55, hotspots: [{hotspot: {type: 'point'}, type: 'default'}]}}
+        />
+    );
+
+    expect(spy).toHaveBeenCalledWith('default');
+});
+
+test('Should call a member overridden by a subclass of ImageMap container', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomImageMapContainer extends ImageMapContainer {
+        handleHotspotAdd = spy;
+    }
+
+    render(
+        <CustomImageMapContainer
+            defaultFormType="default"
+            locale={observable.box('en')}
+            onChange={jest.fn()}
+            renderHotspotForm={jest.fn()}
+            types={{default: 'Default'}}
+            value={{imageId: 55, hotspots: [{hotspot: {type: 'point'}, type: 'default'}]}}
+        />
+    );
+    await user.click(screen.getByRole('button', {name: 'su-plus-circle'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
+});
+
+test('Should call a member overridden by a subclass of HotspotsFormRenderer', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomHotspotsFormRenderer extends HotspotsFormRenderer {
+        handleHotspotRemove = spy;
+    }
+
+    render(
+        <CustomHotspotsFormRenderer
+            disabled={false}
+            onHotspotAdd={jest.fn()}
+            onHotspotRemove={jest.fn()}
+            onHotspotSelect={jest.fn()}
+            onHotspotTypeChange={jest.fn()}
+            onTypeChange={jest.fn()}
+            selectedIndex={0}
+            types={{default: 'Default'}}
+            value={[{hotspot: {type: 'point'}, type: 'default'}]}
+        >
+            {null}
+        </CustomHotspotsFormRenderer>
+    );
+    await user.click(screen.getByRole('button', {name: 'su-trash-alt'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
+});
+
+test('Should call a member overridden by a subclass of ImageRenderer', () => {
+    const spy = jest.fn();
+    class CustomImageRenderer extends ImageRenderer {
+        renderPointSelection = spy;
+    }
+
+    render(
+        <CustomImageRenderer
+            disabled={false}
+            locale={observable.box('en')}
+            onSelectionChange={jest.fn()}
+            selectedIndex={0}
+            value={{imageId: 55, hotspots: [{hotspot: {type: 'point'}, type: 'default'}]}}
+        />
+    );
+
+    expect(spy).toHaveBeenCalledWith({hotspot: {type: 'point'}, type: 'default'}, 0);
 });

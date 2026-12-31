@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendableGeneric} from '../../compat/extendable';
 import Icon from '../Icon';
 import actionStyles from './action.scss';
 
@@ -11,39 +12,38 @@ type Props<T> = {
     value: T,
 };
 
-export default class Action<T> extends React.PureComponent<Props<T>> {
-    static defaultProps = {
+export default extendableGeneric(function Action<T>(props: Props<T>, ...[self]: Array<any>) {
+    const {disabled, icon} = props;
+
+    return (
+        <button
+            className={actionStyles.action}
+            disabled={disabled}
+            onClick={self.handleButtonClick}
+            type="button"
+        >
+            {icon && <Icon className={actionStyles.icon} name={icon} />}
+            {props.children}
+        </button>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         value: undefined,
-    };
+    },
+    setup(self) {
+        self.handleButtonClick = () => {
+            const {
+                onClick,
+                onAfterAction,
+                value,
+            } = self.props;
 
-    handleButtonClick = () => {
-        const {
-            onClick,
-            onAfterAction,
-            value,
-        } = this.props;
+            onClick(value);
 
-        onClick(value);
-
-        if (onAfterAction) {
-            onAfterAction();
-        }
-    };
-
-    render() {
-        const {disabled, icon} = this.props;
-
-        return (
-            <button
-                className={actionStyles.action}
-                disabled={disabled}
-                onClick={this.handleButtonClick}
-                type="button"
-            >
-                {icon && <Icon className={actionStyles.icon} name={icon} />}
-                {this.props.children}
-            </button>
-        );
-    }
-}
+            if (onAfterAction) {
+                onAfterAction();
+            }
+        };
+    },
+});

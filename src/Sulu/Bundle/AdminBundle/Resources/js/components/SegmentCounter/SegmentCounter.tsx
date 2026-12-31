@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import {translate} from '../../utils/Translator';
 import segmentCounterStyles from './segmentCounter.scss';
 
@@ -9,23 +10,19 @@ type Props = {
     value: string | null | undefined,
 };
 
-export default class SegmentCounter extends React.Component<Props> {
-    render() {
-        const {delimiter, max, value} = this.props;
-        const segmentsCount = value ? value.split(delimiter).length : 0;
-        const segmentsLeft = max - segmentsCount;
+export default extendable(function SegmentCounter({delimiter, max, value}: Props) {
+    const segmentsLeft = max - (value ? value.split(delimiter).length : 0);
 
-        const segmentsLeftLabelClass = classNames(
-            segmentCounterStyles.segmentCounter,
-            {
-                [segmentCounterStyles.exceeded]: segmentsLeft && segmentsLeft < 0,
-            }
-        );
+    const segmentsLeftLabelClass = classNames(
+        segmentCounterStyles.segmentCounter,
+        {
+            [segmentCounterStyles.exceeded]: segmentsLeft < 0,
+        }
+    );
 
-        return (
-            <label className={segmentsLeftLabelClass}>
-                {segmentsLeft} {translate('sulu_admin.segments_left')}
-            </label>
-        );
-    }
-}
+    return (
+        <label className={segmentsLeftLabelClass}>
+            {segmentsLeft} {translate('sulu_admin.segments_left')}
+        </label>
+    );
+});

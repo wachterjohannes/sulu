@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Button, SingleSelect} from 'sulu-admin-bundle/components';
 import ruleRegistry from './registries/ruleRegistry';
 import ruleTypeRegistry from './registries/ruleTypeRegistry';
@@ -12,54 +13,56 @@ type Props = {
     value: ConditionType,
 };
 
-class Condition extends React.Component<Props> {
-    handleRuleTypeChange = (rule: string) => {
-        const {index, onChange, value} = this.props;
-        onChange({...value, type: rule}, index);
-    };
+type Self = {
+    handleRuleTypeChange: (rule: string) => void,
+    handleRuleChange: (condition: ConditionType['condition']) => void,
+    handleRemove: () => void,
+};
 
-    handleRuleChange = (condition: ConditionType) => {
-        const {index, onChange, value} = this.props;
-        onChange({...value, condition}, index);
-    };
+export default extendable(function Condition({value}: Props, self: Self) {
+    const type = value.type ? ruleRegistry.get(value.type).type : undefined;
+    const RuleType = type ? ruleTypeRegistry.get(type.name) : undefined;
 
-    handleRemove = () => {
-        const {index, onRemove} = this.props;
-        onRemove(index);
-    };
-
-    render() {
-        const {value} = this.props;
-
-        const type = value.type ? ruleRegistry.get(value.type).type : undefined;
-        const RuleType = type ? ruleTypeRegistry.get(type.name) : undefined;
-
-        return (
-            <div className={conditionStyles.conditionContainer}>
-                <div className={conditionStyles.condition}>
-                    <div className={conditionStyles.select}>
-                        <SingleSelect onChange={this.handleRuleTypeChange} value={value.type}>
-                            {Object.keys(ruleRegistry.getAll()).map((ruleKey) => (
-                                <SingleSelect.Option key={ruleKey} value={ruleKey}>
-                                    {ruleRegistry.get(ruleKey).name}
-                                </SingleSelect.Option>
-                            ))}
-                        </SingleSelect>
-                    </div>
-                    <div className={conditionStyles.type}>
-                        {!!RuleType &&
-                            <RuleType
-                                onChange={this.handleRuleChange}
-                                options={type && type.options}
-                                value={value.condition}
-                            />
-                        }
-                    </div>
+    return (
+        <div className={conditionStyles.conditionContainer}>
+            <div className={conditionStyles.condition}>
+                <div className={conditionStyles.select}>
+                    <SingleSelect onChange={self.handleRuleTypeChange} value={value.type}>
+                        {Object.keys(ruleRegistry.getAll()).map((ruleKey) => (
+                            <SingleSelect.Option key={ruleKey} value={ruleKey}>
+                                {ruleRegistry.get(ruleKey).name}
+                            </SingleSelect.Option>
+                        ))}
+                    </SingleSelect>
                 </div>
-                <Button className={conditionStyles.icon} icon="su-trash-alt" onClick={this.handleRemove} skin="icon" />
+                <div className={conditionStyles.type}>
+                    {!!RuleType &&
+                        <RuleType
+                            onChange={self.handleRuleChange}
+                            options={type!.options}
+                            value={value.condition}
+                        />
+                    }
+                </div>
             </div>
-        );
-    }
-}
+            <Button className={conditionStyles.icon} icon="su-trash-alt" onClick={self.handleRemove} skin="icon" />
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleRuleTypeChange = (rule) => {
+            const {index, onChange, value} = self.props;
+            onChange({...value, type: rule}, index);
+        };
 
-export default Condition;
+        self.handleRuleChange = (condition) => {
+            const {index, onChange, value} = self.props;
+            onChange({...value, condition}, index);
+        };
+
+        self.handleRemove = () => {
+            const {index, onRemove} = self.props;
+            onRemove(index);
+        };
+    },
+});

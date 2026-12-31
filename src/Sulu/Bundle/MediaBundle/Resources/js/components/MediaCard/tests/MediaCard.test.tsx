@@ -3,6 +3,8 @@ import {act, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import MediaCard from '../MediaCard';
+import DownloadList from '../DownloadList';
+import DownloadListItem from '../DownloadListItem';
 
 const IMAGE_URL = 'http://lorempixel.com/300/200';
 const imageInstances: Array<MockImage> = [];
@@ -154,4 +156,67 @@ test('Clicking on an item should call the responsible handler on the MediaCard c
 
     await user.click(getRequiredElement(container, '.description'));
     expect(selectionSpy).toHaveBeenCalledWith(itemId, true);
+});
+
+test('Should call a member overridden by a subclass of MediaCard', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomMediaCard extends MediaCard {
+        handleClick = spy;
+    }
+
+    const {container} = render(
+        <CustomMediaCard
+            downloadText=""
+            downloadUrl=""
+            id="test"
+            image={IMAGE_URL}
+            meta="Test/Test"
+            mimeType="image/jpeg"
+            onClick={jest.fn()}
+            title="Test"
+        />
+    );
+    await user.click(getRequiredElement(container, '.media'));
+
+    expect(spy).toHaveBeenCalledTimes(1);
+});
+
+test('Should call a member overridden by a subclass of DownloadList', () => {
+    const spy = jest.fn();
+    class CustomDownloadList extends DownloadList {
+        createItems() {
+            spy();
+
+            return super.createItems();
+        }
+    }
+
+    render(
+        <CustomDownloadList
+            buttonRef={document.createElement('button')}
+            copyText="Copy"
+            downloadText="Download"
+            downloadUrl="/test"
+            imageSizes={[]}
+            onClose={jest.fn()}
+            onDownload={jest.fn()}
+            open={true}
+        />
+    );
+
+    expect(spy).toHaveBeenCalled();
+});
+
+test('Should call a member overridden by a subclass of DownloadListItem', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomDownloadListItem extends DownloadListItem {
+        handleClick = spy;
+    }
+
+    render(<CustomDownloadListItem onClick={jest.fn()} url="/test">Test</CustomDownloadListItem>);
+    await user.click(screen.getByRole('button', {name: 'Test'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

@@ -24,7 +24,6 @@ exports[`Render a Breadcrumb 1`] = `
             <input
               checked=""
               type="checkbox"
-              value=""
             />
             <span>
               <span

@@ -36,7 +36,7 @@ test('Call onClick handler when item was clicked', async() => {
     const clickSpy = jest.fn();
     render(<Toggler label="Click Toggler" onClick={clickSpy} value={false} />);
 
-    await user.click(screen.queryByRole('button'));
+    await user.click(screen.getByRole('button'));
 
     expect(clickSpy).toHaveBeenCalled();
 });
@@ -46,7 +46,7 @@ test('Call onClick handler when toggler was changed', async() => {
     const clickSpy = jest.fn();
     render(<Toggler label="Click Toggler" onClick={clickSpy} value={false} />);
 
-    await user.click(screen.queryByRole('checkbox'));
+    await user.click(screen.getByRole('checkbox'));
 
     expect(clickSpy).toHaveBeenCalled();
 });

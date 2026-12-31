@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, comparer, computed, observable, reaction, toJS} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, comparer, decorate, observable, reaction, toJS} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import Requester from 'sulu-admin-bundle/services/Requester';
 import {translate} from 'sulu-admin-bundle/utils/Translator';
 import Button from 'sulu-admin-bundle/components/Button';
@@ -14,57 +14,168 @@ const PART_TAG = 'sulu.rlp.part';
 
 const HOMEPAGE_RESOURCE_LOCATOR = '/';
 
-@observer
-class ResourceLocator extends React.Component<FieldTypeProps<string | null | undefined>> {
-    @observable inputChanged: boolean = false;
-    @observable inputChangedSinceRefresh: boolean = false;
-    @observable partsChangedSinceRefresh: boolean = false;
+type Self = {
+    inputChanged: boolean,
+    inputChangedSinceRefresh: boolean,
+    partsChangedSinceRefresh: boolean,
+    partsChangeDisposer: (() => unknown) | null | undefined,
+    finishHandlerDisposer: (() => unknown) | null | undefined,
+    get parts(): {[key: string]: unknown},
+    get enableAutoGeneration(): boolean,
+    get enableRefreshButton(): boolean,
+    refreshResourceLocator: () => void,
+    handleInputBlur: () => void,
+    handleInputChange: (value?: string | null | undefined) => void,
+    handleRefreshButtonClick: () => void,
+};
 
-    partsChangeDisposer: (() => unknown) | null | undefined;
-    finishHandlerDisposer: (() => unknown) | null | undefined;
+const ResourceLocator = extendable(function ResourceLocator(
+    props: FieldTypeProps<string | null | undefined>,
+    self: Self
+) {
+    const {
+        fieldTypeOptions: {
+            historyResourceKey,
+            defaultMode,
+            options = {},
+        },
+        schemaOptions: {
+            mode: {
+                value: mode,
+            } = {},
+        } = {},
+    } = props;
 
-    @computed get parts(): {[key: string]: unknown} {
-        const {
-            formInspector,
-        } = this.props;
+    if (historyResourceKey && typeof historyResourceKey !== 'string') {
+        throw new Error('The "historyResourceKey" field type option must be set to a string!');
+    }
 
-        const partEntries = formInspector.getPathsByTag(PART_TAG)
-            .map((path: string) => [path, formInspector.getValueByPath(path)])
-            .filter(([, value]) => !!value)
-            .map(([path, value]) => {
-                // path is a jsonpointer but the api controller requires property names
-                if (path.startsWith('/')) {
-                    return [path.substr(1), value];
+    if (typeof options !== 'object') {
+        throw new Error('The "options" field type must be an object if given!');
+    }
+
+    const {
+        dataPath,
+        disabled,
+        formInspector,
+        value,
+    } = props;
+
+    if (value === HOMEPAGE_RESOURCE_LOCATOR) {
+        return '/';
+    }
+
+    const resourceLocatorMode = mode ? mode : defaultMode;
+
+    if (typeof resourceLocatorMode !== 'string') {
+        throw new Error('The "mode" schema option or the "defaultMode" field type option must be a string!');
+    }
+
+    return (
+        <Fragment>
+            <ResourceLocatorComponent
+                disabled={!!disabled}
+                id={dataPath}
+                locale={formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale)}
+                mode={resourceLocatorMode}
+                onBlur={self.handleInputBlur}
+                onChange={self.handleInputChange}
+                value={value}
+            />
+            <div className={resourceLocatorStyles.buttonsContainer}>
+                <Button
+                    className={resourceLocatorStyles.refreshButton}
+                    disabled={!self.enableRefreshButton}
+                    icon="su-sync"
+                    onClick={self.handleRefreshButtonClick}
+                    skin="link"
+                >
+                    {translate('sulu_admin.refresh_url')}
+                </Button>
+                { historyResourceKey
+                    ? <ResourceLocatorHistory
+                        disabled={!formInspector.id}
+                        options={{
+                            locale: formInspector.locale ? formInspector.locale.get() : userStore.contentLocale,
+                            resourceKey: formInspector.resourceKey,
+                            resourceId: formInspector.id,
+                            webspace: formInspector.options.webspace,
+                            ...options,
+                        }}
+                        resourceKey={historyResourceKey}
+                    />
+                    : null
                 }
+            </div>
+        </Fragment>
+    );
+}, {
+    setup(self) {
+        self.refreshResourceLocator = action(() => {
+            const {
+                fieldTypeOptions: {
+                    generationUrl,
+                    resourceStorePropertiesToRequest = {},
+                    requestParameters = {},
+                },
+                formInspector,
+                onChange,
+                schemaOptions: {
+                    route_schema: {
+                        value: routeSchema,
+                    } = {},
+                } = {},
+            } = self.props;
 
-                return [path, value];
+            const requestOptions = {...formInspector.options};
+
+            Object.entries(requestParameters).forEach(([parameterName, parameterValue]) => {
+                requestOptions[parameterName] = parameterValue;
             });
 
-        return Object.fromEntries(partEntries);
-    }
+            const propertiesToRequest = resourceStorePropertiesToRequest as Record<string, string>;
+            Object.entries(propertiesToRequest).forEach(([propertyName, parameterName]) => {
+                const propertyValue = toJS(formInspector.getValueByPath('/' + propertyName));
+                if (propertyValue !== undefined) {
+                    requestOptions[parameterName] = propertyValue;
+                }
+            });
 
-    @computed get enableAutoGeneration(): boolean {
-        const {
-            disabled,
-            value,
-            formInspector: {
-                id,
-            },
-        } = this.props;
+            self.inputChangedSinceRefresh = false;
+            self.partsChangedSinceRefresh = false;
 
-        return (!id || !value) && !disabled && !this.inputChanged && Object.keys(this.parts).length > 0;
-    }
+            Requester.post(
+                generationUrl,
+                {
+                    parts: self.parts,
+                    resourceKey: formInspector.resourceKey,
+                    locale: formInspector.locale ? formInspector.locale.get() : userStore.contentLocale,
+                    resourceId: formInspector.id,
+                    routeSchema,
+                    ...requestOptions,
+                }
+            ).then(action((response) => {
+                onChange(response.resourceLocator);
+            }));
+        });
 
-    @computed get enableRefreshButton(): boolean {
-        if (this.enableAutoGeneration) {
-            return false;
-        }
+        self.handleInputBlur = () => {
+            const {onFinish} = self.props;
+            onFinish();
+        };
 
-        return (this.inputChangedSinceRefresh || this.partsChangedSinceRefresh) && Object.keys(this.parts).length > 0;
-    }
+        self.handleInputChange = action((value) => {
+            const {onChange} = self.props;
 
-    constructor(props: FieldTypeProps<string | null | undefined>) {
-        super(props);
+            self.inputChanged = true;
+            self.inputChangedSinceRefresh = true;
+
+            onChange(value);
+        });
+
+        self.handleRefreshButtonClick = () => {
+            self.refreshResourceLocator();
+        };
 
         const {
             fieldTypeOptions: {
@@ -72,7 +183,7 @@ class ResourceLocator extends React.Component<FieldTypeProps<string | null | und
             },
             formInspector,
             value,
-        } = this.props;
+        } = self.props;
 
         if (value === HOMEPAGE_RESOURCE_LOCATOR) {
             return;
@@ -86,15 +197,15 @@ class ResourceLocator extends React.Component<FieldTypeProps<string | null | und
             throw new Error('The "generationUrl" fieldTypeOption must be a string!');
         }
 
-        this.partsChangeDisposer = reaction(
-            () => (this.parts),
+        self.partsChangeDisposer = reaction(
+            () => (self.parts),
             action(() => {
-                this.partsChangedSinceRefresh = true;
+                self.partsChangedSinceRefresh = true;
             }),
             {equals: comparer.structural}
         );
 
-        this.finishHandlerDisposer = formInspector.addFinishFieldHandler(
+        self.finishHandlerDisposer = formInspector.addFinishFieldHandler(
             action((finishedFieldDataPath, finishedFieldSchemaPath) => {
                 const {tags: finishedFieldTags} = formInspector.getSchemaEntryByPath(finishedFieldSchemaPath) || {};
 
@@ -102,169 +213,77 @@ class ResourceLocator extends React.Component<FieldTypeProps<string | null | und
                     return;
                 }
 
-                if (this.enableAutoGeneration) {
-                    this.refreshResourceLocator();
+                if (self.enableAutoGeneration) {
+                    self.refreshResourceLocator();
                 }
             })
         );
 
-        if (this.enableAutoGeneration && this.props.formInspector.formStore?.dirty) {
-            this.refreshResourceLocator();
+        if (self.enableAutoGeneration && self.props.formInspector.formStore?.dirty) {
+            self.refreshResourceLocator();
         }
-    }
+    },
+    methods: {
+        inputChanged: false,
+        inputChangedSinceRefresh: false,
+        partsChangedSinceRefresh: false,
 
-    componentWillUnmount() {
-        if (this.partsChangeDisposer) {
-            this.partsChangeDisposer();
-        }
-        if (this.finishHandlerDisposer) {
-            this.finishHandlerDisposer();
-        }
-    }
+        get parts(): {[key: string]: unknown} {
+            const {
+                formInspector,
+            } = this.props;
 
-    @action refreshResourceLocator = () => {
-        const {
-            fieldTypeOptions: {
-                generationUrl,
-                resourceStorePropertiesToRequest = {},
-                requestParameters = {},
-            },
-            formInspector,
-            onChange,
-            schemaOptions: {
-                route_schema: {
-                    value: routeSchema,
-                } = {},
-            } = {},
-        } = this.props;
-
-        const requestOptions = {...formInspector.options};
-
-        Object.entries(requestParameters).forEach(([parameterName, parameterValue]) => {
-            requestOptions[parameterName] = parameterValue;
-        });
-
-        Object.entries(resourceStorePropertiesToRequest).forEach(([propertyName, parameterName]) => {
-            const propertyValue = toJS(formInspector.getValueByPath('/' + propertyName));
-            if (propertyValue !== undefined) {
-                requestOptions[parameterName] = propertyValue;
-            }
-        });
-
-        this.inputChangedSinceRefresh = false;
-        this.partsChangedSinceRefresh = false;
-
-        Requester.post(
-            generationUrl,
-            {
-                parts: this.parts,
-                resourceKey: formInspector.resourceKey,
-                locale: formInspector.locale ? formInspector.locale.get() : userStore.contentLocale,
-                resourceId: formInspector.id,
-                routeSchema,
-                ...requestOptions,
-            }
-        ).then(action((response) => {
-            onChange(response.resourceLocator);
-        }));
-    };
-
-    handleInputBlur = () => {
-        const {onFinish} = this.props;
-        onFinish();
-    };
-
-    @action handleInputChange = (value?: string | null | undefined) => {
-        const {onChange} = this.props;
-
-        this.inputChanged = true;
-        this.inputChangedSinceRefresh = true;
-
-        onChange(value);
-    };
-
-    handleRefreshButtonClick = () => {
-        this.refreshResourceLocator();
-    };
-
-    render() {
-        const {
-            fieldTypeOptions: {
-                historyResourceKey,
-                defaultMode,
-                options = {},
-            },
-            schemaOptions: {
-                mode: {
-                    value: mode,
-                } = {},
-            } = {},
-        } = this.props;
-
-        if (historyResourceKey && typeof historyResourceKey !== 'string') {
-            throw new Error('The "historyResourceKey" field type option must be set to a string!');
-        }
-
-        if (typeof options !== 'object') {
-            throw new Error('The "options" field type must be an object if given!');
-        }
-
-        const {
-            dataPath,
-            disabled,
-            formInspector,
-            value,
-        } = this.props;
-
-        if (value === HOMEPAGE_RESOURCE_LOCATOR) {
-            return '/';
-        }
-
-        const resourceLocatorMode = mode ? mode : defaultMode;
-
-        if (typeof resourceLocatorMode !== 'string') {
-            throw new Error('The "mode" schema option or the "defaultMode" field type option must be a string!');
-        }
-
-        return (
-            <Fragment>
-                <ResourceLocatorComponent
-                    disabled={!!disabled}
-                    id={dataPath}
-                    locale={formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale)}
-                    mode={resourceLocatorMode}
-                    onBlur={this.handleInputBlur}
-                    onChange={this.handleInputChange}
-                    value={value}
-                />
-                <div className={resourceLocatorStyles.buttonsContainer}>
-                    <Button
-                        className={resourceLocatorStyles.refreshButton}
-                        disabled={!this.enableRefreshButton}
-                        icon="su-sync"
-                        onClick={this.handleRefreshButtonClick}
-                        skin="link"
-                    >
-                        {translate('sulu_admin.refresh_url')}
-                    </Button>
-                    { historyResourceKey
-                        ? <ResourceLocatorHistory
-                            disabled={!formInspector.id}
-                            options={{
-                                locale: formInspector.locale ? formInspector.locale.get() : userStore.contentLocale,
-                                resourceKey: formInspector.resourceKey,
-                                resourceId: formInspector.id,
-                                webspace: formInspector.options.webspace,
-                                ...options,
-                            }}
-                            resourceKey={historyResourceKey}
-                        />
-                        : null
+            const partEntries = formInspector.getPathsByTag(PART_TAG)
+                .map((path: string): [string, unknown] => [path, formInspector.getValueByPath(path)])
+                .filter(([, value]) => !!value)
+                .map(([path, value]): [string, unknown] => {
+                    // path is a jsonpointer but the api controller requires property names
+                    if (path.startsWith('/')) {
+                        return [path.substr(1), value];
                     }
-                </div>
-            </Fragment>
-        );
-    }
-}
+
+                    return [path, value];
+                });
+
+            return Object.fromEntries(partEntries);
+        },
+
+        get enableAutoGeneration(): boolean {
+            const {
+                disabled,
+                value,
+                formInspector: {
+                    id,
+                },
+            } = this.props;
+
+            return (!id || !value) && !disabled && !this.inputChanged && Object.keys(this.parts).length > 0;
+        },
+
+        get enableRefreshButton(): boolean {
+            if (this.enableAutoGeneration) {
+                return false;
+            }
+
+            return (this.inputChangedSinceRefresh || this.partsChangedSinceRefresh)
+                && Object.keys(this.parts).length > 0;
+        },
+
+        componentWillUnmount() {
+            if (this.partsChangeDisposer) {
+                this.partsChangeDisposer();
+            }
+            if (this.finishHandlerDisposer) {
+                this.finishHandlerDisposer();
+            }
+        },
+    },
+});
+
+decorate(ResourceLocator, {
+    inputChanged: observable,
+    inputChangedSinceRefresh: observable,
+    partsChangedSinceRefresh: observable,
+});
 
 export default ResourceLocator;

@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import itemStyles from './item.scss';
 
@@ -10,34 +11,33 @@ type Props = {
     visible: boolean,
 };
 
-export default class ItemButton extends React.Component<Props> {
-    static defaultProps = {
+export default extendable(function ItemButton(props: Props, self) {
+    const {
+        icon,
+        visible,
+    } = props;
+
+    const iconClass = classNames({
+        [itemStyles.button]: true,
+        [itemStyles.visible]: visible,
+    });
+
+    return (
+        <Icon className={iconClass} name={icon} onClick={self.handleClick} />
+    );
+}, {
+    defaultProps: {
         visible: true,
-    };
+    },
+    setup(self) {
+        self.handleClick = () => {
+            const {id, onClick} = self.props;
 
-    handleClick = () => {
-        const {id, onClick} = this.props;
+            if (!onClick) {
+                return;
+            }
 
-        if (!onClick) {
-            return;
-        }
-
-        onClick(id);
-    };
-
-    render() {
-        const {
-            icon,
-            visible,
-        } = this.props;
-
-        const iconClass = classNames({
-            [itemStyles.button]: true,
-            [itemStyles.visible]: visible,
-        });
-
-        return (
-            <Icon className={iconClass} name={icon} onClick={this.handleClick} />
-        );
-    }
-}
+            onClick(id);
+        };
+    },
+});

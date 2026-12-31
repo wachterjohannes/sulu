@@ -165,10 +165,10 @@ const overlayOptions = {
 
 beforeEach(() => {
     jest.clearAllMocks();
-    ResourceRequester.get.mockReturnValue(Promise.resolve({title: 'Page 1'}));
-    linkTypeRegistry.getKeys.mockReturnValue(['page']);
-    linkTypeRegistry.getOptions.mockImplementation((key) => overlayOptions[key]);
-    linkTypeRegistry.getOverlay.mockImplementation((key) => overlays[key]);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({title: 'Page 1'}));
+    jest.mocked(linkTypeRegistry.getKeys).mockReturnValue(['page']);
+    jest.mocked(linkTypeRegistry.getOptions).mockImplementation((key) => overlayOptions[key]);
+    jest.mocked(linkTypeRegistry.getOverlay).mockImplementation((key) => overlays[key]);
 });
 
 function renderLink(props: Record<string, any> = {}) {
@@ -249,7 +249,7 @@ test('Open overlay on input click', async() => {
 
 test('Open overlay on provider change', async() => {
     const user = userEvent.setup();
-    linkTypeRegistry.getKeys.mockReturnValue(['page', 'media']);
+    jest.mocked(linkTypeRegistry.getKeys).mockReturnValue(['page', 'media']);
     const value: LinkValue = {
         title: 'TestLink',
         href: '123-asdf-123',
@@ -277,7 +277,7 @@ test('Open overlay on provider change', async() => {
 
 test('Update values on overlay confirm', async() => {
     const user = userEvent.setup();
-    linkTypeRegistry.getKeys.mockReturnValue(['page', 'media']);
+    jest.mocked(linkTypeRegistry.getKeys).mockReturnValue(['page', 'media']);
     const value: LinkValue = {
         title: 'TestLink',
         href: '123-asdf-123',
@@ -319,8 +319,8 @@ test('Update values on overlay confirm', async() => {
 
 test('Update values on overlay confirm with ExternalLinkTypeOverlay', async() => {
     const user = userEvent.setup();
-    linkTypeRegistry.getKeys.mockReturnValue(['media', 'external']);
-    linkTypeRegistry.getOptions.mockReturnValue(undefined);
+    jest.mocked(linkTypeRegistry.getKeys).mockReturnValue(['media', 'external']);
+    jest.mocked(linkTypeRegistry.getOptions).mockReturnValue(undefined);
     const value: LinkValue = {
         title: 'TestLink',
         href: '10',
@@ -384,7 +384,7 @@ test('Invalidate values on RemoveButton click', async() => {
 
 test('Display providers with "types" property', async() => {
     const user = userEvent.setup();
-    linkTypeRegistry.getKeys.mockReturnValue(['page', 'media', 'article']);
+    jest.mocked(linkTypeRegistry.getKeys).mockReturnValue(['page', 'media', 'article']);
 
     renderLink({
         enableAnchor: true,
@@ -403,7 +403,7 @@ test('Display providers with "types" property', async() => {
 
 test('Display providers with "excluded_types" property', async() => {
     const user = userEvent.setup();
-    linkTypeRegistry.getKeys.mockReturnValue(['page', 'media', 'article']);
+    jest.mocked(linkTypeRegistry.getKeys).mockReturnValue(['page', 'media', 'article']);
 
     renderLink({
         enableAnchor: true,
@@ -422,7 +422,7 @@ test('Display providers with "excluded_types" property', async() => {
 
 test('Display providers with "excluded_types" and "types" property', async() => {
     const user = userEvent.setup();
-    linkTypeRegistry.getKeys.mockReturnValue(['page', 'media', 'article', 'account']);
+    jest.mocked(linkTypeRegistry.getKeys).mockReturnValue(['page', 'media', 'article', 'account']);
 
     renderLink({
         enableAnchor: true,
@@ -439,4 +439,20 @@ test('Display providers with "excluded_types" and "types" property', async() => 
     expect(screen.getByText('Account')).toBeInTheDocument();
     expect(screen.queryByText('Page')).not.toBeInTheDocument();
     expect(screen.queryByText('Article')).not.toBeInTheDocument();
+});
+
+test('Should call "handleRemoveClick" overridden by a subclass', async() => {
+    const spy = jest.fn();
+    class ExtendedLink extends Link {
+        handleRemoveClick = spy;
+    }
+
+    const value: LinkValue = {title: 'TestLink', href: '123-asdf-123', provider: 'page', locale: 'en'};
+    render(
+        <ExtendedLink locale={observable.box('en')} onChange={jest.fn()} onFinish={jest.fn()} value={value} />
+    );
+    expect(await screen.findByText('Page 1')).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('su-trash-alt'));
+
+    expect(spy).toHaveBeenCalled();
 });

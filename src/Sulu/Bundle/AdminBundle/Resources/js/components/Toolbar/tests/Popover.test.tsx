@@ -28,7 +28,7 @@ test('Open popover on click', async() => {
     render(<Popover label="Set time">{() => <h1>Test</h1>}</Popover>);
 
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-    await user.click(screen.queryByRole('button'));
+    await user.click(screen.getByRole('button'));
     expect(screen.getByRole('heading')).toBeInTheDocument();
 });
 
@@ -37,6 +37,20 @@ test('Disabled popover does not open on click', async() => {
     render(<Popover disabled={true} label="Set time">{() => <h1>Test</h1>}</Popover>);
 
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-    await user.click(screen.queryByRole('button'));
+    await user.click(screen.getByRole('button'));
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+});
+
+test('A subclass can override toggle', async() => {
+    const spy = jest.fn();
+    class ExtendedPopover extends (Popover as any) {
+        toggle = spy;
+    }
+    const Component = ExtendedPopover as unknown as typeof Popover;
+    const user = userEvent.setup();
+    render(<Component label="Open">{() => null}</Component>);
+
+    await user.click(screen.getByRole('button'));
+
+    expect(spy).toHaveBeenCalled();
 });

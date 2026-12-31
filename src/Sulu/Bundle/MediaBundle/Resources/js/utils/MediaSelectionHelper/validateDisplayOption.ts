@@ -1,4 +1,6 @@
-export default function validateDisplayOption(name?: string | null | undefined | number): boolean {
+import type {DisplayOption} from '../../types';
+
+export default function validateDisplayOption(name?: string | null | undefined | number): name is DisplayOption {
     return name === 'leftTop'
         || name === 'top'
         || name === 'rightTop'

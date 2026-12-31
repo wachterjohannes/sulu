@@ -20,8 +20,8 @@ test('Create a MemoryFormStore with schema', () => {
     const schemaPromise = Promise.resolve(schema);
     const jsonSchemaPromise = Promise.resolve(jsonSchema);
 
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const metadataOptions = {test: 'value'};
 

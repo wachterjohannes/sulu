@@ -73,7 +73,7 @@ function getLatestMultiSelectionStore() {
 }
 
 function mockMultiSelectionStoreOnce(implementation) {
-    MultiSelectionStoreMock.mockImplementationOnce(function(...args) {
+    MultiSelectionStoreMock.mockImplementationOnce(function(this: any, ...args) {
         implementation.apply(this, args);
         mockMultiSelectionStoreInstances.push(this);
     });
@@ -85,7 +85,7 @@ beforeEach(() => {
 
 test('Render a MultiMediaSelection field', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [
             {
                 id: 1,
@@ -120,7 +120,7 @@ test('Render a MultiMediaSelection field', () => {
 
 test('Render a MultiMediaSelection field with display options', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [
             {
                 id: 1,
@@ -145,7 +145,7 @@ test('Render a MultiMediaSelection field with display options', () => {
 
 test('Render a MultiMediaSelection field with display options and selected icon', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [
             {
                 id: 1,
@@ -171,7 +171,7 @@ test('Render a MultiMediaSelection field with display options and selected icon'
 
 test('Render a MultiMediaSelection field without thumbnails with MimeTypeIndicator', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [
             {
                 id: 1,
@@ -200,7 +200,7 @@ test('Render a MultiMediaSelection field without thumbnails with MimeTypeIndicat
 
 test('The MultiMediaSelection should have 3 child-items', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [
             {
                 id: 1,
@@ -245,7 +245,7 @@ test('Clicking on the "add media" button should open up an overlay', async() => 
 test('Should remove media from the selection store', async() => {
     const user = userEvent.setup();
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [
             {
                 id: 1,
@@ -266,7 +266,7 @@ test('Should remove media from the selection store', async() => {
 
 test('Should move media inside the selection store', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [];
         this.move = jest.fn();
     });
@@ -280,7 +280,7 @@ test('Should move media inside the selection store', () => {
 
 test('Should render media without sortable drag handles if sorting is disabled', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [
             {
                 id: 1,
@@ -316,7 +316,7 @@ test('Should render media without sortable drag handles if sorting is disabled',
 test('Should add the selected medias to the selection store on confirm', async() => {
     const user = userEvent.setup();
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [];
         this.set = jest.fn();
     });
@@ -339,7 +339,7 @@ test('Should add the selected medias to the selection store on confirm', async()
 
 test('Should call the onChange handler if selection store changes', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function(resourceKey, selectedIds) {
+    mockMultiSelectionStoreOnce(function(this: any, resourceKey, selectedIds) {
         this.loadItems = jest.fn();
         mockExtendObservable(this, {
             items: selectedIds.map((id) => {
@@ -408,7 +408,7 @@ test('Should not call the onChange callback if the component props change', () =
 
 test('Should not call onChange callback if an unrelated observable that is accessed in the callback changes', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function(resourceKey, selectedIds) {
+    mockMultiSelectionStoreOnce(function(this: any, resourceKey, selectedIds) {
         this.loadItems = jest.fn();
         mockExtendObservable(this, {
             items: selectedIds.map((id) => {
@@ -443,7 +443,7 @@ test('Should not call onChange callback if an unrelated observable that is acces
 test('Should call the onItemClick handler if an item is clicked', async() => {
     const user = userEvent.setup();
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function(resourceKey, selectedIds) {
+    mockMultiSelectionStoreOnce(function(this: any, resourceKey, selectedIds) {
         mockExtendObservable(this, {
             items: selectedIds.map((id) => {
                 return {id, mimeType: 'image/jpeg', thumbnails: {}, title: `Media ${selectedIds.indexOf(id) + 1}`};
@@ -471,7 +471,7 @@ test('Should call the onItemClick handler if an item is clicked', async() => {
 
 test('Should disable the selection if the selection is disabled', () => {
     // @ts-ignore
-    mockMultiSelectionStoreOnce(function() {
+    mockMultiSelectionStoreOnce(function(this: any) {
         this.items = [
             {
                 id: 1,
@@ -492,4 +492,17 @@ test('Should disable the selection if the selection is disabled', () => {
 
     expect(screen.getByRole('button', {name: 'su-image'})).toBeDisabled();
     expect(screen.getByText('Media 1')).toBeInTheDocument();
+});
+
+test('Should call a member overridden by a subclass of MultiMediaSelection', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomMultiMediaSelection extends MultiMediaSelection {
+        handleOverlayOpen = spy;
+    }
+
+    render(<CustomMultiMediaSelection locale={observable.box('en')} onChange={jest.fn()} />);
+    await user.click(screen.getByRole('button', {name: 'su-image'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

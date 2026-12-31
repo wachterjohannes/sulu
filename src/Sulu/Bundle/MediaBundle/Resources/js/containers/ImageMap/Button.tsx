@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Icon} from 'sulu-admin-bundle/components';
 import buttonStyles from './button.scss';
 
@@ -8,32 +9,35 @@ type Props = {
     onClick: () => void,
 };
 
-class Button extends React.PureComponent<Props> {
-    static defaultProps = {
-        disabled: false,
-    };
-
-    handleClick = (event: React.SyntheticEvent<HTMLButtonElement>) => {
-        const {onClick} = this.props;
-
-        event.preventDefault();
-        onClick();
-    };
-
-    render() {
-        const {disabled, icon} = this.props;
-
-        return (
-            <button
-                className={buttonStyles.button}
-                disabled={disabled}
-                onClick={this.handleClick}
-                type="button"
-            >
-                <Icon name={icon} />
-            </button>
-        );
-    }
+interface ButtonSelf {
+    handleClick: (event: React.SyntheticEvent<HTMLButtonElement>) => void,
 }
+
+const Button = extendable(function Button(props: Props, self: ButtonSelf) {
+    const {disabled, icon} = props;
+
+    return (
+        <button
+            className={buttonStyles.button}
+            disabled={disabled}
+            onClick={self.handleClick}
+            type="button"
+        >
+            <Icon name={icon} />
+        </button>
+    );
+}, {
+    defaultProps: {
+        disabled: false,
+    },
+    setup(self) {
+        self.handleClick = (event: React.SyntheticEvent<HTMLButtonElement>) => {
+            const {onClick} = self.props;
+
+            event.preventDefault();
+            onClick();
+        };
+    },
+});
 
 export default Button;

@@ -1,39 +1,26 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import BaseItem from './BaseItem';
-import Item from './Item';
 import sectionStyles from './section.scss';
 import type {BaseItemProps} from './types';
 import type {ReactNode} from 'react';
 
-type Props = Omit<BaseItemProps, 'children' | 'className'> & {
+type Props = BaseItemProps & {
     children: ReactNode,
     className?: string,
 };
 
-export default class Section extends React.PureComponent<Props> {
-    static defaultProps = {
+export default extendable(function Section({children, className, ...others}: Props) {
+    return (
+        <BaseItem {...others} className={classNames(sectionStyles.section, className)}>
+            {children}
+        </BaseItem>
+    );
+}, {
+    defaultProps: {
         colSpan: 12,
         spaceAfter: 0,
         spaceBefore: 0,
-    };
-
-    render() {
-        const {
-            children,
-            className,
-            ...others
-        } = this.props;
-
-        const sectionClass = classNames([
-            sectionStyles.section,
-            className,
-        ]);
-
-        return (
-            <BaseItem {...others} className={sectionClass}>
-                {children}
-            </BaseItem>
-        );
-    }
-}
+    },
+});

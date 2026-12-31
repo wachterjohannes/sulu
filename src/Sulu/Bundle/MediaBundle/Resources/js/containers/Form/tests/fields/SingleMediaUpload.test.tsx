@@ -252,7 +252,7 @@ test('Call onChange and onFinish when upload has completed', async() => {
             value: 2,
         },
     };
-    const createSpy = jest.spyOn(MediaUploadStore.prototype, 'create').mockImplementation(function() {
+    const createSpy = jest.spyOn(MediaUploadStore.prototype, 'create').mockImplementation(function(this: any) {
         uploadLocale = this.locale.get();
 
         return Promise.resolve(media);
@@ -292,7 +292,7 @@ test('Create a MediaUploadStore with form locale when constructed', async() => {
         },
     };
     let uploadLocale;
-    jest.spyOn(MediaUploadStore.prototype, 'create').mockImplementation(function() {
+    jest.spyOn(MediaUploadStore.prototype, 'create').mockImplementation(function(this: any) {
         uploadLocale = this.locale.get();
 
         return Promise.resolve({});
@@ -327,7 +327,7 @@ test('Create MediaUploadStore with content-locale of user if locale is not prese
         },
     };
     let uploadLocale;
-    jest.spyOn(MediaUploadStore.prototype, 'create').mockImplementation(function() {
+    jest.spyOn(MediaUploadStore.prototype, 'create').mockImplementation(function(this: any) {
         uploadLocale = this.locale.get();
 
         return Promise.resolve({});
@@ -385,4 +385,32 @@ test('Create a MediaUploadStore when constructed with data', () => {
     );
 
     expect(getImage(container)).toHaveAttribute('src', 'test-400.jpg');
+});
+
+test('Should call a member overridden by a subclass of SingleMediaUpload', async() => {
+    const user = userEvent.setup();
+    const formInspector = new FormInspector(
+        new ResourceFormStore(
+            new ResourceStore('test', undefined, {locale: observable.box('en')}),
+            'test'
+        )
+    );
+    const spy = jest.fn();
+    class CustomSingleMediaUpload extends SingleMediaUpload {
+        handleUploadComplete = spy;
+    }
+
+    const media = {name: 'test.jpg'};
+    jest.spyOn(MediaUploadStore.prototype, 'create').mockReturnValue(Promise.resolve(media));
+    const {container} = render(
+        <CustomSingleMediaUpload
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            schemaOptions={{collection_id: {name: 'collection_id', value: 2}}}
+            value={undefined}
+        />
+    );
+    await user.upload(getFileInput(container), new File(['test'], 'test.jpg', {type: 'image/jpeg'}));
+
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(media));
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Input} from 'sulu-admin-bundle/components';
 
 type Props = {
@@ -12,51 +13,55 @@ type Props = {
     value: string | null | undefined,
 };
 
-class Bic extends React.PureComponent<Props> {
-    static defaultProps = {
+interface BicSelf {
+    handleBlur: () => void,
+    handleChange: (value?: string | null | undefined) => void,
+}
+
+const Bic = extendable(function Bic(props: Props, self: BicSelf) {
+    const {
+        id,
+        valid,
+        disabled,
+        name,
+        placeholder,
+        value,
+    } = props;
+
+    return (
+        <Input
+            disabled={disabled}
+            icon="su-earth"
+            id={id}
+            name={name}
+            onBlur={self.handleBlur}
+            onChange={self.handleChange}
+            placeholder={placeholder}
+            type="text"
+            valid={valid}
+            value={value}
+        />
+    );
+}, {
+    defaultProps: {
         disabled: false,
         valid: true,
-    };
+    },
+    setup(self) {
+        self.handleBlur = () => {
+            const {onBlur} = self.props;
 
-    handleBlur = () => {
-        const {onBlur} = this.props;
+            if (onBlur) {
+                onBlur();
+            }
+        };
 
-        if (onBlur) {
-            onBlur();
-        }
-    };
+        self.handleChange = (value?: string | null | undefined) => {
+            const {onChange} = self.props;
 
-    handleChange = (value?: string | null | undefined) => {
-        const {onChange} = this.props;
-
-        onChange(value);
-    };
-
-    render() {
-        const {
-            id,
-            valid,
-            disabled,
-            name,
-            placeholder,
-            value,
-        } = this.props;
-
-        return (
-            <Input
-                disabled={disabled}
-                icon="su-earth"
-                id={id}
-                name={name}
-                onBlur={this.handleBlur}
-                onChange={this.handleChange}
-                placeholder={placeholder}
-                type="text"
-                valid={valid}
-                value={value}
-            />
-        );
-    }
-}
+            onChange(value);
+        };
+    },
+});
 
 export default Bic;

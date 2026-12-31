@@ -1,13 +1,12 @@
 import React from 'react';
 import {action} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from '../../compat/extendable';
 import MultiAutoCompleteComponent from '../../components/MultiAutoComplete';
 import SearchStore from '../../stores/SearchStore';
 import MultiSelectionStore from '../../stores/MultiSelectionStore';
 import ResourceRequester from '../../services/ResourceRequester';
 import snackbarStore from '../../stores/snackbarStore';
 import {translate} from '../../utils/Translator';
-
 
 type Props = {
     allowAdd: boolean,
@@ -21,102 +20,98 @@ type Props = {
     selectionStore: MultiSelectionStore<string | number>,
 };
 
-@observer
-class MultiAutoComplete extends React.Component<Props> {
-    static defaultProps = {
+interface MultiAutoCompleteSelf {
+    searchStore: SearchStore,
+    handleChange: (value: Array<Record<string, any>>) => void,
+    handleSearch: (query: string) => void,
+}
+
+export default extendable(function MultiAutoComplete(props: Props, self: MultiAutoCompleteSelf) {
+    const {
+        allowAdd,
+        disabled,
+        displayProperty,
+        id,
+        idProperty,
+        inputRef,
+        searchProperties,
+        selectionStore,
+    } = props;
+
+    return (
+        <MultiAutoCompleteComponent
+            allowAdd={allowAdd}
+            disabled={disabled}
+            displayProperty={displayProperty}
+            id={id}
+            idProperty={idProperty}
+            inputRef={inputRef}
+            loading={self.searchStore.loading || selectionStore.loading}
+            onChange={self.handleChange}
+            onSearch={self.handleSearch}
+            searchProperties={searchProperties}
+            suggestions={self.searchStore.searchResults}
+            value={selectionStore.items || []}
+        />
+    );
+}, {
+    defaultProps: {
         allowAdd: false,
         disabled: false,
         idProperty: 'id',
         options: {},
-    };
+    },
+    setup(self) {
+        self.handleChange = (value: Array<Record<string, any>>) => {
+            const {allowAdd, displayProperty, idProperty, selectionStore} = self.props;
 
-    searchStore: SearchStore;
+            if (allowAdd) {
+                const newlyTypedItem = value.find((item) => item[displayProperty] === undefined);
 
-    constructor(props: Props) {
-        super(props);
+                if (newlyTypedItem) {
+                    const typedValue = newlyTypedItem[idProperty];
+                    const itemsWithoutNew = value.filter((item) => item !== newlyTypedItem);
+
+                    const tempItem = {[idProperty]: typedValue, [displayProperty]: typedValue};
+                    selectionStore.set([...itemsWithoutNew, tempItem]);
+                    self.searchStore.clearSearchResults();
+
+                    ResourceRequester.post(selectionStore.resourceKey, {[displayProperty]: typedValue})
+                        .then(action((createdItem) => {
+                            selectionStore.set([...itemsWithoutNew, createdItem]);
+                        }))
+                        .catch(action(() => {
+                            selectionStore.set(itemsWithoutNew);
+                            snackbarStore.add(
+                                {text: translate('sulu_admin.multi_auto_complete_create_error'), type: 'error'},
+                                4000
+                            );
+                        }));
+
+                    return;
+                }
+            }
+
+            selectionStore.set(value);
+            self.searchStore.clearSearchResults();
+        };
+
+        self.handleSearch = (query: string) => {
+            const {selectionStore} = self.props;
+            self.searchStore.search(query, selectionStore.ids);
+        };
 
         const {
             options,
             searchProperties,
             selectionStore,
-        } = this.props;
+        } = self.props;
 
-        this.searchStore = new SearchStore(
+        self.searchStore = new SearchStore(
             selectionStore.resourceKey,
             searchProperties,
             {...options, ...selectionStore.requestParameters},
             selectionStore.locale
         );
-    }
-
-    handleChange = (value: Array<Record<string, any>>) => {
-        const {allowAdd, displayProperty, idProperty, selectionStore} = this.props;
-
-        if (allowAdd) {
-            const newlyTypedItem = value.find((item) => item[displayProperty] === undefined);
-
-            if (newlyTypedItem) {
-                const typedValue = newlyTypedItem[idProperty];
-                const itemsWithoutNew = value.filter((item) => item !== newlyTypedItem);
-
-                const tempItem = {[idProperty]: typedValue, [displayProperty]: typedValue};
-                selectionStore.set([...itemsWithoutNew, tempItem]);
-                this.searchStore.clearSearchResults();
-
-                ResourceRequester.post(selectionStore.resourceKey, {[displayProperty]: typedValue})
-                    .then(action((createdItem) => {
-                        selectionStore.set([...itemsWithoutNew, createdItem]);
-                    }))
-                    .catch(action(() => {
-                        selectionStore.set(itemsWithoutNew);
-                        snackbarStore.add(
-                            {text: translate('sulu_admin.multi_auto_complete_create_error'), type: 'error'},
-                            4000
-                        );
-                    }));
-
-                return;
-            }
-        }
-
-        selectionStore.set(value);
-        this.searchStore.clearSearchResults();
-    };
-
-    handleSearch = (query: string) => {
-        const {selectionStore} = this.props;
-        this.searchStore.search(query, selectionStore.ids);
-    };
-
-    render() {
-        const {
-            allowAdd,
-            disabled,
-            displayProperty,
-            id,
-            idProperty,
-            inputRef,
-            searchProperties,
-            selectionStore,
-        } = this.props;
-
-        return (
-            <MultiAutoCompleteComponent
-                allowAdd={allowAdd}
-                disabled={disabled}
-                displayProperty={displayProperty}
-                id={id}
-                idProperty={idProperty}
-                inputRef={inputRef}
-                loading={this.searchStore.loading || selectionStore.loading}
-                onChange={this.handleChange}
-                onSearch={this.handleSearch}
-                searchProperties={searchProperties}
-                suggestions={this.searchStore.searchResults}
-                value={selectionStore.items || []}
-            />
-        );
-    }
-}
-
-export default MultiAutoComplete;
+    },
+});

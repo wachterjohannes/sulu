@@ -1,8 +1,9 @@
-import Ajv, {Options} from 'ajv';
+import Ajv from 'ajv';
 import applyAjvFormats from 'ajv-formats';
 import customFormats from './formats';
+import type {Options} from 'ajv';
 
-const createAjv = (options: typeof Options = {allErrors: true, allowUnionTypes: true, verbose: true}) => {
+const createAjv = (options: Options = {allErrors: true, allowUnionTypes: true, verbose: true}) => {
     const ajv = new Ajv(options);
 
     applyAjvFormats(ajv);

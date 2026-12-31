@@ -4,17 +4,17 @@ import {ResourceFormStore} from '../../../containers/Form';
 import Router from '../../../services/Router';
 import ResourceStore from '../../../stores/ResourceStore';
 import formToolbarActionRegistry from '../registries/formToolbarActionRegistry';
-import Form from '../Form';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
 import type {DropdownOption} from '../../../components/Toolbar/types';
-import type {ToolbarItemConfig, DropdownItemConfig} from '../../../containers/Toolbar/types';
+import type {ButtonItemConfig, DropdownItemConfig} from '../../../containers/Toolbar/types';
+import type {FormView} from '../Form';
 
 export default class DropdownToolbarAction extends AbstractFormToolbarAction {
     toolbarActions: Array<AbstractFormToolbarAction> = [];
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
         options: {[key: string]: unknown},
@@ -35,7 +35,6 @@ export default class DropdownToolbarAction extends AbstractFormToolbarAction {
             throw new Error('The passed "toolbarActions" option must be of type object or array');
         }
 
-        // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
         this.toolbarActions = toolbarActions.map(
             (action) => {
                 if (action === null || typeof action !== 'object') {
@@ -57,7 +56,7 @@ export default class DropdownToolbarAction extends AbstractFormToolbarAction {
                     this.form,
                     router,
                     this.locales,
-                    ((options as any) as {[key: string]: unknown}),
+                    options as {[key: string]: unknown},
                     parentResourceStore
                 );
             });
@@ -86,21 +85,20 @@ export default class DropdownToolbarAction extends AbstractFormToolbarAction {
             throw new Error('The "icon" option must be a string!');
         }
 
-        // use "Boolean" to filter undefined: https://github.com/facebook/flow/issues/1414#issuecomment-251422935
-        const childToolbarItemConfigs: Array<ToolbarItemConfig<any>> = this.toolbarActions
+        const childToolbarItemConfigs = this.toolbarActions
             .map((toolbarAction) => toolbarAction.getToolbarItemConfig())
-            .filter(Boolean);
+            .filter((toolbarItemConfig) => !!toolbarItemConfig);
 
         if (childToolbarItemConfigs.length === 0) {
             return undefined;
         }
 
         const options: Array<DropdownOption> = childToolbarItemConfigs.map((toolbarItemConfig) => {
-            if (toolbarItemConfig.options) {
+            if ('options' in toolbarItemConfig && toolbarItemConfig.options) {
                 throw new Error('This ToolbarAction only supports child ToolbarActions not being a dropdown');
             }
 
-            const {disabled, label, onClick} = toolbarItemConfig;
+            const {disabled, label, onClick} = toolbarItemConfig as ButtonItemConfig;
 
             if (!label) {
                 throw new Error('Child ToolbarActions must return a "label"');
@@ -116,7 +114,7 @@ export default class DropdownToolbarAction extends AbstractFormToolbarAction {
         const loading = childToolbarItemConfigs.some((toolbarItemConfig) => toolbarItemConfig.loading);
 
         return {
-            type: 'dropdown',
+            type: 'dropdown' as const,
             label,
             icon,
             loading,

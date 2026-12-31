@@ -7,10 +7,11 @@ import {translate} from 'sulu-admin-bundle/utils';
 import {AbstractListToolbarAction} from 'sulu-admin-bundle/views';
 import ListStore from 'sulu-admin-bundle/containers/List/stores/ListStore';
 import SingleSelectionStore from 'sulu-admin-bundle/stores/SingleSelectionStore';
-import List from 'sulu-admin-bundle/views/List/List';
 import Router from 'sulu-admin-bundle/services/Router';
 import ResourceStore from 'sulu-admin-bundle/stores/ResourceStore';
 import addContactToolbarActionStyles from './addContactToolbarAction.scss';
+import type {ButtonItemConfig} from 'sulu-admin-bundle/containers/Toolbar/types';
+import type {ListView} from 'sulu-admin-bundle/views/List/List';
 
 class AddContactToolbarAction extends AbstractListToolbarAction {
     @observable showOverlay: boolean = false;
@@ -21,10 +22,10 @@ class AddContactToolbarAction extends AbstractListToolbarAction {
 
     constructor(
         listStore: ListStore,
-        list: List,
+        list: ListView,
         router: Router,
-        locales?: Array<string>,
-        resourceStore?: ResourceStore,
+        locales: Array<string> | undefined,
+        resourceStore: ResourceStore | undefined,
         options: {[key: string]: unknown}
     ) {
         super(listStore, list, router, locales, resourceStore, options);
@@ -71,7 +72,7 @@ class AddContactToolbarAction extends AbstractListToolbarAction {
         );
     }
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ButtonItemConfig {
         return {
             icon: 'su-plus-circle',
             label: translate('sulu_admin.add'),

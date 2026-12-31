@@ -26,7 +26,7 @@ export type Button = {
     icon?: string,
     label?: string | number,
     loading?: boolean,
-    onClick: () => Promise<any> | null | undefined,
+    onClick: () => Promise<any> | null | undefined | void,
     primary?: boolean,
     showText?: boolean,
     size?: string,
@@ -80,7 +80,7 @@ export type Dropdown = {
     skin?: Skin,
 };
 
-export type Select<T> = {
+export type Select<T extends string | null | undefined | number> = {
     className?: string,
     disabled?: boolean,
     icon?: string,

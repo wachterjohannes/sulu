@@ -172,13 +172,13 @@ export default class MediaUploadStore {
 
         return ResourceRequester.delete(PREVIEW_RESOURCE_KEY, {id: this.id})
             .then(action((media) => {
-                Object.assign(this.media, media);
+                Object.assign(this.media || {}, media);
                 this.error = undefined;
             }))
             .catch(this.handleError);
     }
 
-    @action handleResponse = (media: Record<string, any>) => {
+    @action handleResponse = (media: Media) => {
         this.setUploading(false);
         this.setProgress(0);
 

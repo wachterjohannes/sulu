@@ -264,17 +264,17 @@ test('The ColumnList component should handle which toolbar is active on mouse en
     );
     const columns = container.querySelectorAll('.column');
     expect(toolbarItemsProvider).toHaveBeenLastCalledWith(0);
-    await user.click(screen.getByLabelText('fa-plus').closest('button'));
+    await user.click(screen.getByRole('button', {name: 'fa-plus'}));
     expect(buttonClickSpy).toHaveBeenCalledWith();
 
     await user.hover(columns[1]);
     expect(toolbarItemsProvider).toHaveBeenLastCalledWith(1);
-    await user.click(screen.getByLabelText('fa-plus').closest('button'));
+    await user.click(screen.getByRole('button', {name: 'fa-plus'}));
     expect(buttonClickSpy).toHaveBeenLastCalledWith();
 
     await user.hover(columns[2]);
     expect(toolbarItemsProvider).toHaveBeenLastCalledWith(2);
-    await user.click(screen.getByLabelText('fa-plus').closest('button'));
+    await user.click(screen.getByRole('button', {name: 'fa-plus'}));
     expect(buttonClickSpy).toHaveBeenLastCalledWith();
 });
 
@@ -411,4 +411,23 @@ test('Should not scroll to the last column when other props are updated', () => 
     );
 
     expect(columnListContainer.scrollLeft).toEqual(10);
+});
+
+test('An extension should be able to override a handler', async() => {
+    const user = userEvent.setup();
+    const activeSpy = jest.fn();
+
+    const ExtendedColumnList = class extends (ColumnList as any) {
+        handleActive = activeSpy;
+    } as unknown as typeof ColumnList;
+
+    const {container} = render(
+        <ExtendedColumnList onItemClick={jest.fn()} toolbarItemsProvider={jest.fn().mockReturnValue([])}>
+            {createColumns(false)}
+        </ExtendedColumnList>
+    );
+
+    await user.hover(container.querySelectorAll('.column')[1]);
+
+    expect(activeSpy).toHaveBeenCalledWith(1);
 });

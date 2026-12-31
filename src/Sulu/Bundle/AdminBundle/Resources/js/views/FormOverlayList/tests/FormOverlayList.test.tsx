@@ -391,3 +391,17 @@ test('Should destroy ResourceFormStore when component is unmounted', async() => 
     unmount();
     expect(destroySpy).toHaveBeenCalled();
 });
+
+test('A subclass should be able to override a member', async() => {
+    const user = userEvent.setup();
+    const createFormOverlay = jest.fn();
+    class CustomFormOverlayList extends FormOverlayList {
+        createFormOverlay = createFormOverlay;
+    }
+
+    const router: Router = ({route: {options: {formKey: 'test-form-key'}}} as any);
+    render(<CustomFormOverlayList route={({} as any)} router={router} />);
+    await user.click(screen.getByRole('button', {name: 'click-item'}));
+
+    expect(createFormOverlay).toHaveBeenCalledWith('item-id');
+});

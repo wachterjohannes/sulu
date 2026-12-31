@@ -17,7 +17,7 @@ test('Call onEdit callback when edit icon is clicked', async() => {
     const user = userEvent.setup();
     const editSpy = jest.fn();
     render(<Card id={6} onEdit={editSpy}>Content</Card>);
-    const icon = screen.queryByLabelText('su-pen');
+    const icon = screen.getByLabelText('su-pen');
 
     await user.click(icon);
 
@@ -28,7 +28,7 @@ test('Call onRemove callback when remove icon is clicked', async() => {
     const user = userEvent.setup();
     const removeSpy = jest.fn();
     render(<Card id={2} onRemove={removeSpy}>Content</Card>);
-    const icon = screen.queryByLabelText('su-trash-alt');
+    const icon = screen.getByLabelText('su-trash-alt');
 
     await user.click(icon);
 

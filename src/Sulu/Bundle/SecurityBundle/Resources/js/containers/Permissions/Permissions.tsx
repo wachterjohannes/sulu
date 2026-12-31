@@ -1,11 +1,12 @@
 import React, {Fragment} from 'react';
-import {action, autorun, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, autorun, computed, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Loader, MultiSelect} from 'sulu-admin-bundle/components';
 import {webspaceStore} from 'sulu-page-bundle/stores';
 import securityContextStore from '../../stores/securityContextStore';
 import permissionsStyle from './permissions.scss';
 import PermissionMatrix from './PermissionMatrix';
+import type {ReactNode} from 'react';
 import type {SecurityContextGroups, SecurityContexts} from '../../stores/securityContextStore/types';
 import type {ContextPermission} from './types';
 
@@ -16,236 +17,261 @@ type Props = {
     value: Array<ContextPermission>,
 };
 
-@observer
-class Permissions extends React.Component<Props> {
-    static defaultProps = {
+type Self = {
+    systemDisposer: () => void,
+    securityContextGroups: SecurityContextGroups,
+    removedWebspacePermissions: Map<string, ContextPermission>,
+    setSecurityContextGroups(securityContextGroups: SecurityContextGroups): void,
+    get system(): string,
+    get webspaceContextPermissionPrefix(): string,
+    get webspaceSecurityContextGroupKey(): string | null | undefined,
+    get selectedWebspaces(): Array<string>,
+    handleChange: (value: Array<ContextPermission>) => void,
+    getWebspaceSecurityContexts(webspace: string): SecurityContexts,
+    handleWebspaceChange: (newSelectedWebspaces: Array<string>) => void,
+    renderWebspaceMatrixes(): ReactNode,
+    renderMatrixes(): Array<ReactNode>,
+};
+
+const PermissionsContainer = extendable(function Permissions(props: Props, self: Self): ReactNode {
+    if (!self.securityContextGroups) {
+        return <Loader />;
+    }
+
+    return (
+        <Fragment>
+            {self.renderWebspaceMatrixes()}
+            {self.renderMatrixes()}
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         disabled: false,
-    };
+    },
+    statics: {
+        webspacePlaceholder: '#webspace#',
+    },
+    setup(self) {
+        self.removedWebspacePermissions = new Map();
 
-    static webspacePlaceholder = '#webspace#';
+        self.handleChange = (value) => {
+            const {onChange} = self.props;
 
-    systemDisposer: () => void;
+            onChange(value);
+        };
 
-    @observable securityContextGroups: SecurityContextGroups;
+        self.handleWebspaceChange = action((newSelectedWebspaces) => {
+            const newContextPermissions: Array<ContextPermission> = [];
 
-    removedWebspacePermissions: Map<string, ContextPermission> = new Map();
+            for (const contextPermission of self.props.value) {
+                if (contextPermission.context.startsWith(self.webspaceContextPermissionPrefix)) {
+                    const suffix = contextPermission.context.replace(self.webspaceContextPermissionPrefix, '');
+                    const webspaceKey = !suffix.includes('.') ? suffix : suffix.substring(0, suffix.indexOf('.'));
 
-    @action componentDidMount() {
-        this.systemDisposer = autorun(
-            () => this.setSecurityContextGroups(securityContextStore.getSecurityContextGroups(this.system))
-        );
-    }
-
-    @action setSecurityContextGroups(securityContextGroups: SecurityContextGroups) {
-        this.securityContextGroups = securityContextGroups;
-    }
-
-    componentWillUnmount() {
-        this.systemDisposer();
-    }
-
-    @computed get system(): string {
-        return this.props.system;
-    }
-
-    @computed get webspaceContextPermissionPrefix(): string {
-        if (this.webspaceSecurityContextGroupKey) {
-            const securityContextGroup = this.securityContextGroups[this.webspaceSecurityContextGroupKey];
-            for (const securityContextKey of Object.keys(securityContextGroup)) {
-                if (securityContextKey.includes(Permissions.webspacePlaceholder)) {
-                    return securityContextKey.substring(0, securityContextKey.indexOf('#'));
-                }
-            }
-        }
-
-        throw new Error('Webspace context permission prefix not found');
-    }
-
-    @computed get webspaceSecurityContextGroupKey(): string | null | undefined {
-        for (const securityContextGroupKey of Object.keys(this.securityContextGroups)) {
-            const securityContextGroup = this.securityContextGroups[securityContextGroupKey];
-            for (const securityContextKey of Object.keys(securityContextGroup)) {
-                if (securityContextKey.includes(Permissions.webspacePlaceholder)) {
-                    return securityContextGroupKey;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    @computed get selectedWebspaces(): Array<string> {
-        const selectedWebspaces = [];
-        for (const contextPermission of this.props.value) {
-            if (contextPermission.context.startsWith(this.webspaceContextPermissionPrefix)) {
-                const webspaceKey = contextPermission.context.replace(this.webspaceContextPermissionPrefix, '');
-
-                if (webspaceKey.includes('.')) {
-                    continue;
+                    if (!newSelectedWebspaces.includes(webspaceKey)) {
+                        self.removedWebspacePermissions.set(contextPermission.context, contextPermission);
+                        continue;
+                    } else {
+                        self.removedWebspacePermissions.delete(contextPermission.context);
+                    }
                 }
 
-                selectedWebspaces.push(webspaceKey);
+                newContextPermissions.push(contextPermission);
             }
-        }
 
-        return selectedWebspaces.sort();
-    }
+            const webspacesToAdd = newSelectedWebspaces.filter((newSelectedWebspace) => {
+                return !self.selectedWebspaces.includes(newSelectedWebspace);
+            });
 
-    handleChange = (value: Array<ContextPermission>) => {
-        const {onChange} = this.props;
+            for (const webspaceToAdd of webspacesToAdd) {
+                const securityContexts = self.getWebspaceSecurityContexts(webspaceToAdd.toString());
 
-        onChange(value);
-    };
+                Object.keys(securityContexts).map((securityContextKey) => {
+                    const existingContextPermission = self.removedWebspacePermissions.get(securityContextKey);
 
-    getWebspaceSecurityContexts(webspace: string): SecurityContexts {
-        if (!this.webspaceSecurityContextGroupKey) {
-            return {};
-        }
+                    if (existingContextPermission) {
+                        newContextPermissions.push(existingContextPermission);
+                        self.removedWebspacePermissions.delete(securityContextKey);
+                    } else {
+                        // Create new permission only if it didn't exist before
+                        const permissions = {};
+                        const actions = securityContexts[securityContextKey];
 
-        const webspaceSecurityContextGroup = this.securityContextGroups[this.webspaceSecurityContextGroupKey];
+                        for (const action of actions) {
+                            permissions[action] = false;
+                        }
 
-        const securityContexts = {};
+                        const newContextPermission: ContextPermission = {
+                            'id': undefined,
+                            'context': securityContextKey,
+                            permissions,
+                        };
+                        newContextPermissions.push(newContextPermission);
+                    }
+                });
+            }
 
-        Object.keys(webspaceSecurityContextGroup).sort().map((securityContextKey) => {
-            securityContexts[securityContextKey.replace(Permissions.webspacePlaceholder, webspace)]
-                = webspaceSecurityContextGroup[securityContextKey];
+            self.handleChange(newContextPermissions);
         });
+    },
+    methods: {
+        securityContextGroups: undefined,
 
-        return securityContexts;
-    }
+        componentDidMount: action(function(this: Self & {props: Props}) {
+            this.systemDisposer = autorun(
+                () => this.setSecurityContextGroups(securityContextStore.getSecurityContextGroups(this.system))
+            );
+        }),
 
-    @action handleWebspaceChange = (newSelectedWebspaces: Array<string>) => {
-        const newContextPermissions = [];
+        setSecurityContextGroups: action(function(
+            this: Self & {props: Props},
+            securityContextGroups: SecurityContextGroups
+        ) {
+            this.securityContextGroups = securityContextGroups;
+        }),
 
-        for (const contextPermission of this.props.value) {
-            if (contextPermission.context.startsWith(this.webspaceContextPermissionPrefix)) {
-                const suffix = contextPermission.context.replace(this.webspaceContextPermissionPrefix, '');
-                const webspaceKey = !suffix.includes('.') ? suffix : suffix.substring(0, suffix.indexOf('.'));
+        componentWillUnmount() {
+            this.systemDisposer();
+        },
 
-                if (!newSelectedWebspaces.includes(webspaceKey)) {
-                    this.removedWebspacePermissions.set(contextPermission.context, contextPermission);
-                    continue;
-                } else {
-                    this.removedWebspacePermissions.delete(contextPermission.context);
+        get system(): string {
+            return this.props.system;
+        },
+
+        get webspaceContextPermissionPrefix(): string {
+            if (this.webspaceSecurityContextGroupKey) {
+                const securityContextGroup = this.securityContextGroups[this.webspaceSecurityContextGroupKey];
+                for (const securityContextKey of Object.keys(securityContextGroup)) {
+                    if (securityContextKey.includes(PermissionsContainer.webspacePlaceholder)) {
+                        return securityContextKey.substring(0, securityContextKey.indexOf('#'));
+                    }
                 }
             }
 
-            newContextPermissions.push(contextPermission);
-        }
+            throw new Error('Webspace context permission prefix not found');
+        },
 
-        const webspacesToAdd = newSelectedWebspaces.filter((newSelectedWebspace) => {
-            return !this.selectedWebspaces.includes(newSelectedWebspace);
-        });
+        get webspaceSecurityContextGroupKey(): string | null | undefined {
+            for (const securityContextGroupKey of Object.keys(this.securityContextGroups)) {
+                const securityContextGroup = this.securityContextGroups[securityContextGroupKey];
+                for (const securityContextKey of Object.keys(securityContextGroup)) {
+                    if (securityContextKey.includes(PermissionsContainer.webspacePlaceholder)) {
+                        return securityContextGroupKey;
+                    }
+                }
+            }
 
-        for (const webspaceToAdd of webspacesToAdd) {
-            const securityContexts = this.getWebspaceSecurityContexts(webspaceToAdd.toString());
+            return null;
+        },
 
-            Object.keys(securityContexts).map((securityContextKey) => {
-                const existingContextPermission = this.removedWebspacePermissions.get(securityContextKey);
+        get selectedWebspaces(): Array<string> {
+            const selectedWebspaces: Array<string> = [];
+            for (const contextPermission of this.props.value) {
+                if (contextPermission.context.startsWith(this.webspaceContextPermissionPrefix)) {
+                    const webspaceKey = contextPermission.context.replace(this.webspaceContextPermissionPrefix, '');
 
-                if (existingContextPermission) {
-                    newContextPermissions.push(existingContextPermission);
-                    this.removedWebspacePermissions.delete(securityContextKey);
-                } else {
-                    // Create new permission only if it didn't exist before
-                    const permissions = {};
-                    const actions = securityContexts[securityContextKey];
-
-                    for (const action of actions) {
-                        permissions[action] = false;
+                    if (webspaceKey.includes('.')) {
+                        continue;
                     }
 
-                    const newContextPermission: ContextPermission = {
-                        'id': undefined,
-                        'context': securityContextKey,
-                        permissions,
-                    };
-                    newContextPermissions.push(newContextPermission);
+                    selectedWebspaces.push(webspaceKey);
                 }
+            }
+
+            return selectedWebspaces.sort();
+        },
+
+        getWebspaceSecurityContexts(webspace: string): SecurityContexts {
+            if (!this.webspaceSecurityContextGroupKey) {
+                return {};
+            }
+
+            const webspaceSecurityContextGroup = this.securityContextGroups[this.webspaceSecurityContextGroupKey];
+
+            const securityContexts = {};
+
+            Object.keys(webspaceSecurityContextGroup).sort().map((securityContextKey) => {
+                securityContexts[securityContextKey.replace(PermissionsContainer.webspacePlaceholder, webspace)]
+                    = webspaceSecurityContextGroup[securityContextKey];
             });
-        }
 
-        this.handleChange(newContextPermissions);
-    };
+            return securityContexts;
+        },
 
-    renderWebspaceMatrixes() {
-        const {disabled, value} = this.props;
-        if (!this.webspaceSecurityContextGroupKey) {
-            return null;
-        }
-
-        return (
-            <Fragment>
-                <h2>{this.webspaceSecurityContextGroupKey}</h2>
-                <div className={permissionsStyle.selectContainer}>
-                    <MultiSelect
-                        disabled={disabled}
-                        onChange={this.handleWebspaceChange}
-                        values={this.selectedWebspaces}
-                    >
-                        {webspaceStore.allWebspaces.map((webspace) => (
-                            <MultiSelect.Option key={webspace.key} value={webspace.key}>
-                                {webspace.name}
-                            </MultiSelect.Option>
-                        ))}
-                    </MultiSelect>
-                </div>
-                <div className={permissionsStyle.matrixContainer}>
-                    {this.selectedWebspaces.map((webspace, matrixIndex) => {
-                        return (
-                            <PermissionMatrix
-                                contextPermissions={value}
-                                disabled={disabled}
-                                key={matrixIndex}
-                                onChange={this.handleChange}
-                                securityContexts={this.getWebspaceSecurityContexts(webspace)}
-                                subTitle={webspace}
-                            />
-                        );
-                    })}
-                </div>
-            </Fragment>
-        );
-    }
-
-    renderMatrixes(): Array<any> {
-        const {disabled, value} = this.props;
-
-        return Object.keys(this.securityContextGroups).sort().map((securityContextGroupKey, matrixIndex) => {
-            // ignore webspace group here
-            if (this.webspaceSecurityContextGroupKey
-                && this.webspaceSecurityContextGroupKey === securityContextGroupKey
-            ) {
+        renderWebspaceMatrixes() {
+            const {disabled, value} = this.props;
+            if (!this.webspaceSecurityContextGroupKey) {
                 return null;
             }
 
-            const securityContexts = this.securityContextGroups[securityContextGroupKey];
-
             return (
-                <PermissionMatrix
-                    contextPermissions={value}
-                    disabled={disabled}
-                    key={matrixIndex}
-                    onChange={this.handleChange}
-                    securityContexts={securityContexts}
-                    title={securityContextGroupKey}
-                />
+                <Fragment>
+                    <h2>{this.webspaceSecurityContextGroupKey}</h2>
+                    <div className={permissionsStyle.selectContainer}>
+                        <MultiSelect
+                            disabled={disabled}
+                            onChange={this.handleWebspaceChange}
+                            values={this.selectedWebspaces}
+                        >
+                            {webspaceStore.allWebspaces.map((webspace) => (
+                                <MultiSelect.Option key={webspace.key} value={webspace.key}>
+                                    {webspace.name}
+                                </MultiSelect.Option>
+                            ))}
+                        </MultiSelect>
+                    </div>
+                    <div className={permissionsStyle.matrixContainer}>
+                        {this.selectedWebspaces.map((webspace, matrixIndex) => {
+                            return (
+                                <PermissionMatrix
+                                    contextPermissions={value}
+                                    disabled={disabled}
+                                    key={matrixIndex}
+                                    onChange={this.handleChange}
+                                    securityContexts={this.getWebspaceSecurityContexts(webspace)}
+                                    subTitle={webspace}
+                                />
+                            );
+                        })}
+                    </div>
+                </Fragment>
             );
-        });
-    }
+        },
 
-    render() {
-        if (!this.securityContextGroups) {
-            return <Loader />;
-        }
+        renderMatrixes(): Array<ReactNode> {
+            const {disabled, value} = this.props;
 
-        return (
-            <Fragment>
-                {this.renderWebspaceMatrixes()}
-                {this.renderMatrixes()}
-            </Fragment>
-        );
-    }
-}
+            return Object.keys(this.securityContextGroups).sort().map((securityContextGroupKey, matrixIndex) => {
+                // ignore webspace group here
+                if (this.webspaceSecurityContextGroupKey
+                    && this.webspaceSecurityContextGroupKey === securityContextGroupKey
+                ) {
+                    return null;
+                }
 
-export default Permissions;
+                const securityContexts = this.securityContextGroups[securityContextGroupKey];
+
+                return (
+                    <PermissionMatrix
+                        contextPermissions={value}
+                        disabled={disabled}
+                        key={matrixIndex}
+                        onChange={this.handleChange}
+                        securityContexts={securityContexts}
+                        title={securityContextGroupKey}
+                    />
+                );
+            });
+        },
+    },
+});
+
+decorate(PermissionsContainer, {
+    securityContextGroups: observable,
+    selectedWebspaces: computed,
+    system: computed,
+    webspaceContextPermissionPrefix: computed,
+    webspaceSecurityContextGroupKey: computed,
+});
+
+export default PermissionsContainer;

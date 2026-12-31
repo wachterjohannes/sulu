@@ -145,10 +145,10 @@ test('Add selected contact to current account', async() => {
     const addContactToolbarAction = createAddContactToolbarAction();
     addContactToolbarAction.listStore.options.accountId = 4;
     let resolvePut: () => void = () => {};
-    const putPromise = new Promise((resolve) => {
+    const putPromise = new Promise<void>((resolve) => {
         resolvePut = resolve;
     });
-    ResourceRequester.put.mockReturnValue(putPromise);
+    (ResourceRequester.put as jest.Mock).mockReturnValue(putPromise);
     const {rerender} = render(addContactToolbarAction.getNode());
 
     openOverlay(addContactToolbarAction, rerender);
@@ -184,10 +184,10 @@ test('Add selected contact to current account with position', async() => {
     const addContactToolbarAction = createAddContactToolbarAction();
     addContactToolbarAction.listStore.options.accountId = 4;
     let resolvePut: () => void = () => {};
-    const putPromise = new Promise((resolve) => {
+    const putPromise = new Promise<void>((resolve) => {
         resolvePut = resolve;
     });
-    ResourceRequester.put.mockReturnValue(putPromise);
+    (ResourceRequester.put as jest.Mock).mockReturnValue(putPromise);
     const {rerender} = render(addContactToolbarAction.getNode());
 
     openOverlay(addContactToolbarAction, rerender);

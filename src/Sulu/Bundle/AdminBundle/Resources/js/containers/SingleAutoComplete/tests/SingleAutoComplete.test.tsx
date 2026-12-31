@@ -6,6 +6,8 @@ import SingleAutoComplete from '../SingleAutoComplete';
 import SearchStore from '../../../stores/SearchStore';
 import SingleSelectionStore from '../../../stores/SingleSelectionStore';
 
+type Item = Record<string, any> & {id: number};
+
 let mockSingleAutoCompleteProps: Record<string, any> = {};
 let mockSearchStoreInstances: Array<Record<string, any>> = [];
 let mockChangeValue: Record<string, any> | null | undefined;
@@ -68,7 +70,7 @@ beforeEach(() => {
 });
 
 function mockSearchStore(searchResults, loading) {
-    (SearchStore as any).mockImplementation(function(resourceKey, searchProperties, options, locale) {
+    (SearchStore as any).mockImplementation(function(this: any, resourceKey, searchProperties, options, locale) {
         this.resourceKey = resourceKey;
         this.searchProperties = searchProperties;
         this.options = options;
@@ -82,7 +84,7 @@ function mockSearchStore(searchResults, loading) {
 }
 
 function renderSingleAutoComplete(props: Record<string, any> = {}) {
-    const selectionStore = props.selectionStore || new SingleSelectionStore('tags');
+    const selectionStore = props.selectionStore || new SingleSelectionStore<number, Item>('tags');
 
     return {
         selectionStore,
@@ -99,7 +101,7 @@ function renderSingleAutoComplete(props: Record<string, any> = {}) {
 
 test('Render in loading state when SearchStore is loading', () => {
     mockSearchStore([], true);
-    const selectionStore = new SingleSelectionStore('tags');
+    const selectionStore = new SingleSelectionStore<number, Item>('tags');
 
     renderSingleAutoComplete({selectionStore});
 
@@ -107,7 +109,7 @@ test('Render in loading state when SearchStore is loading', () => {
 });
 
 test('Render in loading state when SingleSelectionStore is loading', () => {
-    const selectionStore = new SingleSelectionStore('tags');
+    const selectionStore = new SingleSelectionStore<number, Item>('tags');
     selectionStore.loading = true;
 
     renderSingleAutoComplete({selectionStore});
@@ -122,7 +124,7 @@ test('Render with loaded suggestions', () => {
     ];
 
     mockSearchStore(suggestions, false);
-    const selectionStore = new SingleSelectionStore('tags');
+    const selectionStore = new SingleSelectionStore<number, Item>('tags');
 
     renderSingleAutoComplete({
         searchProperties: ['name', 'number'],
@@ -136,7 +138,7 @@ test('Render with loaded suggestions', () => {
 
 test('Render with value of given SingleSelectionStore', () => {
     mockSearchStore([], true);
-    const selectionStore = new SingleSelectionStore('tags');
+    const selectionStore = new SingleSelectionStore<number, Item>('tags');
     selectionStore.item = {id: 7, name: 'James Bond', number: '007'};
 
     renderSingleAutoComplete({selectionStore});
@@ -147,7 +149,7 @@ test('Render with value of given SingleSelectionStore', () => {
 
 test('Render in disabled state', () => {
     mockSearchStore([], true);
-    const selectionStore = new SingleSelectionStore('tags');
+    const selectionStore = new SingleSelectionStore<number, Item>('tags');
     selectionStore.item = {id: 7, name: 'James Bond', number: '007'};
 
     renderSingleAutoComplete({
@@ -160,7 +162,7 @@ test('Render in disabled state', () => {
 
 test('Search using store when new search value is retrieved from SingleAutoComplete component', async() => {
     const user = userEvent.setup();
-    const selectionStore = new SingleSelectionStore('tags');
+    const selectionStore = new SingleSelectionStore<number, Item>('tags');
 
     renderSingleAutoComplete({selectionStore});
 
@@ -171,7 +173,7 @@ test('Search using store when new search value is retrieved from SingleAutoCompl
 
 test('Call set item to SingleSelectionStore and clear search result when chosen option has changed', async() => {
     const user = userEvent.setup();
-    const selectionStore = new SingleSelectionStore('tags');
+    const selectionStore = new SingleSelectionStore<number, Item>('tags');
     mockChangeValue = {
         id: 7,
         name: 'James Bond',
@@ -190,7 +192,7 @@ test('Call set item to SingleSelectionStore and clear search result when chosen 
 
 test('Construct SearchStore with correct parameters on mount', () => {
     const locale = observable.box('cz');
-    const selectionStore = new SingleSelectionStore('tags', undefined, locale);
+    const selectionStore = new SingleSelectionStore<number, Item>('tags', undefined, locale);
 
     renderSingleAutoComplete({
         options: {country: 'US'},
@@ -199,4 +201,25 @@ test('Construct SearchStore with correct parameters on mount', () => {
     });
 
     expect(SearchStore).toHaveBeenCalledWith('tags', ['firstName', 'lastName'], {country: 'US'}, locale);
+});
+
+test('Should call the overridden handleSearch of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedSingleAutoComplete extends SingleAutoComplete {
+        handleSearch = overrideSpy;
+    }
+
+    const selectionStore = new SingleSelectionStore<number, Item>('tags');
+    render(
+        <ExtendedSingleAutoComplete
+            displayProperty="name"
+            searchProperties={[]}
+            selectionStore={selectionStore}
+        />
+    );
+    await user.click(screen.getByLabelText('search'));
+
+    expect(overrideSpy).toHaveBeenCalledWith('James');
 });

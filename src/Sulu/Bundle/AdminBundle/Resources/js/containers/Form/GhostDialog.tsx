@@ -1,6 +1,6 @@
 import React from 'react';
-import {observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Dialog from '../../components/Dialog';
 import {translate} from '../../utils';
 import FormContainer from './Form';
@@ -14,66 +14,72 @@ type Props = {
     open: boolean,
 };
 
-@observer
-class GhostDialog extends React.Component<Props> {
-    @observable selectedLocale: string;
-    formStore: FormStoreInterface;
+interface GhostDialogSelf {
+    selectedLocale: string,
+    formStore: FormStoreInterface,
+    handleCancel: () => void,
+    handleConfirm: () => void,
+}
 
-    constructor(props: Props) {
-        super(props);
+const GhostDialog = extendable(function GhostDialog(props: Props, self: GhostDialogSelf) {
+    const {
+        open,
+    } = props;
 
-        this.selectedLocale = this.props.locales[0];
-        this.formStore = memoryFormStoreFactory.createFromFormKey(
+    return (
+        <Dialog
+            align="left"
+            cancelText={translate('sulu_admin.no')}
+            confirmText={translate('sulu_admin.yes')}
+            onCancel={self.handleCancel}
+            onConfirm={self.handleConfirm}
+            open={open}
+            title={translate('sulu_admin.ghost_dialog_title')}
+        >
+            <p>{translate('sulu_admin.ghost_dialog_description')}</p>
+            <FormContainer
+                onSubmit={self.handleConfirm}
+                store={self.formStore}
+            />
+        </Dialog>
+    );
+}, {
+    setup(self) {
+        self.handleCancel = () => {
+            self.props.onCancel();
+        };
+
+        self.handleConfirm = () => {
+            const data = self.formStore.data;
+            const options = Object.keys(data).reduce<Record<string, any>>((acc, key) => {
+                if (key !== 'locale') {
+                    acc[key] = data[key];
+                }
+
+                return acc;
+            }, {});
+
+            self.props.onConfirm(self.formStore.data.locale, options);
+        };
+
+        self.selectedLocale = self.props.locales[0];
+        self.formStore = memoryFormStoreFactory.createFromFormKey(
             'ghost_copy_locale',
             undefined,
             undefined,
             undefined,
             {
-                locales: this.props.locales,
+                locales: self.props.locales,
             }
         );
-    }
+    },
+    methods: {
+        selectedLocale: undefined,
+    },
+});
 
-    handleCancel = () => {
-        this.props.onCancel();
-    };
-
-    handleConfirm = () => {
-        const data = this.formStore.data;
-        const options = Object.keys(data).reduce((acc, key) => {
-            if (key !== 'locale') {
-                acc[key] = data[key];
-            }
-
-            return acc;
-        }, {});
-
-        this.props.onConfirm(this.formStore.data.locale, options);
-    };
-
-    render() {
-        const {
-            open,
-        } = this.props;
-
-        return (
-            <Dialog
-                align="left"
-                cancelText={translate('sulu_admin.no')}
-                confirmText={translate('sulu_admin.yes')}
-                onCancel={this.handleCancel}
-                onConfirm={this.handleConfirm}
-                open={open}
-                title={translate('sulu_admin.ghost_dialog_title')}
-            >
-                <p>{translate('sulu_admin.ghost_dialog_description')}</p>
-                <FormContainer
-                    onSubmit={this.handleConfirm}
-                    store={this.formStore}
-                />
-            </Dialog>
-        );
-    }
-}
+decorate(GhostDialog, {
+    selectedLocale: observable,
+});
 
 export default GhostDialog;

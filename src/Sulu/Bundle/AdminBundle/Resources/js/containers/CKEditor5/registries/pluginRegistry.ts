@@ -1,7 +1,7 @@
-import {Plugin} from '@ckeditor/ckeditor5-core';
+import type {PluginConstructor} from '@ckeditor/ckeditor5-core';
 
 class PluginRegistry {
-    plugins: Array<Class<typeof Plugin>>;
+    plugins: Array<PluginConstructor<any>>;
 
     constructor() {
         this.clear();
@@ -11,7 +11,7 @@ class PluginRegistry {
         this.plugins = [];
     }
 
-    add(plugin: Class<typeof Plugin>) {
+    add(plugin: PluginConstructor<any>) {
         this.plugins.push(plugin);
     }
 }

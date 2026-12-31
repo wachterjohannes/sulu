@@ -20,7 +20,7 @@ test('Should request server on start preview', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const requestPromise = Promise.resolve({token: '123-123-123'});
-    Requester.post.mockReturnValue(requestPromise);
+    (Requester.post as jest.Mock).mockReturnValue(requestPromise);
 
     previewStore.start();
 
@@ -33,7 +33,7 @@ test('Should request server without locale on start preview', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', undefined, 'sulu_io');
 
     const requestPromise = Promise.resolve({token: '123-123-123'});
-    Requester.post.mockReturnValue(requestPromise);
+    (Requester.post as jest.Mock).mockReturnValue(requestPromise);
 
     previewStore.start();
 
@@ -47,7 +47,7 @@ test('Should request server on update preview', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const postPromise = Promise.resolve({content: '<h1>Sulu is awesome</h1>'});
-    Requester.post.mockReturnValue(postPromise);
+    (Requester.post as jest.Mock).mockReturnValue(postPromise);
 
     previewStore.start();
     previewStore.update({title: 'Sulu is aswesome'}).then((content) => {
@@ -67,7 +67,7 @@ test('Should request server on update preview with target group', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const postPromise = Promise.resolve({content: '<h1>Sulu is awesome</h1>'});
-    Requester.post.mockReturnValue(postPromise);
+    (Requester.post as jest.Mock).mockReturnValue(postPromise);
 
     previewStore.setTargetGroup(2);
     previewStore.start();
@@ -88,7 +88,7 @@ test('Should request server on update preview with date time', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const postPromise = Promise.resolve({content: '<h1>Sulu is awesome</h1>'});
-    Requester.post.mockReturnValue(postPromise);
+    (Requester.post as jest.Mock).mockReturnValue(postPromise);
 
     previewStore.setDateTime(new Date(2020, 11, 10, 18, 50, 10));
     previewStore.start();
@@ -110,7 +110,7 @@ test('Should request server on update preview with segment', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const postPromise = Promise.resolve({content: '<h1>Sulu is awesome</h1>'});
-    Requester.post.mockReturnValue(postPromise);
+    (Requester.post as jest.Mock).mockReturnValue(postPromise);
 
     previewStore.setSegment('w');
     previewStore.start();
@@ -131,7 +131,7 @@ test('Should request server on update-context preview', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const postPromise = Promise.resolve({content: '<h1>Sulu is awesome</h1>'});
-    Requester.post.mockReturnValue(postPromise);
+    (Requester.post as jest.Mock).mockReturnValue(postPromise);
 
     previewStore.start();
     previewStore.updateContext('default').then((content) => {
@@ -152,7 +152,7 @@ test('Should request server on update-context preview with target group', () => 
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const postPromise = Promise.resolve({content: '<h1>Sulu is awesome</h1>'});
-    Requester.post.mockReturnValue(postPromise);
+    (Requester.post as jest.Mock).mockReturnValue(postPromise);
 
     previewStore.setTargetGroup(6);
     previewStore.start();
@@ -174,7 +174,7 @@ test('Should request server on update-context preview with datetime', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const postPromise = Promise.resolve({content: '<h1>Sulu is awesome</h1>'});
-    Requester.post.mockReturnValue(postPromise);
+    (Requester.post as jest.Mock).mockReturnValue(postPromise);
 
     previewStore.setDateTime(new Date(2020, 11, 10, 18, 50, 10));
     previewStore.start();
@@ -197,7 +197,7 @@ test('Should request server on update-context preview with segment', () => {
     const previewStore = new PreviewStore('pages', '123-123-123', locale, 'sulu_io');
 
     const postPromise = Promise.resolve({content: '<h1>Sulu is awesome</h1>'});
-    Requester.post.mockReturnValue(postPromise);
+    (Requester.post as jest.Mock).mockReturnValue(postPromise);
 
     previewStore.setSegment('s');
     previewStore.start();
@@ -248,8 +248,8 @@ test('Should request server on restart preview with new locale', () => {
     Requester.post = jest.fn();
     const startPromise = Promise.resolve({token: '123-123-123'});
     const stopPromise = Promise.resolve();
-    Requester.post.mockReturnValueOnce(stopPromise);
-    Requester.post.mockReturnValueOnce(startPromise);
+    (Requester.post as jest.Mock).mockReturnValueOnce(stopPromise);
+    (Requester.post as jest.Mock).mockReturnValueOnce(startPromise);
 
     return previewStore.restart('de').then(() => {
         expect(Requester.post).toHaveBeenCalledWith('/stop');

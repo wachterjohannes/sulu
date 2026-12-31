@@ -1,8 +1,8 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {action, computed, observable} from 'mobx';
+import {action, computed, decorate, observable} from 'mobx';
 import classNames from 'classnames';
 import log from 'loglevel';
+import {extendable} from '../../compat/extendable';
 import SingleSelect from '../SingleSelect';
 import validateEmail from '../../utils/Email/validateEmail';
 import urlStyles from './url.scss';
@@ -21,188 +21,202 @@ type Props = {
 
 const DEFAULT_PROTOCOLS = ['http://', 'https://', 'ftp://', 'ftps://', 'mailto:', 'tel:'];
 
-@observer
-class Url extends React.Component<Props> {
-    static defaultProps = {
+interface UrlSelf {
+    callChangeCallback: () => void,
+    handlePathBlur: () => void,
+    handlePathChange: (event: React.SyntheticEvent<HTMLInputElement>) => void,
+    handleProtocolChange: (protocol: string) => void,
+    isValidUrl: (url?: string | null | undefined) => boolean,
+    path: string | null | undefined,
+    props: Props,
+    selectedProtocol: string,
+    setUrl: (url?: string | null | undefined) => void,
+    url: string | undefined,
+    validUrl: boolean,
+}
+
+const Url = extendable(function Url({disabled, id, protocols, valid}: Props, self: UrlSelf) {
+    const urlClass = classNames(
+        urlStyles.url,
+        {
+            [urlStyles.error]: !valid || !self.validUrl,
+        }
+    );
+
+    return (
+        <div className={urlClass}>
+            <div className={urlStyles.protocols}>
+                <SingleSelect
+                    disabled={disabled}
+                    onChange={self.handleProtocolChange}
+                    skin="flat"
+                    value={self.selectedProtocol}
+                >
+                    {protocols.map((protocol) => (
+                        <SingleSelect.Option key={protocol} value={protocol}>{protocol}</SingleSelect.Option>
+                    ))}
+                </SingleSelect>
+            </div>
+            <input
+                disabled={disabled}
+                id={id}
+                onBlur={self.handlePathBlur}
+                onChange={self.handlePathChange}
+                type="text"
+                value={self.path || ''}
+            />
+        </div>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         protocols: DEFAULT_PROTOCOLS,
         valid: true,
-    };
-
-    @observable selectedProtocol: string;
-    @observable path: string | null | undefined = undefined;
-    @observable validUrl: boolean = true;
-
-    constructor(props: Props) {
-        super(props);
-
-        this.selectedProtocol = props.defaultProtocol || props.protocols[0];
-    }
-
-    componentDidMount() {
-        const {value} = this.props;
-        this.setUrl(value);
-    }
-
-    componentDidUpdate(prevProps: Props) {
-        const {value} = this.props;
-        if (prevProps.value !== value && !((this.selectedProtocol || this.path) && !value)) {
+    },
+    methods: {
+        componentDidMount() {
+            const {value} = this.props;
             this.setUrl(value);
-        }
-    }
+        },
 
-    isValidUrl(url?: string | null | undefined) {
-        if (!url) {
+        componentDidUpdate(prevProps: Props) {
+            const {value} = this.props;
+            if (prevProps.value !== value && !((this.selectedProtocol || this.path) && !value)) {
+                this.setUrl(value);
+            }
+        },
+
+        isValidUrl(url?: string | null | undefined) {
+            if (!url) {
+                return true;
+            }
+
+            if (this.selectedProtocol === 'mailto:') {
+                return validateEmail(url.substring(7));
+            }
+
             return true;
-        }
+        },
 
-        if (this.selectedProtocol === 'mailto:') {
-            return validateEmail(url.substring(7));
-        }
+        setUrl(url?: string | null | undefined) {
+            if (!url) {
+                this.path = undefined;
 
-        return true;
-    }
+                const {defaultProtocol, onProtocolChange, protocols} = this.props;
+                this.selectedProtocol = defaultProtocol || protocols[0];
 
-    callChangeCallback = () => {
-        const {onChange, value} = this.props;
+                if (onProtocolChange) {
+                    onProtocolChange(this.selectedProtocol);
+                }
 
-        if (this.url === value) {
-            return;
-        }
+                return;
+            }
 
-        onChange(this.isValidUrl(this.url) ? this.url : undefined);
-    };
+            const {onProtocolChange, protocols, value} = this.props;
 
-    @action setUrl(url?: string | null | undefined) {
-        if (!url) {
-            this.path = undefined;
+            if (value === this.url) {
+                return;
+            }
 
-            const {defaultProtocol, onProtocolChange, protocols} = this.props;
-            this.selectedProtocol = defaultProtocol || protocols[0];
+            const protocol = protocols.find((protocol) => url && url.startsWith(protocol));
+            if (!protocol) {
+                log.warn('The URL "' + url + '" has a protocol type not supported by this instance.');
+            }
+
+            this.selectedProtocol = protocol || this.selectedProtocol;
+            this.path = url.substring(protocol ? protocol.length : 0);
+
+            this.validUrl = this.isValidUrl(this.url);
 
             if (onProtocolChange) {
-                onProtocolChange(this.selectedProtocol);
+                onProtocolChange(protocol);
+            }
+        },
+
+        get url(): string | undefined {
+            if (!this.path) {
+                return undefined;
             }
 
-            return;
-        }
+            return this.selectedProtocol + this.path;
+        },
+    },
+    setup(self) {
+        self.path = undefined;
+        self.validUrl = true;
 
-        const {onProtocolChange, protocols, value} = this.props;
+        self.callChangeCallback = () => {
+            const {onChange, value} = self.props;
 
-        if (value === this.url) {
-            return;
-        }
-
-        const protocol = protocols.find((protocol) => url && url.startsWith(protocol));
-        if (!protocol) {
-            log.warn('The URL "' + url + '" has a protocol type not supported by this instance.');
-        }
-
-        this.selectedProtocol = protocol || this.selectedProtocol;
-        this.path = url.substring(protocol ? protocol.length : 0);
-
-        this.validUrl = this.isValidUrl(this.url);
-
-        if (onProtocolChange) {
-            onProtocolChange(protocol);
-        }
-    }
-
-    @computed get url() {
-        if (!this.path) {
-            return undefined;
-        }
-
-        return this.selectedProtocol + this.path;
-    }
-
-    @action handleProtocolChange = (protocol: string) => {
-        const {onBlur, onProtocolChange, protocols} = this.props;
-
-        if (typeof protocol !== 'string' || !protocols.includes(protocol)) {
-            throw new Error(
-                'The protocol "' + protocol + '" is not in listed as available protocol (' + protocols.join(',') + ').'
-                + ' This should not happen and is likely a bug.'
-            );
-        }
-
-        this.selectedProtocol = protocol;
-
-        this.callChangeCallback();
-
-        if (onProtocolChange) {
-            onProtocolChange(protocol);
-        }
-
-        if (onBlur) {
-            onBlur();
-        }
-    };
-
-    @action handlePathChange = (event: React.SyntheticEvent<HTMLInputElement>) => {
-        const {protocols} = this.props;
-        this.path = event.currentTarget.value;
-
-        const path = this.path;
-
-        const protocol = protocols.find((protocol) => path.startsWith(protocol));
-        if (protocol) {
-            this.selectedProtocol = protocol;
-            this.path = path.substring(this.selectedProtocol.length);
-        }
-
-        this.callChangeCallback();
-    };
-
-    @action handlePathBlur = () => {
-        const {onBlur, value} = this.props;
-
-        this.validUrl = this.isValidUrl(this.url);
-
-        if (this.url !== value) {
-            this.callChangeCallback();
-        }
-
-        if (onBlur) {
-            onBlur();
-        }
-    };
-
-    render() {
-        const {disabled, id, protocols, valid} = this.props;
-
-        const urlClass = classNames(
-            urlStyles.url,
-            {
-                [urlStyles.error]: !valid || !this.validUrl,
+            if (self.url === value) {
+                return;
             }
-        );
 
-        return (
-            <div className={urlClass}>
-                <div className={urlStyles.protocols}>
-                    <SingleSelect
-                        disabled={disabled}
-                        onChange={this.handleProtocolChange}
-                        skin="flat"
-                        value={this.selectedProtocol}
-                    >
-                        {protocols.map((protocol) => (
-                            <SingleSelect.Option key={protocol} value={protocol}>{protocol}</SingleSelect.Option>
-                        ))}
-                    </SingleSelect>
-                </div>
-                <input
-                    disabled={disabled}
-                    id={id}
-                    onBlur={this.handlePathBlur}
-                    onChange={this.handlePathChange}
-                    type="text"
-                    value={this.path || ''}
-                />
-            </div>
-        );
-    }
-}
+            onChange(self.isValidUrl(self.url) ? self.url : undefined);
+        };
+
+        self.handleProtocolChange = action((protocol: string) => {
+            const {onBlur, onProtocolChange, protocols} = self.props;
+
+            if (typeof protocol !== 'string' || !protocols.includes(protocol)) {
+                throw new Error(
+                    'The protocol "' + protocol + '" is not in listed as available protocol (' + protocols.join(',') + ').'
+                    + ' This should not happen and is likely a bug.'
+                );
+            }
+
+            self.selectedProtocol = protocol;
+
+            self.callChangeCallback();
+
+            if (onProtocolChange) {
+                onProtocolChange(protocol);
+            }
+
+            if (onBlur) {
+                onBlur();
+            }
+        });
+
+        self.handlePathChange = action((event: React.SyntheticEvent<HTMLInputElement>) => {
+            const {protocols} = self.props;
+            self.path = event.currentTarget.value;
+
+            const path = self.path;
+
+            const protocol = protocols.find((protocol) => path.startsWith(protocol));
+            if (protocol) {
+                self.selectedProtocol = protocol;
+                self.path = path.substring(self.selectedProtocol.length);
+            }
+
+            self.callChangeCallback();
+        });
+
+        self.handlePathBlur = action(() => {
+            const {onBlur, value} = self.props;
+
+            self.validUrl = self.isValidUrl(self.url);
+
+            if (self.url !== value) {
+                self.callChangeCallback();
+            }
+
+            if (onBlur) {
+                onBlur();
+            }
+        });
+
+        self.selectedProtocol = self.props.defaultProtocol || self.props.protocols[0];
+    },
+});
+
+decorate(Url, {
+    selectedProtocol: observable,
+    path: observable,
+    validUrl: observable,
+    setUrl: action,
+    url: computed,
+});
 
 export default Url;

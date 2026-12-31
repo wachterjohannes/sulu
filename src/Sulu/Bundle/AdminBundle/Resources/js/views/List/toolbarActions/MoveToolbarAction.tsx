@@ -3,6 +3,7 @@ import React from 'react';
 import {translate} from '../../../utils/Translator';
 import SingleListOverlay from '../../../containers/SingleListOverlay';
 import AbstractListToolbarAction from './AbstractListToolbarAction';
+import type {ToolbarItemConfig} from '../../../containers/Toolbar/types';
 
 export default class MoveToolbarAction extends AbstractListToolbarAction {
     @observable showOverlay = false;
@@ -29,7 +30,7 @@ export default class MoveToolbarAction extends AbstractListToolbarAction {
         );
     }
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ToolbarItemConfig<any> {
         return {
             disabled: this.listStore.selectionIds.length === 0,
             icon: 'su-arrows-alt',

@@ -29,14 +29,14 @@ jest.mock('../../../components/Snackbar', () => {
     };
 });
 
-const route = {
+const route: any = {
     options: {
         detailsRoute: 'sulu_mcp_server_oauth_consent_details',
         decisionRoute: 'sulu_mcp_server_oauth_consent_decision',
     },
 };
 
-const router = {
+const router: any = {
     attributes: {
         requestId: 'request-1',
     },
@@ -62,17 +62,17 @@ function getApproveButton() {
 }
 
 beforeEach(() => {
-    Requester.get.mockReset();
-    Requester.post.mockReset();
-    symfonyRouting.generate.mockReset();
-    symfonyRouting.generate.mockImplementation(
+    jest.mocked(Requester.get).mockReset();
+    jest.mocked(Requester.post).mockReset();
+    jest.mocked(symfonyRouting.generate).mockReset();
+    (symfonyRouting.generate as jest.Mock).mockImplementation(
         (routeName, parameters) => '/' + routeName + '/' + parameters.requestId
     );
     window.location.assign = jest.fn();
 });
 
 test('Should load and render authorization consent details', async() => {
-    Requester.get.mockReturnValue(Promise.resolve(consentDetails));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(consentDetails));
 
     render(<AuthorizationConsent route={route} router={router} />);
 
@@ -89,8 +89,8 @@ test('Should load and render authorization consent details', async() => {
 
 test('Should approve authorization consent and redirect to continuation URL', async() => {
     const user = userEvent.setup();
-    Requester.get.mockReturnValue(Promise.resolve(consentDetails));
-    Requester.post.mockReturnValue(Promise.resolve({redirectUrl: '/admin/mcp/authorize?sulu_mcp_consent=request-1'}));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(consentDetails));
+    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve({redirectUrl: '/admin/mcp/authorize?sulu_mcp_consent=request-1'}));
 
     render(<AuthorizationConsent route={route} router={router} />);
 
@@ -107,8 +107,8 @@ test('Should approve authorization consent and redirect to continuation URL', as
 
 test('Should deny authorization consent and redirect to continuation URL', async() => {
     const user = userEvent.setup();
-    Requester.get.mockReturnValue(Promise.resolve(consentDetails));
-    Requester.post.mockReturnValue(Promise.resolve({redirectUrl: '/admin/mcp/authorize?sulu_mcp_consent=request-1'}));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(consentDetails));
+    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve({redirectUrl: '/admin/mcp/authorize?sulu_mcp_consent=request-1'}));
 
     render(<AuthorizationConsent route={route} router={router} />);
 
@@ -121,8 +121,8 @@ test('Should deny authorization consent and redirect to continuation URL', async
 
 test('Should show an error and re-enable the buttons when the decision cannot be submitted', async() => {
     const user = userEvent.setup();
-    Requester.get.mockReturnValue(Promise.resolve(consentDetails));
-    Requester.post.mockImplementation(() => Promise.reject(new Error('Server error')));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(consentDetails));
+    (Requester.post as jest.Mock).mockImplementation(() => Promise.reject(new Error('Server error')));
 
     render(<AuthorizationConsent route={route} router={router} />);
 
@@ -137,10 +137,10 @@ test('Should show an error and re-enable the buttons when the decision cannot be
 
 test('Should disable both buttons and show a loader while the decision is being submitted', async() => {
     const user = userEvent.setup();
-    Requester.get.mockReturnValue(Promise.resolve(consentDetails));
-    const pendingDecisionRequest = new Promise(() => {});
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(consentDetails));
+    const pendingDecisionRequest: any = new Promise(() => {});
     pendingDecisionRequest.abort = jest.fn();
-    Requester.post.mockReturnValue(pendingDecisionRequest);
+    (Requester.post as jest.Mock).mockReturnValue(pendingDecisionRequest);
 
     render(<AuthorizationConsent route={route} router={router} />);
 
@@ -155,7 +155,7 @@ test('Should disable both buttons and show a loader while the decision is being 
 });
 
 test('Should render an error message when the consent details are malformed', async() => {
-    Requester.get.mockReturnValue(Promise.resolve({clientName: 'ChatGPT'}));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve({clientName: 'ChatGPT'}));
 
     render(<AuthorizationConsent route={route} router={router} />);
 
@@ -163,7 +163,7 @@ test('Should render an error message when the consent details are malformed', as
 });
 
 test('Should render an error message when consent details cannot be loaded', async() => {
-    Requester.get.mockReturnValue(Promise.reject(new Error('Not found')));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.reject(new Error('Not found')));
 
     render(<AuthorizationConsent route={route} router={router} />);
 
@@ -171,11 +171,26 @@ test('Should render an error message when consent details cannot be loaded', asy
 });
 
 test('Should render without optional redirect URI and without scopes', async() => {
-    Requester.get.mockReturnValue(Promise.resolve({clientName: 'ChatGPT', scopes: []}));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve({clientName: 'ChatGPT', scopes: []}));
 
     render(<AuthorizationConsent route={route} router={router} />);
 
     expect(await screen.findByText('ChatGPT')).toBeInTheDocument();
     expect(screen.queryByText('sulu_admin.authorization_consent_redirect_uri')).not.toBeInTheDocument();
     expect(screen.queryByText('sulu_admin.authorization_consent_scopes')).not.toBeInTheDocument();
+});
+
+test('Should call "submitDecision" overridden by a subclass', async() => {
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(consentDetails));
+
+    const spy = jest.fn();
+    class ExtendedAuthorizationConsent extends AuthorizationConsent {
+        submitDecision = spy;
+    }
+
+    render(<ExtendedAuthorizationConsent route={route} router={router} />);
+    expect(await screen.findByText('ChatGPT')).toBeInTheDocument();
+    await userEvent.click(getApproveButton());
+
+    expect(spy).toHaveBeenCalledWith(true);
 });

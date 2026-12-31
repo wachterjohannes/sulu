@@ -9,7 +9,7 @@ import {fieldTypeDefaultProps} from 'sulu-admin-bundle/utils/TestHelper';
 import SettingsVersions from '../../fields/SettingsVersions';
 
 let mockListProps: Record<string, any> = {};
-let mockListStoreInstances = [];
+let mockListStoreInstances: Array<any> = [];
 
 const mockReact = require('react');
 
@@ -143,7 +143,7 @@ beforeEach(() => {
     mockListStoreInstances = [];
 
     (ListStore as any).mockClear();
-    ResourceRequester.post.mockReset();
+    (ResourceRequester.post as jest.Mock).mockReset();
 });
 
 test('Initialize the list correctly', () => {
@@ -174,7 +174,7 @@ test('Reload the ListStore if a new version was published', () => {
     render(<SettingsVersions {...fieldTypeDefaultProps} formInspector={formInspector} schemaOptions={schemaOptions} />);
 
     const listStore = mockListStoreInstances[0];
-    const saveHandler = formInspector.addSaveHandler.mock.calls[0][0];
+    const saveHandler = (formInspector.addSaveHandler as jest.Mock).mock.calls[0][0];
     saveHandler('publish');
 
     expect(listStore.reload).toHaveBeenCalledWith();
@@ -186,7 +186,7 @@ test('Do not reload the ListStore if page was saved without being published', ()
     render(<SettingsVersions {...fieldTypeDefaultProps} formInspector={formInspector} schemaOptions={schemaOptions} />);
 
     const listStore = mockListStoreInstances[0];
-    const saveHandler = formInspector.addSaveHandler.mock.calls[0][0];
+    const saveHandler = (formInspector.addSaveHandler as jest.Mock).mock.calls[0][0];
     saveHandler('draft');
 
     expect(listStore.reload).not.toHaveBeenCalled();
@@ -226,14 +226,14 @@ test('Open and confirm restore overlay', async() => {
         type: 'test',
     });
 
-    const router = new Router();
+    const router = new Router({});
     router.route = route;
 
     let resolvePost;
     const postPromise = new Promise((resolve) => {
         resolvePost = resolve;
     });
-    ResourceRequester.post.mockReturnValue(postPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
 
     render(
         <SettingsVersions
@@ -387,10 +387,34 @@ test('Throw error when user_settings_key parameter is not a string.', () => {
 });
 
 test('Throw error when no parent route is set', () => {
-    const router = new Router();
+    const router = new Router({});
     const pageSettingsVersions = createSettingsVersions({router});
 
     expect(
         () => pageSettingsVersions.parentRoute
     ).toThrow('A route with a valid parent route is required for this field type to work properly!');
+});
+
+test('Call listKey of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomSettingsVersions extends SettingsVersions {
+        get listKey() {
+            overrideSpy();
+
+            return super.listKey;
+        }
+    }
+
+    const locale = observable.box('en');
+    const formInspector = createFormInspector(locale);
+
+    render(
+        <CustomSettingsVersions
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            schemaOptions={schemaOptions}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

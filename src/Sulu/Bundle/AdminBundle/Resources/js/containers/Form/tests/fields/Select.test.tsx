@@ -126,13 +126,13 @@ test('Should throw an exception if value is of wrong type', () => {
         },
     };
 
-    const select = new Select(({
+    const props: any = {
         ...fieldTypeDefaultProps,
         formInspector,
         schemaOptions: (schemaOptions as any),
-    } as any));
+    };
 
-    expect(() => select.render()).toThrow(/"values"/);
+    expect(() => render(<Select {...props} />)).toThrow(/"values"/);
 });
 
 test('Should call onChange with undefined if value is changed to an empty array', () => {
@@ -346,21 +346,21 @@ test('Set default value to a number of 0 should work', () => {
 
 test('Throw error if no value option is passed', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    const select = new Select(({
+    const props: any = {
         ...fieldTypeDefaultProps,
         formInspector,
-    } as any));
+    };
 
-    expect(() => select.render()).toThrow(/"values"/);
+    expect(() => render(<Select {...props} />)).toThrow(/"values"/);
 });
 
 test('Throw error if value option with wrong is passed', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    const select = new Select(({
+    const props: any = {
         ...fieldTypeDefaultProps,
         formInspector,
         schemaOptions: {values: {name: 'values', value: true}},
-    } as any));
+    };
 
-    expect(() => select.render()).toThrow(/"values"/);
+    expect(() => render(<Select {...props} />)).toThrow(/"values"/);
 });

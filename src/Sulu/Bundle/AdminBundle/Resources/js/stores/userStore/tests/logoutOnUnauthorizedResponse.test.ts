@@ -6,8 +6,7 @@ jest.mock('../userStore', () => ({
 }));
 
 test('Call setLoggedIn in userStore to false when response has status 401', () => {
-    // @ts-ignore
-    const response: Response = {status: 401};
+    const response = {status: 401} as Response;
 
     logoutOnUnauthorizedResponse(response);
 
@@ -15,8 +14,7 @@ test('Call setLoggedIn in userStore to false when response has status 401', () =
 });
 
 test('Do not call setLoggedIn in userStore when response has not status 401', () => {
-    // @ts-ignore
-    const response: Response = {status: 200};
+    const response = {status: 200} as Response;
 
     logoutOnUnauthorizedResponse(response);
 

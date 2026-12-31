@@ -6,8 +6,8 @@ import {ResourceStore} from 'sulu-admin-bundle/stores';
 import {memoryFormStoreFactory, ResourceFormStore} from 'sulu-admin-bundle/containers';
 import PermissionFormOverlay from '../PermissionFormOverlay';
 
-let mockResourceStoreInstances = [];
-let mockResourceFormStoreInstances = [];
+let mockResourceStoreInstances: Array<any> = [];
+let mockResourceFormStoreInstances: Array<any> = [];
 
 jest.mock('sulu-admin-bundle/stores/ResourceStore', () => jest.fn(function() {
     this.destroy = jest.fn();
@@ -30,7 +30,7 @@ jest.mock('sulu-admin-bundle/containers/Form/stores/ResourceFormStore', () => je
     mockResourceFormStoreInstances.push(this);
 }));
 
-let mockInheritDialogFormStores = [];
+let mockInheritDialogFormStores: Array<any> = [];
 
 jest.mock('sulu-admin-bundle/containers/Form/stores/memoryFormStoreFactory', () => ({
     createFromFormKey: jest.fn(() => {
@@ -102,7 +102,7 @@ function getLatestInheritDialogFormStore() {
 }
 
 function mockResourceStore(saving: boolean) {
-    ResourceStoreMock.mockImplementationOnce(function() {
+    ResourceStoreMock.mockImplementationOnce(function(this: any) {
         this.destroy = jest.fn();
         this.save = jest.fn();
 
@@ -177,7 +177,7 @@ test('Confirming dialog should save the current value and inherit it', async() =
 
     renderPermissionFormOverlay({onConfirm: confirmSpy});
 
-    const savePromise = new Promise((resolve) => {
+    const savePromise = new Promise<void>((resolve) => {
         resolveSavePromise = resolve;
     });
     const resourceStore = getLatestResourceStore();
@@ -243,4 +243,26 @@ test.each([
     } else {
         expect(screen.queryByText('sulu_security.permissions')).not.toBeInTheDocument();
     }
+});
+
+test('Should call a member overridden by a subclass of PermissionFormOverlay', () => {
+    const spy = jest.fn();
+    class CustomPermissionFormOverlay extends PermissionFormOverlay {
+        createFormStores() {
+            super.createFormStores();
+            spy();
+        }
+    }
+
+    render(
+        <CustomPermissionFormOverlay
+            collectionId={5}
+            hasChildren={true}
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+        />
+    );
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

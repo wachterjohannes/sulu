@@ -87,7 +87,7 @@ function renderTableAdapter(props: Record<string, any> = {}) {
 }
 
 function getButtonsByIcon(icon: string): Array<HTMLButtonElement> {
-    return screen.getAllByLabelText(icon).reduce((buttons, iconElement) => {
+    return screen.getAllByLabelText(icon).reduce<Array<HTMLButtonElement>>((buttons, iconElement) => {
         const button = iconElement.closest('button');
 
         if (button instanceof HTMLButtonElement) {
@@ -110,7 +110,7 @@ function getRowByText(text: string): HTMLTableRowElement {
 
 beforeEach(() => {
     jest.clearAllMocks();
-    listFieldTransformerRegistry.get.mockReturnValue(new StringFieldTransformer());
+    (listFieldTransformerRegistry.get as jest.Mock).mockReturnValue(new StringFieldTransformer());
 });
 
 test('Render data with schema', () => {
@@ -145,7 +145,7 @@ test('Render data with schema', () => {
 });
 
 test('Render data as icons', () => {
-    listFieldTransformerRegistry.get.mockReturnValue(new IconFieldTransformer());
+    (listFieldTransformerRegistry.get as jest.Mock).mockReturnValue(new IconFieldTransformer());
 
     renderTableAdapter({
         data: [
@@ -672,4 +672,27 @@ test('Pagination should not be rendered if pagination is false', () => {
     });
 
     expect(screen.queryByText(/Page/)).not.toBeInTheDocument();
+});
+
+test('Should call the overridden renderCells of a subclass', () => {
+    const overrideSpy = jest.fn();
+
+    class ExtendedTableAdapter extends TableAdapter {
+        renderCells(item: Record<string, any>) {
+            overrideSpy(item);
+
+            return super.renderCells(item);
+        }
+    }
+
+    render(
+        <ExtendedTableAdapter
+            {...listAdapterDefaultProps}
+            data={[{id: 1, title: 'Page 1'}]}
+            schema={TITLE_SCHEMA as any}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalledWith({id: 1, title: 'Page 1'});
+    expect(screen.getByText('Page 1')).toBeInTheDocument();
 });

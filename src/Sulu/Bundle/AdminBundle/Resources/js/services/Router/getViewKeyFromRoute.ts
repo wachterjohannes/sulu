@@ -6,7 +6,7 @@ export default function getViewKeyFromRoute(route?: Route | null | undefined, at
         return null;
     }
 
-    const rerenderAttributeValues = [];
+    const rerenderAttributeValues: Array<unknown> = [];
 
     if (route.rerenderAttributes) {
         route.rerenderAttributes.forEach((rerenderAttribute) => {

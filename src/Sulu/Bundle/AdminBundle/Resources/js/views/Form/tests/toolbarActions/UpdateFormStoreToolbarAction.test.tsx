@@ -185,8 +185,7 @@ test('Pass form metadata options to dialog form store', async() => {
         ],
     });
     action.resourceFormStore.resourceStore.data = {test: 'test content'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
 
     const config = action.getToolbarItemConfig();
     await config.onClick();
@@ -203,11 +202,10 @@ test('Pass form metadata options to dialog form store', async() => {
 test('Fetch data directly when no content exists', async() => {
     const action = createUpdateFormStoreToolbarAction();
     action.resourceFormStore.resourceStore.data = {};
-    // @ts-ignore
     action.resourceFormStore.change = jest.fn();
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockResolvedValue({});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockResolvedValue({});
 
     const config = action.getToolbarItemConfig();
     await config.onClick();
@@ -240,13 +238,11 @@ test('Fetch data on confirm', async() => {
     action.resourceFormStore.resourceStore.data = {
         test: 'test content',
     };
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
-    // @ts-ignore
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
     action.resourceFormStore.change = jest.fn();
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockReturnValue(requestPromise);
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockReturnValue(requestPromise);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));
@@ -271,13 +267,11 @@ test('Passes webspaceKey from options to route generation', async() => {
     action.resourceFormStore.resourceStore.id = 5;
     action.resourceFormStore.resourceStore.data = {id: 5};
     action.resourceFormStore.options = {webspace: 'sulu_io'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
-    // @ts-ignore
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
     action.resourceFormStore.change = jest.fn();
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en&webspaceKey=sulu_io');
-    Requester.post.mockResolvedValue({});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en&webspaceKey=sulu_io');
+    (Requester.post as jest.Mock).mockResolvedValue({});
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));
@@ -295,9 +289,8 @@ test('Handle error on fetch', async() => {
     action.showDialog = true;
 
     const error = new Error('Test Error');
-    // @ts-ignore
-    error.json = jest.fn().mockResolvedValue({messageKey: 'error.message'});
-    Requester.post.mockRejectedValue(error);
+    (error as any).json = jest.fn().mockResolvedValue({messageKey: 'error.message'});
+    (Requester.post as jest.Mock).mockRejectedValue(error);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));
@@ -314,9 +307,8 @@ test('Turn a temporary messageKey into a warning whose action retries the reques
     action.showDialog = true;
 
     const error = new Error('Test Error');
-    // @ts-ignore
-    error.json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.ai_request_failed'});
-    Requester.post.mockRejectedValue(error);
+    (error as any).json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.ai_request_failed'});
+    (Requester.post as jest.Mock).mockRejectedValue(error);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));
@@ -325,13 +317,10 @@ test('Turn a temporary messageKey into a warning whose action retries the reques
 
     expect(action.form.errors).toHaveLength(0);
     expect(action.form.warnings).toHaveLength(1);
-    const warning = action.form.warnings[0];
-    // @ts-ignore
+    const warning: any = action.form.warnings[0];
     expect(warning.title).toEqual('sulu_admin.request_failed');
-    // @ts-ignore
     expect(warning.actions[0].label).toEqual('sulu_admin.try_again');
 
-    // @ts-ignore
     warning.actions[0].onClick();
     await waitFor(() => expect(action.form.warnings.filter((newWarning) => newWarning !== warning)).toHaveLength(1));
 
@@ -347,23 +336,20 @@ test('Turn an account limit messageKey into a titled error with a contact action
     action.showDialog = true;
 
     const error = new Error('Test Error');
-    // @ts-ignore
-    error.json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.out_of_credits'});
-    Requester.post.mockRejectedValue(error);
+    (error as any).json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.out_of_credits'});
+    (Requester.post as jest.Mock).mockRejectedValue(error);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));
 
     await waitFor(() => expect(action.form.errors).toHaveLength(1));
 
-    const lastError = action.form.errors[action.form.errors.length - 1];
+    const lastError: any = action.form.errors[action.form.errors.length - 1];
     expect(lastError).toEqual(expect.objectContaining({
         title: 'sulu_ai.out_of_credits',
         message: 'sulu_ai.out_of_credits_description',
     }));
-    // @ts-ignore
     expect(lastError.actions).toHaveLength(1);
-    // @ts-ignore
     expect(lastError.actions[0].label).toEqual('sulu_admin.contact_admin');
 
     setAccountLimitContactEmail(undefined);
@@ -373,7 +359,7 @@ test('Handle plain object error on fetch', async() => {
     const user = userEvent.setup();
     const action = createUpdateFormStoreToolbarAction();
     action.showDialog = true;
-    Requester.post.mockRejectedValue({messageKey: 'plain.error'});
+    (Requester.post as jest.Mock).mockRejectedValue({messageKey: 'plain.error'});
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));
@@ -390,9 +376,8 @@ test('Handle invalid json error on fetch', async() => {
     action.showDialog = true;
 
     const error = new Error('Test Error');
-    // @ts-ignore
-    error.json = jest.fn().mockRejectedValue(new Error('invalid json'));
-    Requester.post.mockRejectedValue(error);
+    (error as any).json = jest.fn().mockRejectedValue(new Error('invalid json'));
+    (Requester.post as jest.Mock).mockRejectedValue(error);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));

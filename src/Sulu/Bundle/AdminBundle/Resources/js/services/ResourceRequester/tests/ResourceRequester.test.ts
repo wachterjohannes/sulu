@@ -16,9 +16,9 @@ jest.mock('../registries/resourceRouteRegistry', () => ({
 }));
 
 test('Should send a get request and return the promise', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets/5');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets/5');
     const promise = {};
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     const result = ResourceRequester.get('snippets', {id: 5});
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', {id: 5});
     expect(Requester.get).toHaveBeenCalledWith('/snippets/5');
@@ -26,9 +26,9 @@ test('Should send a get request and return the promise', () => {
 });
 
 test('Should send a get request without an ID and return the promise', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets');
     const promise = {};
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     const result = ResourceRequester.get('snippets');
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', {});
     expect(Requester.get).toHaveBeenCalledWith('/snippets');
@@ -36,7 +36,7 @@ test('Should send a get request without an ID and return the promise', () => {
 });
 
 test('Should send a get request with passed options as query parameters', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets/5?locale=en&action=publish');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets/5?locale=en&action=publish');
     const options = {id: 5, locale: 'en', action: 'publish'};
     ResourceRequester.get('snippets', options);
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', options);
@@ -45,13 +45,13 @@ test('Should send a get request with passed options as query parameters', () => 
 
 test('Should send a list get request and return the promise', () => {
     const promise = {};
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     const result = ResourceRequester.getList('snippets', {page: 1, limit: 10});
     expect(result).toBe(promise);
 });
 
 test('Should send a list get request to the correct URL with page and limit parameters', () => {
-    resourceRouteRegistry.getUrl.mockImplementation((type, resourceKey, {flat, limit, page}) => {
+    (resourceRouteRegistry.getUrl as jest.Mock).mockImplementation((type, resourceKey, {flat, limit, page}) => {
         return '/snippets?page=' + page + '&limit=' + limit + '&flat=' + flat;
     });
 
@@ -82,10 +82,10 @@ test('Should send a list get request to the correct URL with page and limit para
 });
 
 test('Should send a put request and return the promise', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets/5');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets/5');
     const promise = {};
     const data = {title: 'Title'};
-    Requester.put.mockReturnValue(promise);
+    (Requester.put as jest.Mock).mockReturnValue(promise);
     const result = ResourceRequester.put('snippets', data, {id: 5});
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', {id: 5});
     expect(Requester.put).toHaveBeenCalledWith('/snippets/5', data);
@@ -93,10 +93,10 @@ test('Should send a put request and return the promise', () => {
 });
 
 test('Should send a put request with passed options as query parameters', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets/5?locale=en&action=publish');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets/5?locale=en&action=publish');
     const data = {slogan: 'Slogan'};
     const options = {action: 'publish', id: 5, locale: 'en'};
-    Requester.put.mockReturnValue({});
+    (Requester.put as jest.Mock).mockReturnValue({});
     ResourceRequester.put('snippets', data, options);
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', {
         action: 'publish',
@@ -107,10 +107,10 @@ test('Should send a put request with passed options as query parameters', () => 
 });
 
 test('Should send a patch request and return the promise', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets/5');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets/5');
     const promise = {};
     const data = {title: 'Title'};
-    Requester.patch.mockReturnValue(promise);
+    (Requester.patch as jest.Mock).mockReturnValue(promise);
     const result = ResourceRequester.patch('snippets', data, {id: 5});
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', {id: 5});
     expect(Requester.patch).toHaveBeenCalledWith('/snippets/5', data);
@@ -118,10 +118,10 @@ test('Should send a patch request and return the promise', () => {
 });
 
 test('Should send a patch request with passed options as query parameters', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets/5?locale=en&action=publish');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets/5?locale=en&action=publish');
     const data = {slogan: 'Slogan'};
     const options = {action: 'publish', id: 5, locale: 'en'};
-    Requester.patch.mockReturnValue({});
+    (Requester.patch as jest.Mock).mockReturnValue({});
     ResourceRequester.patch('snippets', data, options);
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', {
         action: 'publish',
@@ -133,14 +133,13 @@ test('Should send a patch request with passed options as query parameters', () =
 
 test('Should send a collection delete request and return the promise', () => {
     const promise = {};
-    Requester.delete.mockReturnValue(promise);
+    (Requester.delete as jest.Mock).mockReturnValue(promise);
     const result = ResourceRequester.delete('snippets', {id: 1});
     expect(result).toBe(promise);
 });
 
 test('Should send a delete request to the correct URL', () => {
-    resourceRouteRegistry.getUrl
-        .mockImplementation((type, resourceKey, {id}) => '/' + resourceKey + '/' + id);
+    (resourceRouteRegistry.getUrl as jest.Mock).mockImplementation((type, resourceKey, {id}) => '/' + resourceKey + '/' + id);
 
     ResourceRequester.delete('snippets', {id: 5});
     expect(Requester.delete).toHaveBeenCalledWith('/snippets/5');
@@ -150,9 +149,9 @@ test('Should send a delete request to the correct URL', () => {
 });
 
 test('Should send a delete request with passed options as query parameters', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets/5?locale=en&webspace=sulu');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets/5?locale=en&webspace=sulu');
     const options = {id: 5, locale: 'en', webspace: 'sulu'};
-    Requester.delete.mockReturnValue({});
+    (Requester.delete as jest.Mock).mockReturnValue({});
     ResourceRequester.delete('snippets', options);
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', {
         id: 5,
@@ -164,14 +163,13 @@ test('Should send a delete request with passed options as query parameters', () 
 
 test('Should send a delete request and return the promise', () => {
     const promise = {};
-    Requester.delete.mockReturnValue(promise);
+    (Requester.delete as jest.Mock).mockReturnValue(promise);
     const result = ResourceRequester.deleteList('snippets', {ids: [3]});
     expect(result).toBe(promise);
 });
 
 test('Should send a collection delete request to the correct URL', () => {
-    resourceRouteRegistry.getUrl
-        .mockImplementation((type, resourceKey, {ids}) => '/' + resourceKey + '?ids=' + ids.join(','));
+    (resourceRouteRegistry.getUrl as jest.Mock).mockImplementation((type, resourceKey, {ids}) => '/' + resourceKey + '?ids=' + ids.join(','));
 
     ResourceRequester.deleteList('snippets', {ids: [1, 2, 3]});
     expect(Requester.delete).toHaveBeenCalledWith('/snippets?ids=1,2,3');
@@ -181,9 +179,9 @@ test('Should send a collection delete request to the correct URL', () => {
 });
 
 test('Should send a post request and return the promise', () => {
-    resourceRouteRegistry.getUrl.mockReturnValue('/snippets');
+    jest.mocked(resourceRouteRegistry.getUrl).mockReturnValue('/snippets');
     const promise = {};
-    Requester.post.mockReturnValue(promise);
+    (Requester.post as jest.Mock).mockReturnValue(promise);
     const result = ResourceRequester.post('snippets', {});
     expect(resourceRouteRegistry.getUrl).toHaveBeenCalledWith('detail', 'snippets', {});
     expect(Requester.post).toHaveBeenCalledWith('/snippets', {});

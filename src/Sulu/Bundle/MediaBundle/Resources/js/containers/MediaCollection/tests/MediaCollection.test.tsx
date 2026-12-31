@@ -5,14 +5,15 @@ import {extendObservable as mockExtendObservable, observable} from 'mobx';
 import MediaCardOverviewAdapter from '../../List/adapters/MediaCardOverviewAdapter';
 import CollectionSection from '../CollectionSection';
 import MediaCollection from '../MediaCollection';
+import CollectionBreadcrumb from '../CollectionBreadcrumb';
 
 const MEDIA_RESOURCE_KEY = 'media';
 const COLLECTIONS_RESOURCE_KEY = 'collections';
 const SETTINGS_KEY = 'media_collection_test';
 const USER_SETTINGS_KEY = 'media_overview';
-let mockSingleListOverlaySelection = {id: 7};
+let mockSingleListOverlaySelection: Record<string, any> = {id: 7};
 let mockUploadPromise = Promise.resolve({});
-let mockResourceStoreInstances = [];
+let mockResourceStoreInstances: Array<any> = [];
 
 function mockSingleListOverlay(props) {
     if (!props.open) {
@@ -189,7 +190,7 @@ jest.mock('sulu-admin-bundle/containers/List/registries/listAdapterRegistry', ()
 });
 
 jest.mock('sulu-admin-bundle/stores', () => {
-    const ResourceStoreMock = jest.fn(function(resourceKey) {
+    const ResourceStoreMock: any = jest.fn(function(resourceKey) {
         this.resourceKey = resourceKey;
         this.destroy = jest.fn();
         this.delete = jest.fn();
@@ -273,8 +274,8 @@ jest.mock('../PermissionFormOverlay', () => jest.fn(function(props) {
 }));
 
 function createMediaCollectionTestProps(options: any = {}) {
-    const page = observable.box();
-    const locale = observable.box();
+    const page = observable.box<any>();
+    const locale = observable.box<any>();
     const ListStore = require('sulu-admin-bundle/containers').ListStore;
     const CollectionStore = require('../../../stores/CollectionStore').default;
 
@@ -341,7 +342,7 @@ function renderMediaCollection(options: any = {}) {
 }
 
 function renderCollectionSection(options: any = {}) {
-    const locale = options.locale || observable.box();
+    const locale = options.locale || observable.box<any>();
     const ListStore = require('sulu-admin-bundle/containers').ListStore;
     const ResourceStore = require('sulu-admin-bundle/stores').ResourceStore;
     const handleDeleteError = options.onDeleteError;
@@ -381,8 +382,8 @@ function renderCollectionSection(options: any = {}) {
     };
 }
 
-function getFileInput() {
-    const input = document.querySelector('input[type="file"]');
+function getFileInput(): HTMLElement {
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
 
     if (!input) {
         throw new Error('File input not found');
@@ -794,7 +795,7 @@ test('Should send a request to update the collection via the overlay', async() =
 test('Confirming the delete dialog should delete the item', async() => {
     const user = userEvent.setup();
     let resolveDelete: () => void = () => {};
-    const promise = new Promise((resolve) => {
+    const promise = new Promise<void>((resolve) => {
         resolveDelete = resolve;
     });
     const collectionNavigateSpy = jest.fn();
@@ -893,7 +894,7 @@ test('Cancelling the delete dependant resources dialog should reload the collect
 test('Confirming the move dialog should move the item', async() => {
     const user = userEvent.setup();
     let resolveMove: () => void = () => {};
-    const promise = new Promise((resolve) => {
+    const promise = new Promise<void>((resolve) => {
         resolveMove = resolve;
     });
     const {resourceStore} = renderCollectionSection();
@@ -923,7 +924,7 @@ test('Confirming the move dialog should move the item', async() => {
 test('Confirming the move dialog should move the item after confirming the permission dialog', async() => {
     const user = userEvent.setup();
     let resolveMove: () => void = () => {};
-    const promise = new Promise((resolve) => {
+    const promise = new Promise<void>((resolve) => {
         resolveMove = resolve;
     });
     const {resourceStore} = renderCollectionSection();
@@ -980,4 +981,60 @@ test('Confirming the permission overlay should reload the collection and close t
 
     expect(resourceStore.reload).toHaveBeenCalledWith();
     expect(screen.queryByTestId('permission-form-overlay')).not.toBeInTheDocument();
+});
+
+test('Should call a member overridden by a subclass of MediaCollection', () => {
+    const spy = jest.fn();
+    class CustomMediaCollection extends MediaCollection {
+        getPermissions() {
+            spy();
+
+            return super.getPermissions();
+        }
+    }
+
+    render(<CustomMediaCollection {...createMediaCollectionTestProps().props} />);
+
+    expect(spy).toHaveBeenCalled();
+});
+
+test('Should call a member overridden by a subclass of CollectionSection', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomCollectionSection extends CollectionSection {
+        handleAddCollectionClick = spy;
+    }
+
+    const {collectionListStore, collectionStore, locale} = createMediaCollectionTestProps();
+    render(
+        <CustomCollectionSection
+            addable={true}
+            deletable={true}
+            editable={true}
+            listStore={collectionListStore}
+            locale={locale}
+            onCollectionNavigate={jest.fn()}
+            overlayType="overlay"
+            resourceStore={collectionStore.resourceStore}
+            securable={true}
+        />
+    );
+    await user.click(screen.getByRole('button', {name: /su-plus/}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
+});
+
+test('Should call a member overridden by a subclass of CollectionBreadcrumb', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomCollectionBreadcrumb extends CollectionBreadcrumb {
+        handleNavigate = spy;
+    }
+
+    const {resourceStore} = createMediaCollectionTestProps().collectionStore;
+    resourceStore.data = {id: 1, title: 'Child', _embedded: {}};
+    render(<CustomCollectionBreadcrumb onNavigate={jest.fn()} resourceStore={resourceStore} />);
+    await user.click(screen.getByRole('button', {name: 'sulu_media.all_media'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

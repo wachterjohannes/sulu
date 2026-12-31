@@ -35,7 +35,7 @@ test('Pass correct props to SingleSelect', async() => {
             'test'
         )
     );
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         if (path === '/contentLocales') {
             return ['en', 'de', 'nl'];
         }
@@ -76,7 +76,7 @@ test('Pass correct props to SingleSelect when no shadow-locale exists', async() 
             'test'
         )
     );
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         if (path === '/contentLocales') {
             return ['de'];
         }
@@ -116,7 +116,7 @@ test('Call onChange and onFinish if the value is changed', async() => {
             'test'
         )
     );
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         if (path === '/contentLocales') {
             return ['en', 'de', 'nl'];
         }
@@ -137,4 +137,42 @@ test('Call onChange and onFinish if the value is changed', async() => {
 
     expect(changeSpy).toHaveBeenCalledWith('en');
     expect(finishSpy).toHaveBeenCalledWith();
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomPageSettingsShadowLocaleSelect extends PageSettingsShadowLocaleSelect {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const finishSpy = jest.fn();
+
+    const formInspector = new FormInspector(
+        new ResourceFormStore(
+            new ResourceStore('test', undefined, {locale: observable.box('nl')}),
+            'test'
+        )
+    );
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
+        if (path === '/contentLocales') {
+            return ['en', 'de', 'nl'];
+        }
+    });
+
+    render(
+        <CustomPageSettingsShadowLocaleSelect
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            onChange={changeSpy}
+            onFinish={finishSpy}
+            value="de"
+        />
+    );
+
+    await user.click(screen.getByLabelText('su-angle-down'));
+    await user.click(screen.getByRole('button', {name: 'en'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

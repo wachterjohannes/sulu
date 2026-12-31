@@ -2,14 +2,14 @@ import {computed, toJS} from 'mobx';
 import ResourceStore from '../../../stores/ResourceStore';
 import {ResourceFormStore, FormInspector, conditionDataProviderRegistry} from '../../../containers/Form';
 import Router from '../../../services/Router';
-import Form from '../Form';
 import type {ToolbarItemConfig} from '../../../containers/Toolbar/types';
 import type {ReactNode} from 'react';
+import type {FormView} from '../Form';
 
 export default class AbstractFormToolbarAction {
     resourceFormStore: ResourceFormStore;
     formInspector: FormInspector;
-    form: Form;
+    form: FormView;
     router: Router;
     locales: Array<string> | null | undefined;
     options: {[key: string]: unknown};
@@ -29,7 +29,7 @@ export default class AbstractFormToolbarAction {
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
         options: {[key: string]: unknown},

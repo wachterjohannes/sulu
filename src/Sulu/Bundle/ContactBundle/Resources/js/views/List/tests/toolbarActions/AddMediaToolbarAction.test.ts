@@ -88,7 +88,7 @@ test('Delete selected items if confirm button is clicked', () => {
 
     const patchResponse = {};
     const patchPromise = Promise.resolve(patchResponse);
-    ResourceRequester.patch.mockReturnValue(patchPromise);
+    (ResourceRequester.patch as jest.Mock).mockReturnValue(patchPromise);
 
     clickHandler();
     expect(getMediaOverlayProps(addMediaToolbarAction).open).toEqual(true);

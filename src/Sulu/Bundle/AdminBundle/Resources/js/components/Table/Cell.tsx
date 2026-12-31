@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import tableStyles from './table.scss';
 import type {ReactNode} from 'react';
 import type {Width} from './types';
@@ -14,41 +15,28 @@ type Props = {
 
 const DEPTH_PADDING = 25;
 
-export default class Cell extends React.PureComponent<Props> {
-    static defaultProps = {
-        width: 'auto',
-    };
+export default extendable(function Cell({children, className, colSpan, depth, width}: Props) {
+    const cellClass = classNames(
+        className,
+        tableStyles.cell,
+        width && width !== 'auto' && tableStyles[width]
+    );
 
-    render() {
-        const {
-            colSpan,
-            children,
-            className,
-            depth,
-            width,
-        } = this.props;
-        const cellClass = classNames(
-            className,
-            tableStyles.cell,
-            {
-                [tableStyles[width]]: width !== 'auto',
-            }
-        );
-        const style = {};
-
-        if (depth) {
-            style.paddingLeft = (depth * DEPTH_PADDING) + 'px';
-        }
-
-        return (
-            <td
-                className={cellClass}
-                colSpan={colSpan}
+    return (
+        <td
+            className={cellClass}
+            colSpan={colSpan}
+        >
+            <div
+                className={tableStyles.cellContent}
+                style={depth ? {paddingLeft: (depth * DEPTH_PADDING) + 'px'} : undefined}
             >
-                <div className={tableStyles.cellContent} style={style}>
-                    {children}
-                </div>
-            </td>
-        );
-    }
-}
+                {children}
+            </div>
+        </td>
+    );
+}, {
+    defaultProps: {
+        width: 'auto',
+    },
+});

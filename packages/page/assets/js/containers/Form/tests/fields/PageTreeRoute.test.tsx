@@ -151,3 +151,33 @@ test('Render a PageTreeRoute without value', async() => {
     expect(screen.getByText('sulu_page.no_page_selected')).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toHaveValue('');
 });
+
+test('Call locale of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomPageTreeRoute extends PageTreeRoute {
+        get locale() {
+            overrideSpy();
+
+            return super.locale;
+        }
+    }
+
+    const fieldTypeOptions = {
+        defaultMode: 'tree_leaf_edit',
+    };
+
+    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('pages'), 'test'));
+
+    render(
+        <CustomPageTreeRoute
+            {...fieldTypeDefaultProps}
+            fieldTypeOptions={fieldTypeOptions}
+            formInspector={formInspector}
+            value={null}
+        />
+    );
+
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

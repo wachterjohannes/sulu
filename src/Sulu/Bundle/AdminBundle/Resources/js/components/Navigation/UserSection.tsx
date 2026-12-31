@@ -1,7 +1,7 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {action, observable} from 'mobx';
+import {action, decorate, observable} from 'mobx';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import Button from '../Button';
 import {translate} from '../../utils';
@@ -12,91 +12,99 @@ type Props = {
     onProfileClick: () => void,
     userImage: string | null | undefined,
     username: string,
+};
+
+interface UserSectionSelf {
+    close: () => void,
+    handleButtonClick: () => void,
+    handleLogoutClick: () => void,
+    handleProfileClick: () => void,
+    open: boolean,
 }
 
-@observer
-class UserSection extends React.Component<Props> {
-    @observable open: boolean = false;
+const UserSection = extendable(function UserSection({userImage, username}: Props, self: UserSectionSelf) {
+    const {open} = self;
 
-    @action handleButtonClick = () => {
-        this.open = !this.open;
-    };
+    const menuClass = classNames(userSectionStyles.menu, open && userSectionStyles.open);
+    const buttonClass = classNames(userSectionStyles.button, open && userSectionStyles.active);
 
-    @action close = () => {
-        this.open = false;
-    };
+    return (
+        <div className={userSectionStyles.userSection}>
+            <button
+                className={buttonClass}
+                onClick={self.handleButtonClick}
+                type="button"
+            >
+                <div className={userSectionStyles.userImage}>
+                    {userImage && (
+                        <img
+                            alt={username}
+                            className={userSectionStyles.image}
+                            src={userImage}
+                            title={username}
+                        />)
+                    }
 
-    handleProfileClick = () => {
-        const {onProfileClick} = this.props;
-
-        this.close();
-        onProfileClick();
-    };
-
-    handleLogoutClick = () => {
-        const {onLogoutClick} = this.props;
-
-        this.close();
-        onLogoutClick();
-    };
-
-    render() {
-        const {username, userImage} = this.props;
-
-        const menuClass = classNames(userSectionStyles.menu, this.open && userSectionStyles.open);
-        const buttonClass = classNames(userSectionStyles.button, this.open && userSectionStyles.active);
-
-        return (
-            <div className={userSectionStyles.userSection}>
-                <button
-                    className={buttonClass}
-                    onClick={this.handleButtonClick}
-                    type="button"
-                >
-                    <div className={userSectionStyles.userImage}>
-                        {userImage && (
-                            <img
-                                alt={username}
-                                className={userSectionStyles.image}
-                                src={userImage}
-                                title={username}
-                            />)
-                        }
-
-                        {!userImage && <Icon className={userSectionStyles.placeholder} name="su-user" />}
-                    </div>
-
-                    <span className={userSectionStyles.username}>
-                        {username}
-                    </span>
-
-                    <Icon name={this.open ? 'su-angle-down' : 'su-angle-up'} />
-                </button>
-
-                <div className={menuClass} hidden={!this.open}>
-                    <Button
-                        className={userSectionStyles.menuButton}
-                        icon="su-user"
-                        onClick={this.handleProfileClick}
-                        size="large"
-                        skin="text"
-                    >
-                        {translate('sulu_admin.edit_profile')}
-                    </Button>
-
-                    <Button
-                        className={userSectionStyles.menuButton}
-                        icon="su-sign-out-alt"
-                        onClick={this.handleLogoutClick}
-                        size="large"
-                        skin="text"
-                    >
-                        {translate('sulu_admin.logout')}
-                    </Button>
+                    {!userImage && <Icon className={userSectionStyles.placeholder} name="su-user" />}
                 </div>
+
+                <span className={userSectionStyles.username}>
+                    {username}
+                </span>
+
+                <Icon name={open ? 'su-angle-down' : 'su-angle-up'} />
+            </button>
+
+            <div className={menuClass} hidden={!open}>
+                <Button
+                    className={userSectionStyles.menuButton}
+                    icon="su-user"
+                    onClick={self.handleProfileClick}
+                    size="large"
+                    skin="text"
+                >
+                    {translate('sulu_admin.edit_profile')}
+                </Button>
+
+                <Button
+                    className={userSectionStyles.menuButton}
+                    icon="su-sign-out-alt"
+                    onClick={self.handleLogoutClick}
+                    size="large"
+                    skin="text"
+                >
+                    {translate('sulu_admin.logout')}
+                </Button>
             </div>
-        );
-    }
-}
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleButtonClick = action(() => {
+            self.open = !self.open;
+        });
+
+        self.close = action(() => {
+            self.open = false;
+        });
+
+        self.handleProfileClick = () => {
+            self.close();
+            self.props.onProfileClick();
+        };
+
+        self.handleLogoutClick = () => {
+            self.close();
+            self.props.onLogoutClick();
+        };
+    },
+    methods: {
+        open: false,
+    },
+});
+
+decorate(UserSection, {
+    open: observable,
+});
 
 export default UserSection;

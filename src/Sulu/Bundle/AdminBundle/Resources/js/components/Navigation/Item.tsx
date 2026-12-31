@@ -1,8 +1,9 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import itemStyles from './item.scss';
-import type {ComponentProps, ReactElement, ReactNode} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 
 type Props = {
     active?: boolean,
@@ -14,54 +15,39 @@ type Props = {
     value: string,
 };
 
-export default class Item extends React.PureComponent<Props> {
-    handleClick = () => {
-        const {onClick, value} = this.props;
-
-        if (!onClick) {
-            return;
-        }
-
-        onClick(value);
-    };
-
-    render() {
-        const {title, children, expanded, icon} = this.props;
-        let {active} = this.props;
-
-        // check for active children
-        if (children) {
-            React.Children.forEach(children, (child: ReactElement<ComponentProps<typeof Item>>) => {
-                if (child.props.active) {
-                    active = true;
-                }
-            });
-        }
-
-        const itemClass = classNames(
-            itemStyles.item,
-            {
-                [itemStyles.active]: active,
-            }
-        );
-
-        return (
-            <div className={itemClass}>
-                <button className={itemStyles.title} onClick={this.handleClick} type="button">
-                    {icon && <Icon className={itemStyles.icon} name={icon} />}
-                    <span className={itemStyles.text}>{title}</span>
-                    {children &&
-                        <Icon
-                            className={itemStyles.childrenIndicator}
-                            name={expanded ? 'su-angle-down' : 'su-angle-right'}
-                        />
-                    }
-                </button>
-
-                {expanded && children &&
-                    <div>{children}</div>
-                }
-            </div>
-        );
-    }
+interface ItemSelf {
+    handleClick: () => void,
 }
+
+export default extendable(function Item({active, children, expanded, icon, title}: Props, self: ItemSelf) {
+    const itemClass = classNames(
+        itemStyles.item,
+        {
+            [itemStyles.active]: active
+                || (React.Children.toArray(children) as ReactElement<Props>[]).some((child) => child.props.active),
+        }
+    );
+
+    return (
+        <div className={itemClass}>
+            <button className={itemStyles.title} onClick={self.handleClick} type="button">
+                {icon && <Icon className={itemStyles.icon} name={icon} />}
+                <span className={itemStyles.text}>{title}</span>
+                {children &&
+                    <Icon
+                        className={itemStyles.childrenIndicator}
+                        name={expanded ? 'su-angle-down' : 'su-angle-right'}
+                    />
+                }
+            </button>
+
+            {expanded && children &&
+                <div>{children}</div>
+            }
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleClick = () => self.props.onClick?.(self.props.value);
+    },
+});

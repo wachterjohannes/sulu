@@ -1,6 +1,6 @@
 import React from 'react';
-import moment from 'moment';
 import log from 'loglevel';
+import {formatDate, parseDate} from '../../../utils/Date';
 import type {ReactNode} from 'react';
 import type {BlockPreviewTransformer} from '../types';
 
@@ -11,14 +11,14 @@ export default class TimeBlockPreviewTransformer implements BlockPreviewTransfor
         if (typeof value !== 'string') {
             return null;
         }
-        const momentObject = moment(value, format);
+        const date = parseDate(value, format);
 
-        if (!momentObject.isValid()) {
+        if (!date) {
             log.error('Invalid time given: "' + value + '". Format needs to be "' + format + '"');
 
             return null;
         }
 
-        return <p>{momentObject.format('LT')}</p>;
+        return <p>{formatDate(date, 'LT')}</p>;
     }
 }

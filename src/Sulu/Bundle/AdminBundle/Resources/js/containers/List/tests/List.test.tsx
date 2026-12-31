@@ -492,11 +492,11 @@ beforeEach(() => {
     mockStructureStrategyVisibleItems = [];
     mockSingleListOverlayProps = {};
 
-    userStore.getPersistentSetting.mockReturnValue(undefined);
-    listAdapterRegistry.has.mockReturnValue(true);
-    listAdapterRegistry.get.mockReturnValue(TestAdapter);
-    listAdapterRegistry.getOptions.mockReturnValue({});
-    listFieldTransformerRegistry.get.mockReturnValue(new StringFieldTransformer());
+    (userStore.getPersistentSetting as jest.Mock).mockReturnValue(undefined);
+    (listAdapterRegistry.has as jest.Mock).mockReturnValue(true);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(TestAdapter);
+    (listAdapterRegistry.getOptions as jest.Mock).mockReturnValue({});
+    (listFieldTransformerRegistry.get as jest.Mock).mockReturnValue(new StringFieldTransformer());
 });
 
 test('Render Loader instead of Adapter if nothing was loaded yet', () => {
@@ -567,7 +567,7 @@ test('Render toolbar with given toolbar class', () => {
 });
 
 test('Do not render toolbar if list is not searchable and adapter has column options but List deactivated them', () => {
-    listAdapterRegistry.get.mockReturnValue(ColumnOptionsAdapter);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(ColumnOptionsAdapter);
     const listStore = createListStore();
 
     render(<List adapters={['table']} searchable={false} showColumnOptions={false} store={listStore} />);
@@ -576,7 +576,7 @@ test('Do not render toolbar if list is not searchable and adapter has column opt
 });
 
 test('Do not render toolbar if list is not searchable and adapter has no column options', () => {
-    listAdapterRegistry.get.mockReturnValue(NoColumnOptionsAdapter);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(NoColumnOptionsAdapter);
     const listStore = createListStore();
 
     render(<List adapters={['table']} searchable={false} store={listStore} />);
@@ -585,7 +585,7 @@ test('Do not render toolbar if list is not searchable and adapter has no column 
 });
 
 test('Render toolbar if list is not searchable but adapter has column options', () => {
-    listAdapterRegistry.get.mockReturnValue(ColumnOptionsAdapter);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(ColumnOptionsAdapter);
     const listStore = createListStore();
 
     render(<List adapters={['table']} searchable={false} store={listStore} />);
@@ -594,7 +594,7 @@ test('Render toolbar if list is not searchable but adapter has column options', 
 });
 
 test('Render toolbar with multiple adapters if list is not searchable and adapter has no column options', () => {
-    listAdapterRegistry.get.mockReturnValue(NoColumnOptionsAdapter);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(NoColumnOptionsAdapter);
     const listStore = createListStore();
 
     render(<List adapters={['table', 'other-table']} searchable={false} store={listStore} />);
@@ -711,7 +711,7 @@ test('Render the adapter in non-searchable mode', () => {
 });
 
 test('Render the adapter in non-searchable mode if searchable is set to true but adapter does not support it', () => {
-    listAdapterRegistry.get.mockReturnValue(NonSearchableAdapter);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(NonSearchableAdapter);
     const listStore = createListStore();
 
     render(<List adapters={['test']} header={<h1>Title</h1>} searchable={true} store={listStore} />);
@@ -747,7 +747,7 @@ test('Render the adapter with filters', () => {
         },
     };
 
-    listFieldFilterTypeRegistry.get.mockImplementation((key) => {
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'datetime':
             case 'text':
@@ -936,7 +936,7 @@ test('Pass sortColumn and sortOrder to adapter', () => {
 test('Pass options to adapter', () => {
     const listStore = createListStore();
     const listAdapterOptions = {test: 'value'};
-    listAdapterRegistry.getOptions.mockReturnValue(listAdapterOptions);
+    (listAdapterRegistry.getOptions as jest.Mock).mockReturnValue(listAdapterOptions);
 
     render(<List adapters={['test']} store={listStore} />);
 
@@ -1068,7 +1068,7 @@ test('Trigger a filter should call filter on the store', async() => {
 test('Should start with adapter from user settings', () => {
     const listStore = createListStore();
 
-    listAdapterRegistry.get.mockImplementation((adapter) => {
+    (listAdapterRegistry.get as jest.Mock).mockImplementation((adapter) => {
         switch (adapter) {
             case 'table':
                 return TestAdapter;
@@ -1077,7 +1077,7 @@ test('Should start with adapter from user settings', () => {
         }
     });
 
-    userStore.getPersistentSetting.mockReturnValue('folder');
+    (userStore.getPersistentSetting as jest.Mock).mockReturnValue('folder');
 
     render(<List adapters={['table', 'folder']} store={listStore} />);
 
@@ -1090,7 +1090,7 @@ test('Switching the adapter should render the correct adapter', async() => {
     const user = userEvent.setup();
     const listStore = createListStore();
 
-    listAdapterRegistry.get.mockImplementation((adapter) => {
+    (listAdapterRegistry.get as jest.Mock).mockImplementation((adapter) => {
         switch (adapter) {
             case 'table':
                 return TestAdapter;
@@ -1128,7 +1128,7 @@ test('Correct LoadingStrategyOptions should be passed to the LoadingStrategy if 
         static paginatable = true;
     }
 
-    listAdapterRegistry.get.mockReturnValue(PaginatableAdapter);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(PaginatableAdapter);
 
     render(<List adapters={['table']} paginated={true} store={listStore} />);
 
@@ -1144,7 +1144,7 @@ test('Correct LoadingStrategyOptions should not be passed to the LoadingStrategy
         static paginatable = false;
     }
 
-    listAdapterRegistry.get.mockReturnValue(NotPaginatableAdapter);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(NotPaginatableAdapter);
 
     render(<List adapters={['column_list']} paginated={true} store={listStore} />);
 
@@ -1163,7 +1163,7 @@ test('ListStore should be updated with current active element', () => {
         }
     }
 
-    listAdapterRegistry.get.mockReturnValue(ActivatingAdapter);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(ActivatingAdapter);
 
     const listStore = createListStore();
     expect(listStore.active.get()).toBe(undefined);
@@ -1681,4 +1681,18 @@ test('ListStore should order item when onRequestItemOrder callback is called and
     await waitFor(() => expect(listStore.order).toHaveBeenCalledWith(5, 8));
     await waitFor(() => expect(screen.queryByRole('dialog', {name: 'sulu_admin.order_warning_title'}))
         .not.toBeInTheDocument());
+});
+
+test('Should call the overridden handleSort of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedList extends List {
+        handleSort = overrideSpy;
+    }
+
+    render(<ExtendedList adapters={['table']} store={createListStore()} />);
+    await user.click(screen.getByRole('button', {name: 'sort-title'}));
+
+    expect(overrideSpy).toHaveBeenCalledWith('title', 'asc');
 });

@@ -3,6 +3,7 @@ import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FieldFilter from '../FieldFilter';
 import listFieldFilterTypeRegistry from '../registries/listFieldFilterTypeRegistry';
+import type {Schema} from '../types';
 
 jest.mock('../registries/listFieldFilterTypeRegistry', () => ({
     get: jest.fn(),
@@ -11,7 +12,7 @@ jest.mock('../registries/listFieldFilterTypeRegistry', () => ({
 
 jest.mock('../../../utils/Translator');
 
-const SCHEMA = {
+const SCHEMA: Schema = {
     firstName: {
         filterType: 'text',
         filterTypeParameters: {test: 'value'},
@@ -68,8 +69,8 @@ function getButtonByIcon(icon: string): HTMLButtonElement {
 
 beforeEach(() => {
     jest.clearAllMocks();
-    listFieldFilterTypeRegistry.get.mockReturnValue(createFilterType());
-    listFieldFilterTypeRegistry.getOptions.mockReturnValue({});
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(createFilterType());
+    (listFieldFilterTypeRegistry.getOptions as jest.Mock).mockReturnValue({});
 });
 
 test('Render empty FieldFilter', () => {
@@ -80,7 +81,7 @@ test('Render empty FieldFilter', () => {
 
 test('Render FieldFilter with schema and value', () => {
     const filterType = createFilterType();
-    listFieldFilterTypeRegistry.get.mockReturnValue(filterType);
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(filterType);
 
     render(
         <FieldFilter
@@ -166,4 +167,18 @@ test('Call onChange without filter chip for which delete icon was clicked', asyn
     await user.click(within(screen.getByRole('button', {name: /Last name:/})).getByLabelText('su-times'));
 
     expect(changeSpy).toHaveBeenCalledWith({firstName: 'First Name'});
+});
+
+test('Should call the overridden handleFilterMenuButtonClick of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedFieldFilter extends FieldFilter {
+        handleFilterMenuButtonClick = overrideSpy;
+    }
+
+    render(<ExtendedFieldFilter fields={SCHEMA} onChange={jest.fn()} value={{}} />);
+    await user.click(getButtonByIcon('su-filter'));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

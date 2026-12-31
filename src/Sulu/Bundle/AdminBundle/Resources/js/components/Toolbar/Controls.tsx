@@ -1,8 +1,9 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import controlsStyles from './controls.scss';
-import type {Group, Item, Skin} from './types';
-import type {ReactNode} from 'react';
+import type {Skin} from './types';
+import type {ReactElement, ReactNode} from 'react';
 
 type Props = {
     children: ReactNode,
@@ -10,48 +11,32 @@ type Props = {
     skin?: Skin,
 };
 
-export default class Controls extends React.PureComponent<Props> {
-    static defaultProps = {
+const createChildren = (children: ReactNode, skin?: Skin) => (
+    React.Children.map(children as ReactElement<{skin?: Skin}>[], (child) => (
+        child ? React.cloneElement(child, {...child.props, skin}) : undefined
+    ))
+);
+
+export default extendable(function Controls({children, grow, skin}: Props) {
+    const controlsClass = classNames(
+        controlsStyles.controls,
+        skin && controlsStyles[skin],
+        {
+            [controlsStyles.grow]: grow,
+        }
+    );
+
+    return (
+        <div className={controlsClass}>
+            {createChildren(children, skin)}
+        </div>
+    );
+}, {
+    defaultProps: {
         grow: false,
         skin: 'light',
-    };
-
-    static createChildren(children: ReactNode, skin?: Skin) {
-        return React.Children.map(children, (child: Item | Group | false) => {
-            if (!child) {
-                return;
-            }
-
-            // @ts-ignore
-            return React.cloneElement(
-                child,
-                {
-                    ...child.props,
-                    skin,
-                }
-            );
-        });
-    }
-
-    render() {
-        const {
-            children,
-            grow,
-            skin,
-        } = this.props;
-
-        const controlsClass = classNames(
-            controlsStyles.controls,
-            controlsStyles[skin],
-            {
-                [controlsStyles.grow]: grow,
-            }
-        );
-
-        return (
-            <div className={controlsClass}>
-                {Controls.createChildren(children, skin)}
-            </div>
-        );
-    }
-}
+    },
+    statics: {
+        createChildren,
+    },
+});

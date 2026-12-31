@@ -20,7 +20,7 @@ test('Pass locales from webspace and titleProperty to ResourceTabs component', (
         ],
     };
 
-    webspaceStore.getWebspace.mockReturnValue(webspace);
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue(webspace);
 
     const route = {
         options: {},
@@ -36,6 +36,6 @@ test('Pass locales from webspace and titleProperty to ResourceTabs component', (
     render(<PageTabs route={route} router={router}>{() => null}</PageTabs>);
 
     expect(webspaceStore.getWebspace).toHaveBeenCalledWith('sulu');
-    expect(ResourceTabs.mock.calls[0][0].locales).toEqual(['en', 'de']);
-    expect(ResourceTabs.mock.calls[0][0].titleProperty).toEqual('title');
+    expect((ResourceTabs as unknown as jest.Mock).mock.calls[0][0].locales).toEqual(['en', 'de']);
+    expect((ResourceTabs as unknown as jest.Mock).mock.calls[0][0].titleProperty).toEqual('title');
 });

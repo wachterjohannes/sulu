@@ -2,7 +2,7 @@ import type {ComponentType} from 'react';
 
 class SidebarRegistry {
     sidebars: {[key: string]: ComponentType<any>};
-    disabledSidebars = [];
+    disabledSidebars: Array<string> = [];
 
     constructor() {
         this.clear();

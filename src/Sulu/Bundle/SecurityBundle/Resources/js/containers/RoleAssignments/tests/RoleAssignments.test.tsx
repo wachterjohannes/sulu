@@ -3,9 +3,10 @@ import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {localizationStore} from 'sulu-admin-bundle/stores';
 import RoleAssignments from '../RoleAssignments';
+import type {Localization} from 'sulu-admin-bundle/stores';
 
 jest.mock('sulu-admin-bundle/stores/ResourceListStore', () => jest.fn().mockImplementation(
-    function() {
+    function(this: any) {
         this.loading = false;
         this.data = [
             {
@@ -53,7 +54,7 @@ test('Render component without data', () => {
             localization: 'de',
             shadow: '',
         },
-    ];
+    ] as Array<Localization & {localization: string}>;
     render(
         <RoleAssignments
             onChange={jest.fn()}
@@ -104,7 +105,7 @@ test('Render component', () => {
             localization: 'de',
             shadow: '',
         },
-    ];
+    ] as Array<Localization & {localization: string}>;
 
     render(
         <RoleAssignments
@@ -158,7 +159,7 @@ test('Render component in disabled state', () => {
             localization: 'de',
             shadow: '',
         },
-    ];
+    ] as Array<Localization & {localization: string}>;
 
     render(
         <RoleAssignments
@@ -213,7 +214,7 @@ test('Should trigger onChange correctly when MultiSelect for roles changes', asy
             localization: 'de',
             shadow: '',
         },
-    ];
+    ] as Array<Localization & {localization: string}>;
 
     const onChangeSpy = jest.fn();
     render(
@@ -298,7 +299,7 @@ test('Should trigger onChange correctly when RoleAssignment changes', async() =>
             localization: 'de',
             shadow: '',
         },
-    ];
+    ] as Array<Localization & {localization: string}>;
 
     const onChangeSpy = jest.fn();
     render(
@@ -332,4 +333,65 @@ test('Should trigger onChange correctly when RoleAssignment changes', async() =>
     await user.click(screen.getByRole('button', {name: /en$/}));
 
     expect(onChangeSpy).toHaveBeenCalledWith(newValue);
+});
+
+test('Call handleRoleAssignmentChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomRoleAssignments extends RoleAssignments {
+        handleRoleAssignmentChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const value: Array<Record<string, any>> = [
+        {
+            id: 1,
+            role: {
+                id: 5,
+                name: 'Role Name 5',
+                system: 'Sulu',
+            },
+            locales: ['de', 'en'],
+        },
+        {
+            id: 2,
+            role: {
+                id: 23,
+                name: 'Role Name 23',
+                system: 'Sulu',
+            },
+            locales: ['de'],
+        },
+    ];
+
+    localizationStore.localizations = [
+        {
+            country: '',
+            default: '1',
+            language: 'en',
+            locale: 'en',
+            localization: 'en',
+            shadow: '',
+        },
+        {
+            country: '',
+            default: '0',
+            language: 'de',
+            locale: 'de',
+            localization: 'de',
+            shadow: '',
+        },
+    ] as Array<Localization & {localization: string}>;
+
+    const onChangeSpy = jest.fn();
+    render(
+        <CustomRoleAssignments
+            onChange={onChangeSpy}
+            value={value}
+        />
+    );
+
+    await user.click(screen.getByRole('button', {name: /^sulu_admin\.all_selected/}));
+    await user.click(screen.getByRole('button', {name: /en$/}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

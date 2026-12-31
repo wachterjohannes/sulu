@@ -46,7 +46,7 @@ test('TextArea should call onBlur when it loses focus', async() => {
     const blurSpy = jest.fn();
     render(<TextArea onBlur={blurSpy} onChange={jest.fn()} value="" />);
 
-    const textarea = screen.queryByRole('textbox');
+    const textarea = screen.getByRole('textbox');
 
     await user.click(textarea);
     expect(blurSpy).not.toHaveBeenCalledWith();
@@ -60,7 +60,7 @@ test('TextArea should call onChange when the TextArea changes', async() => {
     const changeSpy = jest.fn();
     render(bindValueToOnChange(<TextArea onChange={changeSpy} value="My value" />));
 
-    const textarea = screen.queryByDisplayValue('My value');
+    const textarea = screen.getByDisplayValue('My value');
     await user.type(textarea, ' - changed');
 
     expect(changeSpy).toHaveBeenLastCalledWith('My value - changed');
@@ -71,7 +71,7 @@ test('TextArea should call onChange with undefined when the TextArea changes to 
     const changeSpy = jest.fn();
     render(<TextArea onChange={changeSpy} value="My value" />);
 
-    const textarea = screen.queryByDisplayValue('My value');
+    const textarea = screen.getByDisplayValue('My value');
     await user.clear(textarea);
 
     expect(changeSpy).toHaveBeenCalledWith(undefined);
@@ -81,7 +81,7 @@ test('TextArea should call onFocus when the TextArea gets focus', async() => {
     const focusSpy = jest.fn();
     render(bindValueToOnChange(<TextArea onChange={jest.fn()} onFocus={focusSpy} value="My value" />));
 
-    const textarea = screen.queryByDisplayValue('My value');
+    const textarea = screen.getByDisplayValue('My value');
     textarea.focus();
 
     expect(focusSpy).toHaveBeenCalled();

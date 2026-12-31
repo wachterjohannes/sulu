@@ -1,13 +1,12 @@
 import React from 'react';
-import {action, autorun, observable, toJS} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, autorun, decorate, observable, toJS} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Button from '../../components/Button';
 import Overlay from '../../components/Overlay';
 import ResourceListStore from '../../stores/ResourceListStore';
 import {translate} from '../../utils/Translator';
 import EditLine from './EditLine';
 import editOverlayStyles from './editOverlay.scss';
-
 
 type Props = {
     displayProperty: string,
@@ -18,111 +17,121 @@ type Props = {
     title: string | null | undefined,
 };
 
-@observer
-class EditOverlay extends React.Component<Props> {
-    @observable data: Array<Record<string, any>>;
-    updateDataDisposer: () => void;
+interface EditOverlaySelf {
+    data: Array<Record<string, any>>,
+    updateDataDisposer: () => void,
+    setInputRef: (inputRef?: HTMLInputElement | null | undefined) => void,
+    updateData: (data: Array<Record<string, any>>) => void,
+    handleEditLineChange: (index: number, value?: string | null | undefined) => void,
+    handleEditLineRemove: (index: number) => void,
+    handleEditLineAdd: () => void,
+    handleConfirm: () => void,
+}
 
-    constructor(props: Props) {
-        super(props);
+const EditOverlay = extendable(function EditOverlay(props: Props, self: EditOverlaySelf) {
+    const {displayProperty, onClose, open, resourceListStore, title} = props;
 
-        this.updateDataDisposer = autorun(() => this.updateData(this.props.resourceListStore.data));
-    }
+    return (
+        <Overlay
+            confirmLoading={resourceListStore.loading}
+            confirmText={translate('sulu_admin.ok')}
+            onClose={onClose}
+            onConfirm={self.handleConfirm}
+            open={open}
+            size="small"
+            title={title || translate('sulu_admin.edit_entries')}
+        >
+            <div className={editOverlayStyles.overlay}>
+                {self.data.map((object, index) => (
+                    <EditLine
+                        id={index}
+                        inputRef={self.setInputRef}
+                        key={index}
+                        onChange={self.handleEditLineChange}
+                        onRemove={self.handleEditLineRemove}
+                        value={object[displayProperty]}
+                    />
+                ))}
+                <Button
+                    icon="su-plus"
+                    onClick={self.handleEditLineAdd}
+                    skin="secondary"
+                >
+                    {translate('sulu_admin.add')}
+                </Button>
+            </div>
+        </Overlay>
+    );
+}, {
+    setup(self) {
+        self.setInputRef = (inputRef?: HTMLInputElement | null | undefined) => {
+            if (inputRef) {
+                inputRef.focus();
+            }
+        };
 
-    setInputRef = (inputRef?: HTMLInputElement | null | undefined) => {
-        if (inputRef) {
-            inputRef.focus();
-        }
-    };
-
-    @action updateData = (data: Array<Record<string, any>>) => {
-        this.data = toJS(data);
-    };
-
-    componentWillUnmount() {
-        this.updateDataDisposer();
-    }
-
-    @action handleEditLineChange = (index: number, value?: string | null | undefined) => {
-        const {displayProperty} = this.props;
-        this.data[index][displayProperty] = value;
-    };
-
-    @action handleEditLineRemove = (index: number) => {
-        this.data.splice(index, 1);
-    };
-
-    @action handleEditLineAdd = () => {
-        const {displayProperty} = this.props;
-        this.data.push({[displayProperty]: undefined});
-    };
-
-    @action handleConfirm = () => {
-        const {displayProperty, idProperty, onClose, resourceListStore} = this.props;
-        const {data} = this;
-
-        const entriesToAdd = data
-            .filter((entry, index) => {
-                return data.findIndex((dataEntry) => dataEntry[displayProperty] == entry[displayProperty]) === index;
-            })
-            .filter((entry) => !entry[idProperty]);
-
-        const entriesToDelete = resourceListStore.data
-            .filter((entry) => !data.some((dataEntry) => dataEntry[idProperty] === entry[idProperty]));
-
-        const entriesToUpdate = data.filter((dataEntry) => {
-            const entry = resourceListStore.data.find((entry) => dataEntry[idProperty] === entry[idProperty]);
-
-            return entry && entry[displayProperty] !== dataEntry[displayProperty];
+        self.updateData = action((data: Array<Record<string, any>>) => {
+            self.data = toJS(data);
         });
 
-        if (entriesToDelete.length > 0) {
-            resourceListStore.deleteList(entriesToDelete.map((entry) => entry[idProperty]));
-        }
+        self.handleEditLineChange = action((index: number, value?: string | null | undefined) => {
+            const {displayProperty} = self.props;
+            self.data[index][displayProperty] = value;
+        });
 
-        if (entriesToAdd.length > 0 || entriesToUpdate.length > 0) {
-            const patchEntries = [...entriesToAdd, ...entriesToUpdate].filter((entry) => entry[displayProperty]);
-            resourceListStore.patchList(patchEntries);
-        }
+        self.handleEditLineRemove = action((index: number) => {
+            self.data.splice(index, 1);
+        });
 
-        onClose();
-    };
+        self.handleEditLineAdd = action(() => {
+            const {displayProperty} = self.props;
+            self.data.push({[displayProperty]: undefined});
+        });
 
-    render() {
-        const {displayProperty, onClose, open, resourceListStore, title} = this.props;
+        self.handleConfirm = action(() => {
+            const {displayProperty, idProperty, onClose, resourceListStore} = self.props;
+            const {data} = self;
 
-        return (
-            <Overlay
-                confirmLoading={resourceListStore.loading}
-                confirmText={translate('sulu_admin.ok')}
-                onClose={onClose}
-                onConfirm={this.handleConfirm}
-                open={open}
-                size="small"
-                title={title || translate('sulu_admin.edit_entries')}
-            >
-                <div className={editOverlayStyles.overlay}>
-                    {this.data.map((object, index) => (
-                        <EditLine
-                            id={index}
-                            inputRef={this.setInputRef}
-                            key={index}
-                            onChange={this.handleEditLineChange}
-                            onRemove={this.handleEditLineRemove}
-                            value={object[displayProperty]}
-                        />
-                    ))}
-                    <Button
-                        icon="su-plus"
-                        onClick={this.handleEditLineAdd}
-                        skin="secondary"
-                    >
-                        {translate('sulu_admin.add')}
-                    </Button>
-                </div>
-            </Overlay>
-        );
-    }
-}
+            const entriesToAdd = data
+                .filter((entry, index) => {
+                    return data.findIndex((dataEntry) => dataEntry[displayProperty] == entry[displayProperty]) === index;
+                })
+                .filter((entry) => !entry[idProperty]);
+
+            const entriesToDelete = resourceListStore.data
+                .filter((entry) => !data.some((dataEntry) => dataEntry[idProperty] === entry[idProperty]));
+
+            const entriesToUpdate = data.filter((dataEntry) => {
+                const entry = resourceListStore.data.find((entry) => dataEntry[idProperty] === entry[idProperty]);
+
+                return entry && entry[displayProperty] !== dataEntry[displayProperty];
+            });
+
+            if (entriesToDelete.length > 0) {
+                resourceListStore.deleteList(entriesToDelete.map((entry) => entry[idProperty]));
+            }
+
+            if (entriesToAdd.length > 0 || entriesToUpdate.length > 0) {
+                const patchEntries = [...entriesToAdd, ...entriesToUpdate].filter((entry) => entry[displayProperty]);
+                resourceListStore.patchList(patchEntries);
+            }
+
+            onClose();
+        });
+
+        self.updateDataDisposer = autorun(() => self.updateData(self.props.resourceListStore.data));
+    },
+    methods: {
+        data: undefined,
+
+        componentWillUnmount() {
+            this.updateDataDisposer();
+        },
+    },
+});
+
+decorate(EditOverlay, {
+    data: observable,
+});
 
 export default EditOverlay;

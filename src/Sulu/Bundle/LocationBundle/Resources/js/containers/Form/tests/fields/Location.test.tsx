@@ -13,7 +13,7 @@ const mockReact = require('react');
 
 jest.mock('sulu-admin-bundle/utils/Translator');
 
-jest.mock('react-leaflet', () => ({
+jest.mock('../../../../components/Map', () => ({
     MapContainer: jest.fn((props) => {
         mockMapContainerProps.push(props);
 
@@ -110,4 +110,19 @@ test('Call onChange and onFinish when onChange callback of Location component is
 
     expect(changeSpy).toHaveBeenCalledWith(newLocation);
     expect(finishSpy).toHaveBeenCalledWith();
+});
+
+test('Should call a member overridden by a subclass of Location', async() => {
+    const user = userEvent.setup();
+    mockLocationOverlayConfirmValue = getLocationData();
+    const spy = jest.fn();
+    class CustomLocation extends Location {
+        handleChange = spy;
+    }
+
+    render(<CustomLocation {...fieldTypeDefaultProps} formInspector={createFormInspector()} value={undefined} />);
+    await user.click(screen.getByRole('button', {name: /su-map-pin/}));
+    await user.click(screen.getByRole('button', {name: 'confirm location'}));
+
+    expect(spy).toHaveBeenCalledWith(getLocationData());
 });

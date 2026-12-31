@@ -22,7 +22,7 @@ describe('Loader Component', () => {
         render(<Loader {...defaultProps} />);
 
         const skeletonLoaders = screen.getAllByText((content, element) =>
-            element.classList.contains(loaderStyles.skeletonLoader)
+            element!.classList.contains(loaderStyles.skeletonLoader)
         );
 
         expect(skeletonLoaders).toHaveLength(3);
@@ -32,7 +32,7 @@ describe('Loader Component', () => {
         render(<Loader {...defaultProps} />);
 
         const shortLoaders = screen.getAllByText((content, element) =>
-            element.classList.contains(loaderStyles.short)
+            element!.classList.contains(loaderStyles.short)
         );
 
         expect(shortLoaders).toHaveLength(1);
@@ -44,7 +44,7 @@ describe('Loader Component', () => {
         const reply = screen.getByText(defaultProps.commandTitle).closest(`.${messageStyles.reply}`);
 
         expect(reply).toBeInTheDocument();
-        expect(reply.querySelector(`.${messageStyles.replyIcon} svg`)).toBeInTheDocument();
+        expect(reply?.querySelector(`.${messageStyles.replyIcon} svg`)).toBeInTheDocument();
     });
 
     test('applies the correct classes to the command and expert elements', () => {

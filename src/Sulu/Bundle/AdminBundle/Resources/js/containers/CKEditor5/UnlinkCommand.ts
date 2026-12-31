@@ -1,9 +1,11 @@
 import {Command} from '@ckeditor/ckeditor5-core';
+import {findModelItemInSelection} from './utils';
+import type {Editor} from '@ckeditor/ckeditor5-core';
 
 export default class ExternalUnlinkCommand extends Command {
     attributesToRemove: Array<string>;
 
-    constructor(editor: Record<string, any>, attributeToRemove: Array<string>) {
+    constructor(editor: Editor, attributeToRemove: Array<string>) {
         super(editor);
 
         this.attributesToRemove = attributeToRemove;
@@ -11,9 +13,7 @@ export default class ExternalUnlinkCommand extends Command {
 
     execute() {
         this.editor.model.change((writer) => {
-            const selection = this.editor.model.document.selection;
-            const firstPosition = selection.getFirstPosition();
-            const textNode = firstPosition.textNode || firstPosition.nodeBefore;
+            const textNode = findModelItemInSelection(this.editor);
 
             this.attributesToRemove.forEach((attributeToRemove) => {
                 writer.removeAttribute(attributeToRemove, textNode);

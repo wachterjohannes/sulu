@@ -17,7 +17,7 @@ jest.mock('../registries/routeRegistry', () => {
 });
 
 test('Navigate to route using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         test: new Route({
             name: 'test',
             path: '/test',
@@ -49,7 +49,7 @@ test('Navigate to route using state', () => {
 });
 
 test('Reset route using the reset method', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             path: '/pages',
@@ -69,7 +69,7 @@ test('Reset route using the reset method', () => {
 });
 
 test('Reset route using the reset method with hash and search', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             path: '/pages',
@@ -90,7 +90,7 @@ test('Reset route using the reset method with hash and search', () => {
 });
 
 test('Redirect to route using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         test1: new Route({
             name: 'test1',
             type: 'test1',
@@ -128,7 +128,7 @@ test('Redirect to route using state', () => {
 });
 
 test('Navigate to route with search parameters using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -154,7 +154,7 @@ test('Navigate to route with search parameters using state', () => {
 });
 
 test('Navigate to route with object search parameters using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -184,7 +184,7 @@ test('Navigate to route with object search parameters using state', () => {
 });
 
 test('Navigate to route with array search parameters using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -214,7 +214,7 @@ test('Navigate to route with array search parameters using state', () => {
 });
 
 test('Navigate to route with dates in array search parameters using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -244,7 +244,7 @@ test('Navigate to route with dates in array search parameters using state', () =
 });
 
 test('Navigate to route with array nested in object search parameters using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -274,7 +274,7 @@ test('Navigate to route with array nested in object search parameters using stat
 });
 
 test('Navigate to route with date search parameters using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -304,7 +304,7 @@ test('Navigate to route with date search parameters using state', () => {
 });
 
 test('Navigate to route with string representing invalid date search parameters using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -334,7 +334,7 @@ test('Navigate to route with string representing invalid date search parameters 
 });
 
 test('Navigate to route without parameters using state', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -350,7 +350,7 @@ test('Navigate to route without parameters using state', () => {
 });
 
 test('Navigate to route with default attribute', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -370,7 +370,7 @@ test('Navigate to route with default attribute', () => {
 });
 
 test('Navigate to route without default attribute when observable is changed', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -398,7 +398,7 @@ test('Navigate to route without default attribute when observable is changed', (
 });
 
 test('Apply updateAttributesHooks before applying default attributes but after passed attributes', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         webspace_overview: new Route({
             name: 'webspace_overview',
             type: 'webspace_overview',
@@ -438,7 +438,7 @@ test('Apply updateAttributesHooks before applying default attributes but after p
 });
 
 test('Apply attribute defaults if value of passed attribute is undefined', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         webspace_overview: new Route({
             name: 'webspace_overview',
             type: 'webspace_overview',
@@ -460,7 +460,7 @@ test('Apply attribute defaults if value of passed attribute is undefined', () =>
 });
 
 test('Update observable attribute on route change', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -488,7 +488,7 @@ test('Update observable attribute on route change', () => {
 });
 
 test('Update date observable attribute on route change', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -512,7 +512,7 @@ test('Update date observable attribute on route change', () => {
 });
 
 test('Update boolean observable attribute on route change', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -540,7 +540,7 @@ test('Update boolean observable attribute on route change', () => {
 });
 
 test('Update attribute containing an observable array on route change', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -570,7 +570,7 @@ test('Update attribute containing an observable array on route change', () => {
 });
 
 test('Navigate to route using URL', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -593,7 +593,7 @@ test('Navigate to route using URL', () => {
 });
 
 test('Navigate to route using non-existant URL with attributes', () => {
-    routeRegistry.getAll.mockReturnValue({});
+    jest.mocked(routeRegistry.getAll).mockReturnValue({});
 
     const history = createMemoryHistory();
     const router = new Router(history);
@@ -604,7 +604,7 @@ test('Navigate to route using non-existant URL with attributes', () => {
 });
 
 test('Navigate to route using URL with search parameters', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -630,7 +630,7 @@ test('Navigate to route using URL with search parameters', () => {
 });
 
 test('Navigate to route using a number with leading zeroes', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -659,7 +659,7 @@ test('Navigate to route using a number with leading zeroes', () => {
 });
 
 test('Navigate to route changing only parameters', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -678,7 +678,7 @@ test('Navigate to route changing only parameters', () => {
 });
 
 test('Navigate to route by adding parameters', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -697,7 +697,7 @@ test('Navigate to route by adding parameters', () => {
 });
 
 test('Navigate to route by removing parameters', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -716,7 +716,7 @@ test('Navigate to route by removing parameters', () => {
 });
 
 test('Navigate to route changing only search parameters', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -737,7 +737,7 @@ test('Navigate to route changing only search parameters', () => {
 });
 
 test('Navigate to route by adding search parameters', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -758,7 +758,7 @@ test('Navigate to route by adding search parameters', () => {
 });
 
 test('Navigate to route by removing search parameters', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -779,7 +779,7 @@ test('Navigate to route by removing search parameters', () => {
 });
 
 test('Navigate to route and let history react', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         home: new Route({
             name: 'home',
             type: 'home',
@@ -801,7 +801,7 @@ test('Navigate to route and let history react', () => {
 });
 
 test('Do not navigate if all parameters are equal', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -821,7 +821,7 @@ test('Do not navigate if all parameters are equal', () => {
 });
 
 test('Use current route from URL', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'page',
@@ -838,7 +838,7 @@ test('Use current route from URL', () => {
 });
 
 test('Binding should update passed observable', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -858,7 +858,7 @@ test('Binding should update passed observable', () => {
 });
 
 test('Binding should update state in router', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -880,7 +880,7 @@ test('Binding should update state in router', () => {
 });
 
 test('Binding should set default attribute', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'page',
@@ -900,7 +900,7 @@ test('Binding should set default attribute', () => {
 });
 
 test('Binding should not touch observable value when default attribute is already set', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'page',
@@ -927,7 +927,7 @@ test('Binding should not touch observable value when default attribute is alread
 });
 
 test('Binding should update URL with fixed attributes', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'page',
@@ -950,7 +950,7 @@ test('Binding should update URL with fixed attributes', () => {
 });
 
 test('Binding should update URL with fixed attributes as string if not a number', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'page',
@@ -973,7 +973,7 @@ test('Binding should update URL with fixed attributes as string if not a number'
 });
 
 test('Binding should update state in router with other default bindings', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -997,7 +997,7 @@ test('Binding should update state in router with other default bindings', () => 
 });
 
 test('Do not add parameter to URL if undefined', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1016,7 +1016,7 @@ test('Do not add parameter to URL if undefined', () => {
 });
 
 test('Set state to undefined if parameter is removed from URL', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1035,7 +1035,7 @@ test('Set state to undefined if parameter is removed from URL', () => {
 });
 
 test('Bound query should update state to default value if removed from URL', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1054,7 +1054,7 @@ test('Bound query should update state to default value if removed from URL', () 
 });
 
 test('Bound query should omit URL parameter if set to default value', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1074,7 +1074,7 @@ test('Bound query should omit URL parameter if set to default value', () => {
 });
 
 test('Bound query should initially not be set to undefined in URL', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1093,7 +1093,7 @@ test('Bound query should initially not be set to undefined in URL', () => {
 });
 
 test('Binding should be set to initial passed value from URL', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1113,7 +1113,7 @@ test('Binding should be set to initial passed value from URL', () => {
 });
 
 test('Binding should not be set to initial passed value from URL if values already match', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1137,7 +1137,7 @@ test('Binding should not be set to initial passed value from URL if values alrea
 });
 
 test('Binding should not be updated if only data type changes', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1164,7 +1164,7 @@ test('Binding should not be updated if only data type changes', () => {
 });
 
 test('Binding should not be updated if the same object is set again', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1189,7 +1189,7 @@ test('Binding should not be updated if the same object is set again', () => {
 });
 
 test('Binding should be updated if another object is set', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1214,7 +1214,7 @@ test('Binding should be updated if another object is set', () => {
 });
 
 test('Binding should not be updated if the same date is set again', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1239,7 +1239,7 @@ test('Binding should not be updated if the same date is set again', () => {
 });
 
 test('Binding should be updated if the date changes', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         list: new Route({
             name: 'list',
             type: 'list',
@@ -1295,7 +1295,7 @@ test('Navigate to child route using state', () => {
     detailsRoute.parent = formRoute;
     taxonomyRoute.parent = formRoute;
 
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         'sulu_snippet.form': formRoute,
         'sulu_snippet.form.details': detailsRoute,
         'sulu_snippet.form.taxonomy': taxonomyRoute,
@@ -1354,7 +1354,7 @@ test('Navigate to child route using URL', () => {
     detailsRoute.parent = formRoute;
     taxonomyRoute.parent = formRoute;
 
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         'sulu_snippet.form': formRoute,
         'sulu_snippet.form.details': detailsRoute,
         'sulu_snippet.form.taxonomy': taxonomyRoute,
@@ -1382,7 +1382,7 @@ test('Navigate to child route using URL', () => {
 });
 
 test('Navigating should store the old route information', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -1429,7 +1429,7 @@ test('Navigating should store the old route information', () => {
 });
 
 test('Navigating to route with defaults should store the old route information once', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -1458,7 +1458,7 @@ test('Navigating to route with defaults should store the old route information o
 });
 
 test('Restore should navigate to the given route with the stored data', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -1491,7 +1491,7 @@ test('Restore should navigate to the given route with the stored data', () => {
 });
 
 test('Restore should navigate to the given route with passed data being merged', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -1525,7 +1525,7 @@ test('Restore should navigate to the given route with passed data being merged',
 });
 
 test('Restore should just navigate if no history is available', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -1546,7 +1546,7 @@ test('Restore should just navigate if no history is available', () => {
 });
 
 test('Restore should not create a new history entry', () => {
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         page: new Route({
             name: 'page',
             type: 'form',
@@ -1620,7 +1620,7 @@ test('Cancel navigation if an updateRouteHook returns false', () => {
         },
     });
 
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         webspace_overview: webspaceOverviewRoute,
     });
 
@@ -1658,7 +1658,7 @@ test('Consider priority when cancelling a navigation', () => {
         },
     });
 
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         webspace_overview: webspaceOverviewRoute,
     });
 
@@ -1696,7 +1696,7 @@ test('Navigate if all updateRouteHooks return true', () => {
         },
     });
 
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         webspace_overview: webspaceOverviewRoute,
     });
 
@@ -1738,7 +1738,7 @@ test('Redirect if all updateRouteHooks return true', () => {
         },
     });
 
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         webspace_overview: webspaceOverviewRoute,
     });
 
@@ -1780,7 +1780,7 @@ test('Restore if all updateRouteHooks return true', () => {
         },
     });
 
-    routeRegistry.getAll.mockReturnValue({
+    jest.mocked(routeRegistry.getAll).mockReturnValue({
         webspace_overview: webspaceOverviewRoute,
     });
 
@@ -1828,7 +1828,7 @@ test('Ask for confirmation to close window if a updateRouteHooks prevents it', (
         returnValue: undefined,
     };
 
-    window.addEventListener.mock.calls[0][1](event);
+    (window.addEventListener as jest.Mock).mock.calls[0][1](event);
 
     expect(event.preventDefault).toHaveBeenCalledWith();
     expect(event.returnValue).toEqual(true);
@@ -1851,7 +1851,7 @@ test('Do not ask for confirmation to close window if no updateRouteHooks prevent
         returnValue: undefined,
     };
 
-    window.addEventListener.mock.calls[0][1](event);
+    (window.addEventListener as jest.Mock).mock.calls[0][1](event);
 
     expect(event.preventDefault).not.toHaveBeenCalled();
     expect(event.returnValue).toEqual(undefined);

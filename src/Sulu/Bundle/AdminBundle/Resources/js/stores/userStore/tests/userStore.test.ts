@@ -163,7 +163,7 @@ test('Should not update persistent setting if the value did not change', () => {
     userStore.setPersistentSetting('test1', 'test');
     expect(Requester.patch).toHaveBeenCalledWith('profile_settings_url', {test1: 'test'});
 
-    Requester.patch.mockReset();
+    jest.mocked(Requester.patch).mockReset();
     userStore.setPersistentSetting('test1', 'test');
     expect(Requester.patch).not.toHaveBeenCalled();
 });
@@ -177,8 +177,8 @@ test('Should login', () => {
     const loginPromise = Promise.resolve({});
     const initializePromise = Promise.resolve({});
 
-    Requester.post.mockReturnValue(loginPromise);
-    initializer.initialize.mockReturnValue(initializePromise);
+    (Requester.post as jest.Mock).mockReturnValue(loginPromise);
+    (initializer.initialize as jest.Mock).mockReturnValue(initializePromise);
 
     userStore.login({username: 'test', password: 'password'});
     expect(userStore.loading).toBe(true);
@@ -194,7 +194,7 @@ test('Should login', () => {
 });
 
 test('Should not login after the password was reset', async() => {
-    Requester.post.mockResolvedValueOnce({loginRequired: true});
+    jest.mocked(Requester.post).mockResolvedValueOnce({loginRequired: true});
 
     const reset = userStore.resetPassword({password: 'test', token: 'some-uuid'});
     expect(userStore.loading).toBe(true);
@@ -212,7 +212,7 @@ test('Should login without initializing when it`s the same user', () => {
         username: 'test',
         completed: true,
     });
-    Requester.post.mockReturnValue(loginPromise);
+    (Requester.post as jest.Mock).mockReturnValue(loginPromise);
     userStore.setUser(user);
 
     userStore.login({username: 'test', password: 'password'});
@@ -232,7 +232,7 @@ test('Should set two factor methods after login when completed false', () => {
         completed: false,
         twoFactorMethods: ['email', 'trusted_devices'],
     });
-    Requester.post.mockReturnValue(loginPromise);
+    (Requester.post as jest.Mock).mockReturnValue(loginPromise);
 
     userStore.login({username: 'test', password: 'password'});
     expect(userStore.loading).toBe(true);
@@ -251,7 +251,7 @@ test('Should do nothing when not completed but no two factor methods provided', 
         username: 'test',
         completed: false,
     });
-    Requester.post.mockReturnValue(loginPromise);
+    (Requester.post as jest.Mock).mockReturnValue(loginPromise);
 
     userStore.login({username: 'test', password: 'password'});
     expect(userStore.loading).toBe(true);
@@ -271,7 +271,7 @@ test('Should login with initializing when it`s not the same user', () => {
     const initializePromise = Promise.resolve({});
     userStore.setUser(user);
 
-    Requester.post.mockReturnValue(loginPromise);
+    (Requester.post as jest.Mock).mockReturnValue(loginPromise);
 
     userStore.login({username: 'other-user-than-test', password: 'password'});
     expect(userStore.loading).toBe(true);
@@ -296,7 +296,7 @@ test('Should login with initializing when it`s not the same user', () => {
 });
 
 test('Should show error when login is not working and error status is 401', () => {
-    Requester.post.mockReturnValue(Promise.reject({status: 401}));
+    (Requester.post as jest.Mock).mockReturnValue(Promise.reject({status: 401}));
 
     const loginPromise = userStore.login({username: 'test', password: 'password'});
     expect(userStore.loading).toBe(true);
@@ -317,8 +317,8 @@ test('Should two factor login', () => {
     });
     const initializePromise = Promise.resolve({});
 
-    Requester.post.mockReturnValue(loginPromise);
-    initializer.initialize.mockReturnValue(initializePromise);
+    (Requester.post as jest.Mock).mockReturnValue(loginPromise);
+    (initializer.initialize as jest.Mock).mockReturnValue(initializePromise);
 
     userStore.twoFactorLogin({_auth_code: 'test', _trusted: false});
     expect(userStore.loading).toBe(true);
@@ -339,7 +339,7 @@ test('Should two factor login without initializing when it`s the same user', () 
         username: 'test',
         completed: true,
     });
-    Requester.post.mockReturnValue(loginPromise);
+    (Requester.post as jest.Mock).mockReturnValue(loginPromise);
     userStore.setUser(user);
 
     userStore.twoFactorLogin({_auth_code: 'test', _trusted: false});
@@ -362,7 +362,7 @@ test('Should two factor login with initializing when it`s not the same user', ()
     const initializePromise = Promise.resolve({});
     userStore.setUser(user);
 
-    Requester.post.mockReturnValue(loginPromise);
+    (Requester.post as jest.Mock).mockReturnValue(loginPromise);
 
     userStore.twoFactorLogin({_auth_code: 'test', _trusted: false});
     expect(userStore.loading).toBe(true);
@@ -387,7 +387,7 @@ test('Should two factor login with initializing when it`s not the same user', ()
 });
 
 test('Should show error when two factor login is not working and error status is 401', () => {
-    Requester.post.mockReturnValue(Promise.reject({status: 401}));
+    (Requester.post as jest.Mock).mockReturnValue(Promise.reject({status: 401}));
 
     const loginPromise = userStore.twoFactorLogin({_auth_code: 'test', _trusted: false});
     expect(userStore.loading).toBe(true);
@@ -402,7 +402,7 @@ test('Should show error when two factor login is not working and error status is
 });
 
 test('Should send an email when the password is forgotten', () => {
-    Requester.post.mockReturnValue(Promise.resolve({}));
+    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve({}));
 
     const promise = userStore.forgotPassword({user: 'test'});
     expect(userStore.loading).toBe(true);
@@ -417,7 +417,7 @@ test('Should send an email when the password is forgotten', () => {
 
 test('Should logout', () => {
     userStore.setLoggedIn(true);
-    Requester.get.mockReturnValue(Promise.resolve({}));
+    (Requester.get as jest.Mock).mockReturnValue(Promise.resolve({}));
 
     const promise = userStore.logout();
 

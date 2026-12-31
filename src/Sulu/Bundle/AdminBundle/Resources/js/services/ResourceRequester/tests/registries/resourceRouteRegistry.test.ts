@@ -3,7 +3,7 @@ import {observable} from 'mobx';
 import resourceRouteRegistry from '../../registries/resourceRouteRegistry';
 
 test('Set and get endpoints for given key', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, {value}) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, {value}) => {
         return routeName + '?value=' + value;
     });
 
@@ -21,7 +21,7 @@ test('Set and get endpoints for given key', () => {
 });
 
 test('Set and get endpoints for given key with date parameter', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, {value}) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, {value}) => {
         return routeName + '?value=' + value;
     });
 
@@ -41,7 +41,7 @@ test('Set and get endpoints for given key with date parameter', () => {
 });
 
 test('Set and get endpoints for given key with boxed observable parameter', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, {value}) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, {value}) => {
         return routeName + '?value=' + value;
     });
 
@@ -61,7 +61,7 @@ test('Set and get endpoints for given key with boxed observable parameter', () =
 });
 
 test('Set and get endpoints for given key with date array parameter', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, {dates}) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, {dates}) => {
         return routeName + '?dates=' + dates;
     });
 
@@ -144,7 +144,7 @@ test('Throw exception when getting detail url for not existing list url', () => 
 });
 
 test('Encode semicolons in the query of the generated url', () => {
-    SymfonyRouting.generate.mockReturnValue('/admin/api/contacts.csv?flat=true&delimiter=;&search=Spring;Summer,a');
+    jest.mocked(SymfonyRouting.generate).mockReturnValue('/admin/api/contacts.csv?flat=true&delimiter=;&search=Spring;Summer,a');
 
     resourceRouteRegistry.setEndpoints({
         contacts: {
@@ -159,7 +159,7 @@ test('Encode semicolons in the query of the generated url', () => {
 });
 
 test('Keep semicolons in the path of the generated url', () => {
-    SymfonyRouting.generate.mockReturnValue('/admin/api/a;b/contacts?delimiter=;');
+    jest.mocked(SymfonyRouting.generate).mockReturnValue('/admin/api/a;b/contacts?delimiter=;');
 
     resourceRouteRegistry.setEndpoints({
         contacts: {
@@ -174,7 +174,7 @@ test('Keep semicolons in the path of the generated url', () => {
 });
 
 test('Return a url without query unchanged', () => {
-    SymfonyRouting.generate.mockReturnValue('/admin/api/contacts');
+    jest.mocked(SymfonyRouting.generate).mockReturnValue('/admin/api/contacts');
 
     resourceRouteRegistry.setEndpoints({
         contacts: {

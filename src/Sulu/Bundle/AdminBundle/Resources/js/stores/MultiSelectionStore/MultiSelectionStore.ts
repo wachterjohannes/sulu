@@ -3,7 +3,7 @@ import {arrayMove} from '../../utils';
 import {ResourceRequester} from '../../services';
 import type {IObservableValue} from 'mobx';
 
-export default class MultiSelectionStore<T = string | number, U extends {id: T} = Record<string, any>> {
+export default class MultiSelectionStore<T = string | number, U extends {id: T} = any> {
     @observable items: Array<U> = [];
     @observable loading: boolean = false;
     resourceKey: string;

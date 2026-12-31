@@ -67,7 +67,7 @@ test('Create a CKEditor5 instance', async() => {
         ...defaultEditor,
     };
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     const locale = observable.box('en');
 
@@ -127,7 +127,7 @@ test('Create a CKEditor5 instance with the text part language feature', async() 
         ...defaultEditor,
     };
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
     CKEditor5.contentLocales = ['en', 'de'];
 
     render(<CKEditor5 onBlur={jest.fn()} onChange={jest.fn()} value={undefined} />);
@@ -159,7 +159,7 @@ test('Create a CKEditor5 instance with an additional plugin', async() => {
         ...defaultEditor,
     };
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     render(<CKEditor5 onBlur={jest.fn()} onChange={jest.fn()} value={undefined} />);
 
@@ -177,7 +177,7 @@ test('Create a CKEditor5 instance with given formats', async() => {
         ...defaultEditor,
     };
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     render(<CKEditor5 formats={['h1', 'h2', 'h3']} onBlur={jest.fn()} onChange={jest.fn()} value={undefined} />);
 
@@ -224,7 +224,7 @@ test('Set data on editor when value is updated', async() => {
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     const {rerender} = render(<CKEditor5 onBlur={jest.fn()} onChange={jest.fn()} value={undefined} />);
 
@@ -242,7 +242,7 @@ test('Do not set data on editor when value is not changed when props change', as
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     const {rerender} = render(<CKEditor5 onBlur={jest.fn()} onChange={jest.fn()} value="<p>Test</p>" />);
 
@@ -257,11 +257,11 @@ test('Do not set data on editor when value is not changed when props change', as
 test('Do not set data on editor when value and editorData is undefined', async() => {
     const editor = {
         ...defaultEditor,
-        getData: jest.fn().mockReturnValue(),
+        getData: jest.fn().mockReturnValue(undefined),
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     const {rerender} = render(<CKEditor5 onBlur={jest.fn()} onChange={jest.fn()} value={undefined} />);
 
@@ -286,7 +286,7 @@ test('Set disabled class and isReadOnly property to CKEditor5', async() => {
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     render(<CKEditor5 disabled={true} onBlur={jest.fn()} onChange={jest.fn()} value={undefined} />);
 
@@ -313,7 +313,7 @@ test('Call onChange prop when something changed', async() => {
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     render(<CKEditor5 onBlur={jest.fn()} onChange={changeSpy} value={undefined} />);
 
@@ -339,7 +339,7 @@ test('Call onChange prop with undefined if editor is empty', async() => {
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     render(<CKEditor5 onBlur={jest.fn()} onChange={changeSpy} value={undefined} />);
 
@@ -365,7 +365,7 @@ test('Do not call onChange prop when nothing changed', async() => {
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     render(<CKEditor5 onBlur={jest.fn()} onChange={changeSpy} value={undefined} />);
 
@@ -391,7 +391,7 @@ test('Call onBlur prop when CKEditor5 fires its blur event', async() => {
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     render(<CKEditor5 onBlur={blurSpy} onChange={jest.fn()} value={undefined} />);
 
@@ -424,7 +424,7 @@ test('Call onFocus prop when CKEditor5 fires its focus event', async() => {
     };
 
     const editorPromise = Promise.resolve(editor);
-    ClassicEditor.create.mockReturnValue(editorPromise);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
 
     render(<CKEditor5 onChange={jest.fn()} onFocus={focusSpy} value={undefined} />);
 
@@ -433,4 +433,24 @@ test('Call onFocus prop when CKEditor5 fires its focus event', async() => {
     editor.editing.view.document.on.mock.calls[0][1]();
     expect(focusSpy).toHaveBeenCalledWith({target});
     expect(querySelectorSpy).toHaveBeenCalledWith('div[contenteditable="true"]');
+});
+
+test('Should use "getEditorData" overridden by a subclass', async() => {
+    const editor = {...defaultEditor, setData: jest.fn()};
+    const editorPromise = Promise.resolve(editor);
+    (ClassicEditor.create as jest.Mock).mockReturnValue(editorPromise);
+
+    const spy = jest.fn().mockReturnValue('<p>Overridden</p>');
+    class ExtendedCKEditor5 extends CKEditor5 {
+        getEditorData = spy;
+    }
+
+    const {rerender} = render(<ExtendedCKEditor5 onChange={jest.fn()} value="<p>Test</p>" />);
+    await editorPromise;
+    editor.setData.mockClear();
+
+    rerender(<ExtendedCKEditor5 onChange={jest.fn()} value="<p>Overridden</p>" />);
+
+    expect(spy).toHaveBeenCalled();
+    expect(editor.setData).not.toHaveBeenCalled();
 });

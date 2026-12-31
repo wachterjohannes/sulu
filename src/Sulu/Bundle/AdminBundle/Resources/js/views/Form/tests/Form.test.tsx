@@ -7,6 +7,10 @@ import AbstractFormToolbarAction from '../toolbarActions/AbstractFormToolbarActi
 let mockFormContainer;
 let mockFormContainerProps;
 
+// MobX 6 only recognizes the observables of its own instance, so it has to survive jest.resetModules
+jest.mock('@original/mobx', () => (globalThis as any).originalMobx ||= jest.requireActual('@original/mobx'));
+jest.mock('mobx', () => (globalThis as any).mobx ||= jest.requireActual('mobx'));
+
 jest.mock('../../../services/initializer', () => jest.fn());
 jest.mock('../../../containers/Toolbar/stores/toolbarStorePool', () => ({
     __esModule: true,
@@ -121,7 +125,7 @@ async function clickDialogButton(user, title, buttonName) {
         throw new Error('Expected dialog');
     }
 
-    await user.click(within(dialog).getByRole('button', {name: buttonName}));
+    await user.click(within(dialog as HTMLElement).getByRole('button', {name: buttonName}));
 }
 
 test('Should reuse the passed resourceStore if the passed resourceKey is the same', () => {
@@ -397,7 +401,7 @@ test('Throw error if options are not passed correctly', () => {
     const resourceStore = new ResourceStore('snippet', 1);
 
     class SaveToolbarAction extends AbstractFormToolbarAction {
-        getToolbarItemConfig() {
+        getToolbarItemConfig(): any {
             return {
                 type: 'button',
                 value: 'save',
@@ -410,7 +414,7 @@ test('Throw error if options are not passed correctly', () => {
             return <p key="delete">This is the delete button test!</p>;
         }
 
-        getToolbarItemConfig() {
+        getToolbarItemConfig(): any {
             return {
                 type: 'button',
                 value: 'delete',
@@ -673,12 +677,12 @@ test('Should set and update locales defined in ToolbarActions', () => {
     let toolbarAction;
 
     class SaveToolbarAction extends AbstractFormToolbarAction {
-        constructor(...args) {
+        constructor(...args: ConstructorParameters<typeof AbstractFormToolbarAction>) {
             super(...args);
             toolbarAction = this;
         }
 
-        getToolbarItemConfig() {
+        getToolbarItemConfig(): any {
             return {
                 type: 'button',
                 value: 'save',
@@ -2420,4 +2424,42 @@ test('Should throw an error if no formKey is passed', () => {
     expect(() => renderFormElement(
         <Form resourceStore={resourceStore} route={route} router={router} />
     )).toThrow(/"formKey"/);
+});
+
+test('A subclass should be able to override handlers and computed values', () => {
+    const Form = require('../Form').default;
+    const ResourceStore = require('../../../stores/ResourceStore').default;
+    const metadataStore = require('../../../containers/Form/stores/metadataStore');
+    const {computed} = require('mobx');
+    const resourceStore = new ResourceStore('snippets', 8, {locale: observable.box()});
+
+    const schemaTypesPromise = Promise.resolve(null);
+    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    const schemaPromise = Promise.resolve({});
+    metadataStore.getSchema.mockReturnValue(schemaPromise);
+    const jsonSchemaPromise = Promise.resolve({type: 'object', required: ['title']});
+    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+
+    const errorSpy = jest.fn();
+    class CustomForm extends Form {
+        @computed get formKey() {
+            return 'custom';
+        }
+
+        handleError = errorSpy;
+    }
+
+    const route = {options: {formKey: 'snippets', locales: [], toolbarActions: []}};
+    const router = {addUpdateRouteHook: jest.fn(), attributes: {id: 8}, bind: jest.fn(), route};
+    const View: any = CustomForm;
+    renderFormElement(<View resourceStore={resourceStore} route={route} router={router} />);
+    resourceStore.loading = false;
+
+    return Promise.all([schemaTypesPromise, schemaPromise, jsonSchemaPromise]).then(() => {
+        return jsonSchemaPromise.then(() => {
+            mockFormContainer.submit();
+            expect(metadataStore.getSchema).toHaveBeenCalledWith('custom', undefined, expect.anything());
+            expect(errorSpy).toHaveBeenCalled();
+        });
+    });
 });

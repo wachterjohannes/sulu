@@ -37,7 +37,7 @@ test('A click on the component should fire the callback and prevent the default'
     const clickSpy = jest.fn();
 
     render(<DisplayValue onClick={clickSpy}>My value</DisplayValue>);
-    const display = screen.queryByRole('button');
+    const display = screen.getByRole('button');
     const event = createEvent.click(display);
 
     // eslint-disable-next-line testing-library/prefer-user-event
@@ -52,7 +52,7 @@ test('A click on the component should not fire the callback when disabled', () =
     const clickSpy = jest.fn();
 
     render(<DisplayValue disabled={true} onClick={clickSpy}>My value</DisplayValue>);
-    const display = screen.queryByRole('button');
+    const display = screen.getByRole('button');
 
     return user.click(display).then(() => {
         expect(clickSpy).not.toHaveBeenCalled();

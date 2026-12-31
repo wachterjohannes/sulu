@@ -1,9 +1,9 @@
-import {observer} from 'mobx-react';
-import {action, computed, intercept, observable} from 'mobx';
+import {action, computed, decorate, intercept, observable} from 'mobx';
 import React, {Fragment} from 'react';
 import equal from 'fast-deep-equal';
 import classNames from 'classnames';
 import jexl from 'jexl';
+import {extendable} from '../../compat/extendable';
 import ArrowMenu from '../../components/ArrowMenu';
 import Button from '../../components/Button';
 import Dialog from '../../components/Dialog';
@@ -17,7 +17,6 @@ import {ERROR_CODE_DEPENDANT_RESOURCES_FOUND, ERROR_CODE_REFERENCING_RESOURCES_F
 import Hint from '../../components/Hint';
 import ListStore from './stores/ListStore';
 import listAdapterRegistry from './registries/listAdapterRegistry';
-import AbstractAdapter from './adapters/AbstractAdapter';
 import AdapterSwitch from './AdapterSwitch';
 import Search from './Search';
 import listStyles from './list.scss';
@@ -34,6 +33,7 @@ import type {
     Schema,
     SortOrder,
 } from './types';
+import type {ListAdapter} from './adapters/AbstractAdapter';
 import type {ReactNode} from 'react';
 import type {IValueWillChange} from 'mobx';
 import type {ReferencingResourcesData, DependantResourcesData} from '../../types';
@@ -69,9 +69,326 @@ type Props = {
 const USER_SETTING_PREFIX = 'sulu_admin.list';
 const USER_SETTING_ADAPTER = 'adapter';
 
-@observer
-class List extends React.Component<Props> {
-    static defaultProps = {
+interface ListSelf {
+    currentAdapterKey: string,
+    showCopyOverlay: boolean,
+    showDeleteDialog: boolean,
+    showMoveOverlay: boolean,
+    showDeleteSelectionDialog: boolean,
+    allowConflictDeletion: boolean,
+    showOrderDialog: boolean,
+    adapterOptionsOpen: boolean,
+    columnOptionsOpen: boolean,
+    referencingResourcesData: (ReferencingResourcesData | Array<ReferencingResourcesData>) | null | undefined,
+    dependantResourcesData: DependantResourcesData | null | undefined,
+    movingRestrictedTarget: Record<string, any> | null | undefined,
+    resolveCopy: ((arg0: ResolveCopyArgument) => void) | null | undefined,
+    resolveDelete: ((arg0: ResolveDeleteArgument) => void) | null | undefined,
+    resolveMove: ((arg0: ResolveMoveArgument) => void) | null | undefined,
+    resolveOrder: ((arg0: ResolveOrderArgument) => void) | null | undefined,
+    moveId: string | null | undefined | number,
+    adapterDisposer: () => void,
+    readonly currentAdapter: ListAdapter,
+    readonly currentAdapterOptions: Record<string, any>,
+    readonly disabledIds: Array<string | number>,
+    readonly showColumnOptions: boolean,
+    validateAdapters(): void,
+    setCurrentAdapterKey: (adapter: string) => void,
+    requestSelectionDelete: (allowConflictDeletion?: boolean) => void,
+    handleSelectionDeleteDialogConfirmClick: () => void,
+    deleteSelection: (options?: Record<string, any>) => void,
+    handleSelectionDeleteDialogCancelClick: () => void,
+    handleRequestItemDelete: (id: string | number) => Promise<ResolveDeleteArgument>,
+    closeAllDialogs: () => void,
+    handleDeleteResponseError: (response: Record<string, any>) => void,
+    showReferencingResourcesDialog: (
+        referencingResourcesData: ReferencingResourcesData | Array<ReferencingResourcesData>,
+        forceDelete: () => void
+    ) => void,
+    handleDeleteError: (status: number, data: Record<string, any>) => void,
+    handleDeleteDialogConfirmClick: () => void,
+    handleDeleteDialogCancelClick: () => void,
+    handleRequestItemMove: (id: string | number) => Promise<ResolveMoveArgument>,
+    handleMoveOverlayConfirmClick: (parent: Record<string, any>) => void,
+    handleMoveOverlayClose: () => void,
+    handleMovePermissionWarningConfirm: () => void,
+    handleMovePermissionWarningCancel: () => void,
+    handleRequestItemCopy: (id: string | number) => Promise<ResolveCopyArgument>,
+    handleCopyResponseError: (response: Record<string, any>) => void,
+    handleCopyOverlayConfirmClick: (parent: Record<string, any>) => void,
+    handleCopyOverlayClose: () => void,
+    handleRequestItemOrder: (id: string | number, position: number) => Promise<ResolveOrderArgument>,
+    handleOrderDialogConfirmClick: () => void,
+    handleOrderDialogCancelClick: () => void,
+    handlePageChange: (page: number) => void,
+    handleLimitChange: (limit: number) => void,
+    handleSort: (column: string, order: SortOrder) => void,
+    handleSearch: (search?: string | null | undefined) => void,
+    handleFilterChange: (filter: {[key: string]: unknown}) => void,
+    handleItemSelectionChange: (id: string | number, selected?: boolean) => void,
+    handleAllSelectionChange: (selected?: boolean) => void,
+    handleAdapterChange: (adapter: string) => void,
+    handleItemActivate: (id?: string | null | undefined | number) => void,
+    handleItemDeactivate: (id: string | number) => void,
+    handleAdapterOptionsButtonClick: () => void,
+    handleAdapterOptionsClose: () => void,
+    handleColumnOptionsOpen: () => void,
+    handleColumnOptionsClose: () => void,
+    handleColumnOptionsChange: (schema: Schema) => void,
+    renderDeleteReferencedResourceDialog(): ReactNode,
+    readonly deleteDependantResourcesDialogRequestOptions: Record<string, any>,
+    renderDeleteDependantResourcesDialog(): ReactNode,
+}
+
+const List = extendable(function List(props: Props, self: ListSelf) {
+    const {
+        actions,
+        adapters,
+        copyable,
+        deletable,
+        disabled,
+        header,
+        itemActionsProvider,
+        movable,
+        onItemClick,
+        onItemAdd,
+        paginated,
+        orderable,
+        adapterOptions,
+        selectable,
+        store,
+        toolbarClassName,
+    } = props;
+
+    const {
+        filterableFields,
+        loading,
+        schemaLoading,
+        userSchema,
+    } = store;
+
+    const Adapter = self.currentAdapter;
+
+    const listClass = classNames(
+        listStyles.list,
+        {
+            [listStyles.disabled]: disabled,
+        }
+    );
+
+    const toolbarClass = classNames(
+        listStyles.toolbar,
+        toolbarClassName
+    );
+
+    const searchable = props.searchable && Adapter.searchable;
+    const filterable = props.filterable && filterableFields && Object.keys(filterableFields).length > 0;
+
+    const hasToolbar = searchable || filterable || actions.length || self.showColumnOptions || adapters.length > 1;
+
+    if (store.forbidden) {
+        return <Hint icon="su-lock" title={translate('sulu_admin.no_permissions')} />;
+    }
+
+    return (
+        <div className={listStyles.listContainer}>
+            {header}
+            {!schemaLoading && hasToolbar &&
+                <div className={toolbarClass}>
+                    <div className={listStyles.toolbarLeft}>
+                        {searchable &&
+                            <Search onSearch={self.handleSearch} value={store.searchTerm.get()} />
+                        }
+                        {filterable &&
+                            <FieldFilter
+                                fields={filterableFields || {}}
+                                onChange={self.handleFilterChange}
+                                value={store.filterOptions.get()}
+                            />
+                        }
+                    </div>
+                    <div className={listStyles.toolbarRight}>
+                        {actions.map((action, index) => {
+                            const handleClick = action.onClick;
+
+                            return (
+                                <Button
+                                    disabled={action.disabled}
+                                    icon={action.icon}
+                                    key={index}
+                                    onClick={handleClick}
+                                    skin="icon"
+                                >
+                                    {action.label}
+                                </Button>
+                            );
+                        })}
+                        {self.showColumnOptions &&
+                            <Fragment>
+                                <ArrowMenu
+                                    anchorElement={
+                                        <div>
+                                            <Button
+                                                icon="su-sort"
+                                                onClick={self.handleAdapterOptionsButtonClick}
+                                                showDropdownIcon={true}
+                                                skin="icon"
+                                            />
+                                        </div>
+                                    }
+                                    onClose={self.handleAdapterOptionsClose}
+                                    open={self.adapterOptionsOpen}
+                                >
+                                    <ArrowMenu.Section>
+                                        <ArrowMenu.Action onClick={self.handleColumnOptionsOpen}>
+                                            {translate('sulu_admin.column_options')}
+                                        </ArrowMenu.Action>
+                                    </ArrowMenu.Section>
+                                </ArrowMenu>
+                                <ColumnOptionsOverlay
+                                    onClose={self.handleColumnOptionsClose}
+                                    onConfirm={self.handleColumnOptionsChange}
+                                    open={self.columnOptionsOpen}
+                                    schema={userSchema}
+                                />
+                            </Fragment>
+                        }
+                        <AdapterSwitch
+                            adapters={adapters}
+                            currentAdapter={self.currentAdapterKey}
+                            onAdapterChange={self.handleAdapterChange}
+                        />
+                    </div>
+                </div>
+            }
+            <div className={listClass}>
+                {loading && store.pageCount === 0
+                    ? <Loader className={listStyles.loader} />
+                    : <Adapter
+                        active={store.active.get()}
+                        activeItems={store.activeItems}
+                        adapterOptions={adapterOptions ? adapterOptions[self.currentAdapterKey] : undefined}
+                        data={store.data}
+                        disabledIds={self.disabledIds}
+                        itemActionsProvider={itemActionsProvider}
+                        limit={store.limit.get()}
+                        loading={loading}
+                        onAllSelectionChange={selectable ? self.handleAllSelectionChange : undefined}
+                        onItemActivate={self.handleItemActivate}
+                        onItemAdd={onItemAdd}
+                        onItemClick={onItemClick}
+                        onItemDeactivate={self.handleItemDeactivate}
+                        onItemSelectionChange={selectable ? self.handleItemSelectionChange : undefined}
+                        onLimitChange={self.handleLimitChange}
+                        onPageChange={self.handlePageChange}
+                        onRequestItemCopy={copyable ? self.handleRequestItemCopy : undefined}
+                        onRequestItemDelete={deletable ? self.handleRequestItemDelete : undefined}
+                        onRequestItemMove={movable ? self.handleRequestItemMove : undefined}
+                        onRequestItemOrder={orderable ? self.handleRequestItemOrder : undefined}
+                        onSort={self.handleSort}
+                        options={self.currentAdapterOptions}
+                        page={store.getPage()}
+                        pageCount={store.pageCount}
+                        paginated={paginated}
+                        schema={store.userSchema}
+                        selections={store.selectionIds}
+                        sortColumn={store.sortColumn.get()}
+                        sortOrder={store.sortOrder.get()}
+                    />
+                }
+            </div>
+            <Dialog
+                cancelText={translate('sulu_admin.cancel')}
+                confirmLoading={store.deletingSelection}
+                confirmText={translate('sulu_admin.ok')}
+                onCancel={self.handleSelectionDeleteDialogCancelClick}
+                onConfirm={self.handleSelectionDeleteDialogConfirmClick}
+                open={self.showDeleteSelectionDialog}
+                title={translate('sulu_admin.delete_warning_title')}
+            >
+                {translate('sulu_admin.delete_selection_warning_text', {count: store.selections.length})}
+            </Dialog>
+            {deletable &&
+                <Fragment>
+                    <Dialog
+                        cancelText={translate('sulu_admin.cancel')}
+                        confirmLoading={store.deleting}
+                        confirmText={translate('sulu_admin.ok')}
+                        onCancel={self.handleDeleteDialogCancelClick}
+                        onConfirm={self.handleDeleteDialogConfirmClick}
+                        open={self.showDeleteDialog}
+                        title={translate('sulu_admin.delete_warning_title')}
+                    >
+                        {translate('sulu_admin.delete_warning_text')}
+                    </Dialog>
+                    {self.renderDeleteReferencedResourceDialog()}
+                    {self.renderDeleteDependantResourcesDialog()}
+                </Fragment>
+            }
+            {movable &&
+                <Fragment>
+                    <SingleListOverlay
+                        adapter={adapters[0]}
+                        allowActivateForDisabledItems={false}
+                        clearSelectionOnClose={true}
+                        confirmLoading={store.movingSelection || store.moving}
+                        disabledIds={self.moveId ? [self.moveId] : []}
+                        listKey={store.listKey}
+                        locale={store.observableOptions.locale}
+                        metadataOptions={store.metadataOptions}
+                        onClose={self.handleMoveOverlayClose}
+                        onConfirm={self.handleMoveOverlayConfirmClick}
+                        open={self.showMoveOverlay}
+                        options={store.options}
+                        reloadOnOpen={true}
+                        resourceKey={store.resourceKey}
+                        title={translate('sulu_admin.move_copy_overlay_title')}
+                    />
+                    <Dialog
+                        cancelText={translate('sulu_admin.cancel')}
+                        confirmText={translate('sulu_admin.confirm')}
+                        onCancel={self.handleMovePermissionWarningCancel}
+                        onConfirm={self.handleMovePermissionWarningConfirm}
+                        open={!!self.movingRestrictedTarget}
+                        title={translate('sulu_security.move_permission_title')}
+                    >
+                        {translate('sulu_security.move_permission_warning')}
+                    </Dialog>
+                </Fragment>
+            }
+            {copyable &&
+                <SingleListOverlay
+                    adapter={adapters[0]}
+                    clearSelectionOnClose={true}
+                    confirmLoading={store.copying}
+                    listKey={store.listKey}
+                    locale={store.observableOptions.locale}
+                    metadataOptions={store.metadataOptions}
+                    onClose={self.handleCopyOverlayClose}
+                    onConfirm={self.handleCopyOverlayConfirmClick}
+                    open={self.showCopyOverlay}
+                    reloadOnOpen={true}
+                    resourceKey={store.resourceKey}
+                    title={translate('sulu_admin.move_copy_overlay_title')}
+                />
+            }
+            {orderable &&
+                <Dialog
+                    cancelText={translate('sulu_admin.cancel')}
+                    confirmLoading={store.ordering}
+                    confirmText={translate('sulu_admin.ok')}
+                    onCancel={self.handleOrderDialogCancelClick}
+                    onConfirm={self.handleOrderDialogConfirmClick}
+                    open={self.showOrderDialog}
+                    title={translate('sulu_admin.order_warning_title')}
+                >
+                    {translate('sulu_admin.order_warning_text')}
+                </Dialog>
+            }
+        </div>
+    );
+}, {
+    defaultProps: {
         actions: [],
         allowActivateForDisabledItems: true,
         copyable: true,
@@ -85,828 +402,595 @@ class List extends React.Component<Props> {
         searchable: true,
         selectable: true,
         showColumnOptions: true,
-    };
+    },
+    setup(self) {
+        self.setCurrentAdapterKey = action((adapter: string) => {
+            self.currentAdapterKey = adapter;
 
-    @observable currentAdapterKey: string;
-    @observable showCopyOverlay: boolean = false;
-    @observable showDeleteDialog: boolean = false;
-    @observable showMoveOverlay: boolean = false;
-    @observable showDeleteSelectionDialog: boolean = false;
-    @observable allowConflictDeletion: boolean = true;
-    @observable showOrderDialog: boolean = false;
-    @observable adapterOptionsOpen: boolean = false;
-    @observable columnOptionsOpen: boolean = false;
-    // a ref, because the dialog distinguishes a single resource from a list of them and mobx 4 arrays are no arrays
-    @observable.ref referencingResourcesData: (ReferencingResourcesData | Array<ReferencingResourcesData>) | null | undefined = undefined;
-    @observable dependantResourcesData: DependantResourcesData | null | undefined = undefined;
-    @observable movingRestrictedTarget: Record<string, any> | null | undefined = undefined;
-    resolveCopy: ((arg0: ResolveCopyArgument) => void) | null | undefined;
-    resolveDelete: ((arg0: ResolveDeleteArgument) => void) | null | undefined;
-    resolveMove: ((arg0: ResolveMoveArgument) => void) | null | undefined;
-    resolveOrder: ((arg0: ResolveOrderArgument) => void) | null | undefined;
-    moveId: string | null | undefined | number;
-    adapterDisposer: () => void;
-
-    static getAdapterSetting(listKey: string, userSettingsKey: string): string {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_ADAPTER].join('.');
-
-        return userStore.getPersistentSetting(key);
-    }
-
-    static setAdapterSetting(listKey: string, userSettingsKey: string, value?: any) {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_ADAPTER].join('.');
-
-        userStore.setPersistentSetting(key, value);
-    }
-
-    @computed get currentAdapter(): typeof AbstractAdapter {
-        return listAdapterRegistry.get(this.currentAdapterKey);
-    }
-
-    @computed get currentAdapterOptions(): typeof AbstractAdapter {
-        return listAdapterRegistry.getOptions(this.currentAdapterKey);
-    }
-
-    @computed get disabledIds(): Array<string | number> {
-        const {
-            disabledIds,
-            itemDisabledCondition,
-            store,
-        } = this.props;
-
-        const disabledItems = itemDisabledCondition
-            ? store.visibleItems.filter((item) => jexl.evalSync(itemDisabledCondition, item))
-            : [];
-
-        // TODO do not hardcode "id", but use some kind of metadata instead
-        return [...disabledIds, ...disabledItems.map((item) => item.id)];
-    }
-
-    @computed get showColumnOptions(): boolean {
-        return this.currentAdapter.hasColumnOptions && this.props.showColumnOptions;
-    }
-
-    constructor(props: Props) {
-        super(props);
-
-        this.validateAdapters();
-
-        const {store} = this.props;
-
-        this.adapterDisposer = intercept(this, 'currentAdapterKey', (change: IValueWillChange<any>) => {
-            List.setAdapterSetting(store.listKey, store.userSettingsKey, change.newValue);
-            return change;
-        });
-    }
-
-    componentDidUpdate(prevProps: Props) {
-        const {adapters, store, paginated} = this.props;
-        if (!equal(adapters, prevProps.adapters)) {
-            this.validateAdapters();
-        }
-
-        if (store !== prevProps.store) {
-            store.updateLoadingStrategy(new this.currentAdapter.LoadingStrategy({
-                paginated: this.currentAdapter.paginatable && paginated,
-            }));
-            store.updateStructureStrategy(new this.currentAdapter.StructureStrategy());
-        }
-    }
-
-    validateAdapters() {
-        const {adapters, store} = this.props;
-
-        adapters.forEach((adapterName) => {
-            if (!listAdapterRegistry.has(adapterName)) {
-                throw new Error(
-                    'ListAdapter with the name "' + adapterName + '" does not exist.' +
-                    'Did you forget to add it to the "listAdapterRegistry"?'
+            if (!(self.props.store.loadingStrategy instanceof self.currentAdapter.LoadingStrategy)) {
+                self.props.store.updateLoadingStrategy(
+                    new self.currentAdapter.LoadingStrategy({
+                        paginated: self.currentAdapter.paginatable && self.props.paginated,
+                    })
                 );
+            }
+
+            if (!(self.props.store.structureStrategy instanceof self.currentAdapter.StructureStrategy)) {
+                self.props.store.updateStructureStrategy(new self.currentAdapter.StructureStrategy());
             }
         });
 
-        if (!this.currentAdapterKey) {
-            const adapterKey = List.getAdapterSetting(store.listKey, store.userSettingsKey);
-            this.setCurrentAdapterKey(adapterKey || this.props.adapters[0]);
-        }
-    }
+        /** @public */
+        self.requestSelectionDelete = action((allowConflictDeletion: boolean = true) => {
+            self.showDeleteSelectionDialog = true;
+            self.allowConflictDeletion = allowConflictDeletion;
+        });
 
-    @action setCurrentAdapterKey = (adapter: string) => {
-        this.currentAdapterKey = adapter;
+        self.handleSelectionDeleteDialogConfirmClick = action(() => {
+            self.deleteSelection();
+        });
 
-        if (!(this.props.store.loadingStrategy instanceof this.currentAdapter.LoadingStrategy)) {
-            this.props.store.updateLoadingStrategy(
-                new this.currentAdapter.LoadingStrategy({
-                    paginated: this.currentAdapter.paginatable && this.props.paginated,
-                })
-            );
-        }
-
-        if (!(this.props.store.structureStrategy instanceof this.currentAdapter.StructureStrategy)) {
-            this.props.store.updateStructureStrategy(new this.currentAdapter.StructureStrategy());
-        }
-    };
-
-    /** @public */
-    @action requestSelectionDelete = (allowConflictDeletion: boolean = true) => {
-        this.showDeleteSelectionDialog = true;
-        this.allowConflictDeletion = allowConflictDeletion;
-    };
-
-    @action handleSelectionDeleteDialogConfirmClick = () => {
-        this.deleteSelection();
-    };
-
-    deleteSelection = (options: Record<string, any> = {}) => {
-        this.props.store.deleteSelectionSettled(options)
-            .then((errorResponses) => {
-                if (errorResponses.length === 0) {
-                    this.closeAllDialogs();
-
-                    return;
-                }
-
-                return Promise.all(errorResponses.map(
-                    (response) => response.json().then((data) => ({data, status: response.status}))
-                )).then((errors) => {
-                    const otherError = errors.find(({data, status}) => {
-                        return status !== 409 || data.code !== ERROR_CODE_REFERENCING_RESOURCES_FOUND;
-                    });
-
-                    if (otherError) {
-                        this.handleDeleteError(otherError.status, otherError.data);
+        self.deleteSelection = (options: Record<string, any> = {}) => {
+            self.props.store.deleteSelectionSettled(options)
+                .then((errorResponses) => {
+                    if (errorResponses.length === 0) {
+                        self.closeAllDialogs();
 
                         return;
                     }
 
-                    this.showReferencingResourcesDialog(
-                        errors.map(({data}) => ({
-                            resource: data.resource,
-                            referencingResources: data.referencingResources,
-                            referencingResourcesCount: data.referencingResourcesCount,
-                        })),
-                        () => this.deleteSelection({force: true})
-                    );
+                    return Promise.all(errorResponses.map(
+                        (response) => response.json().then((data) => ({data, status: response.status}))
+                    )).then((errors) => {
+                        const otherError = errors.find(({data, status}) => {
+                            return status !== 409 || data.code !== ERROR_CODE_REFERENCING_RESOURCES_FOUND;
+                        });
+
+                        if (otherError) {
+                            self.handleDeleteError(otherError.status, otherError.data);
+
+                            return;
+                        }
+
+                        self.showReferencingResourcesDialog(
+                            errors.map(({data}) => ({
+                                resource: data.resource,
+                                referencingResources: data.referencingResources,
+                                referencingResourcesCount: data.referencingResourcesCount,
+                            })),
+                            () => self.deleteSelection({force: true})
+                        );
+                    });
                 });
-            });
-    };
+        };
 
-    @action handleSelectionDeleteDialogCancelClick = () => {
-        this.showDeleteSelectionDialog = false;
-    };
+        self.handleSelectionDeleteDialogCancelClick = action(() => {
+            self.showDeleteSelectionDialog = false;
+        });
 
-    @action handleRequestItemDelete = (id: string | number) => {
-        this.showDeleteDialog = true;
+        self.handleRequestItemDelete = action((id: string | number) => {
+            self.showDeleteDialog = true;
 
-        const deletePromise: Promise<ResolveDeleteArgument> = new Promise((resolve) => this.resolveDelete = resolve);
-        deletePromise.then(action((response) => {
-            if (!response.deleted) {
-                this.showDeleteDialog = false;
-                return response;
-            }
-
-            this.props.store.delete(id)
-                .then(action(() => {
-                    this.showDeleteDialog = false;
-                }))
-                .catch(this.handleDeleteResponseError);
-
-            return response;
-        }));
-
-        return deletePromise;
-    };
-
-    @action closeAllDialogs = () => {
-        this.showDeleteDialog = false;
-        this.showDeleteSelectionDialog = false;
-        this.referencingResourcesData = undefined;
-        this.dependantResourcesData = undefined;
-    };
-
-    handleDeleteResponseError = (response: Record<string, any>) => {
-        response.json().then((data) => this.handleDeleteError(response.status, data));
-    };
-
-    @action showReferencingResourcesDialog = (
-        referencingResourcesData: ReferencingResourcesData | Array<ReferencingResourcesData>,
-        forceDelete: () => void
-    ) => {
-        this.closeAllDialogs();
-
-        this.referencingResourcesData = referencingResourcesData;
-
-        const promise: Promise<ResolveDeleteArgument> = new Promise(
-            (resolve) => this.resolveDelete = resolve
-        );
-
-        promise.then(action((response) => {
-            if (!response.deleted) {
-                this.closeAllDialogs();
-
-                return response;
-            }
-
-            forceDelete();
-        }));
-    };
-
-    @action handleDeleteError = (status: number, data: Record<string, any>) => {
-        const {onDeleteError} = this.props;
-
-        this.closeAllDialogs();
-
-        if (status === 409 && data.code === ERROR_CODE_REFERENCING_RESOURCES_FOUND) {
-            this.showReferencingResourcesDialog(
-                {
-                    resource: data.resource,
-                    referencingResources: data.referencingResources,
-                    referencingResourcesCount: data.referencingResourcesCount,
-                },
-                () => {
-                    this.props.store.delete(data.resource.id, {force: true})
-                        .then(this.closeAllDialogs)
-                        .catch(this.handleDeleteResponseError);
-                }
+            const deletePromise: Promise<ResolveDeleteArgument> = new Promise(
+                (resolve) => self.resolveDelete = resolve
             );
+            deletePromise.then(action((response) => {
+                if (!response.deleted) {
+                    self.showDeleteDialog = false;
+                    return response;
+                }
 
-            return;
-        }
+                self.props.store.delete(id)
+                    .then(action(() => {
+                        self.showDeleteDialog = false;
+                    }))
+                    .catch(self.handleDeleteResponseError);
 
-        if (status === 409 && data.code === ERROR_CODE_DEPENDANT_RESOURCES_FOUND) {
-            this.dependantResourcesData = {
-                dependantResourceBatches: data.dependantResourceBatches,
-                dependantResourcesCount: data.dependantResourcesCount,
-                detail: data.detail,
-                title: data.title,
-            };
+                return response;
+            }));
+
+            return deletePromise;
+        });
+
+        self.closeAllDialogs = action(() => {
+            self.showDeleteDialog = false;
+            self.showDeleteSelectionDialog = false;
+            self.referencingResourcesData = undefined;
+            self.dependantResourcesData = undefined;
+        });
+
+        self.handleDeleteResponseError = (response: Record<string, any>) => {
+            response.json().then((data) => self.handleDeleteError(response.status, data));
+        };
+
+        self.showReferencingResourcesDialog = action((
+            referencingResourcesData: ReferencingResourcesData | Array<ReferencingResourcesData>,
+            forceDelete: () => void
+        ) => {
+            self.closeAllDialogs();
+
+            self.referencingResourcesData = referencingResourcesData;
 
             const promise: Promise<ResolveDeleteArgument> = new Promise(
-                (resolve) => this.resolveDelete = resolve
+                (resolve) => self.resolveDelete = resolve
             );
 
             promise.then(action((response) => {
                 if (!response.deleted) {
-                    this.closeAllDialogs();
+                    self.closeAllDialogs();
 
                     return response;
                 }
 
-                this.props.store.delete(data.resource.id)
-                    .then(this.closeAllDialogs)
-                    .catch(this.handleDeleteResponseError);
+                forceDelete();
             }));
+        });
 
-            return;
-        }
+        self.handleDeleteError = action((status: number, data: Record<string, any>) => {
+            const {onDeleteError} = self.props;
 
-        if (onDeleteError) {
-            onDeleteError(data);
-        }
-    };
+            self.closeAllDialogs();
 
-    @action handleDeleteDialogConfirmClick = () => {
-        if (!this.resolveDelete) {
-            throw new Error('The resolveDelete function is not set. This should not happen, and is likely a bug.');
-        }
+            if (status === 409 && data.code === ERROR_CODE_REFERENCING_RESOURCES_FOUND) {
+                self.showReferencingResourcesDialog(
+                    {
+                        resource: data.resource,
+                        referencingResources: data.referencingResources,
+                        referencingResourcesCount: data.referencingResourcesCount,
+                    },
+                    () => {
+                        self.props.store.delete(data.resource.id, {force: true})
+                            .then(self.closeAllDialogs)
+                            .catch(self.handleDeleteResponseError);
+                    }
+                );
 
-        this.resolveDelete({deleted: true});
-    };
-
-    @action handleDeleteDialogCancelClick = () => {
-        if (!this.resolveDelete) {
-            throw new Error('The resolveDelete function is not set. This should not happen, and is likely a bug.');
-        }
-
-        this.resolveDelete({deleted: false});
-    };
-
-    @action handleRequestItemMove = (id: string | number) => {
-        this.moveId = id;
-        this.showMoveOverlay = true;
-
-        const movePromise: Promise<ResolveMoveArgument> = new Promise((resolve) => this.resolveMove = resolve);
-        movePromise.then(action((response) => {
-            if (!response.moved || !response.parent) {
-                this.showMoveOverlay = false;
-                this.moveId = undefined;
-                return response;
+                return;
             }
 
-            if (!this.moveId) {
+            if (status === 409 && data.code === ERROR_CODE_DEPENDANT_RESOURCES_FOUND) {
+                self.dependantResourcesData = {
+                    dependantResourceBatches: data.dependantResourceBatches,
+                    dependantResourcesCount: data.dependantResourcesCount,
+                    detail: data.detail,
+                    title: data.title,
+                };
+
+                const promise: Promise<ResolveDeleteArgument> = new Promise(
+                    (resolve) => self.resolveDelete = resolve
+                );
+
+                promise.then(action((response) => {
+                    if (!response.deleted) {
+                        self.closeAllDialogs();
+
+                        return response;
+                    }
+
+                    self.props.store.delete(data.resource.id)
+                        .then(self.closeAllDialogs)
+                        .catch(self.handleDeleteResponseError);
+                }));
+
+                return;
+            }
+
+            if (onDeleteError) {
+                onDeleteError(data);
+            }
+        });
+
+        self.handleDeleteDialogConfirmClick = action(() => {
+            if (!self.resolveDelete) {
+                throw new Error('The resolveDelete function is not set. This should not happen, and is likely a bug.');
+            }
+
+            self.resolveDelete({deleted: true});
+        });
+
+        self.handleDeleteDialogCancelClick = action(() => {
+            if (!self.resolveDelete) {
+                throw new Error('The resolveDelete function is not set. This should not happen, and is likely a bug.');
+            }
+
+            self.resolveDelete({deleted: false});
+        });
+
+        self.handleRequestItemMove = action((id: string | number) => {
+            self.moveId = id;
+            self.showMoveOverlay = true;
+
+            const movePromise: Promise<ResolveMoveArgument> = new Promise((resolve) => self.resolveMove = resolve);
+            movePromise.then(action((response) => {
+                if (!response.moved || !response.parent) {
+                    self.showMoveOverlay = false;
+                    self.moveId = undefined;
+                    return response;
+                }
+
+                if (!self.moveId) {
+                    throw new Error('The moveId is not set. This should not happen and is likely a bug.');
+                }
+
+                // TODO do not hardcode "id", but use some kind of metadata instead
+                self.props.store.move(self.moveId, response.parent.id).then(action(() => {
+                    self.moveId = undefined;
+                    self.showMoveOverlay = false;
+                }));
+
+                return response;
+            }));
+
+            return movePromise;
+        });
+
+        self.handleMoveOverlayConfirmClick = action((parent: Record<string, any>) => {
+            if (!self.moveId) {
                 throw new Error('The moveId is not set. This should not happen and is likely a bug.');
             }
 
-            // TODO do not hardcode "id", but use some kind of metadata instead
-            this.props.store.move(this.moveId, response.parent.id).then(action(() => {
-                this.moveId = undefined;
-                this.showMoveOverlay = false;
-            }));
+            const element = self.props.store.findById(self.moveId);
 
-            return response;
-        }));
+            if (!element) {
+                throw new Error('The moveId does not refer to an element. This should not happen and is likely a bug.');
+            }
 
-        return movePromise;
-    };
+            if (!element._hasPermissions && !parent._hasPermissions) {
+                if (!self.resolveMove) {
+                    throw new Error(
+                        'The resolveMove function is not set. This should not happen, and is likely a bug.'
+                    );
+                }
 
-    @action handleMoveOverlayConfirmClick = (parent: Record<string, any>) => {
-        if (!this.moveId) {
-            throw new Error('The moveId is not set. This should not happen and is likely a bug.');
-        }
+                self.resolveMove({moved: true, parent});
+            } else {
+                self.movingRestrictedTarget = parent;
+            }
+        });
 
-        const element = this.props.store.findById(this.moveId);
-
-        if (!element) {
-            throw new Error('The moveId does not refer to an element. This should not happen and is likely a bug.');
-        }
-
-        if (!element._hasPermissions && !parent._hasPermissions) {
-            if (!this.resolveMove) {
+        self.handleMoveOverlayClose = action(() => {
+            if (!self.resolveMove) {
                 throw new Error('The resolveMove function is not set. This should not happen, and is likely a bug.');
             }
 
-            this.resolveMove({moved: true, parent});
-        } else {
-            this.movingRestrictedTarget = parent;
-        }
-    };
-
-    @action handleMoveOverlayClose = () => {
-        if (!this.resolveMove) {
-            throw new Error('The resolveMove function is not set. This should not happen, and is likely a bug.');
-        }
-
-        this.resolveMove({moved: false});
-    };
-
-    @action handleMovePermissionWarningConfirm = () => {
-        if (!this.resolveMove) {
-            throw new Error('The resolveMove function is not set. This should not happen, and is likely a bug.');
-        }
-
-        this.resolveMove({moved: true, parent: this.movingRestrictedTarget});
-        this.movingRestrictedTarget = undefined;
-    };
-
-    @action handleMovePermissionWarningCancel = () => {
-        this.movingRestrictedTarget = undefined;
-    };
-
-    @action handleRequestItemCopy = (id: string | number) => {
-        this.showCopyOverlay = true;
-
-        const copyPromise: Promise<ResolveCopyArgument> = new Promise((resolve) => this.resolveCopy = resolve);
-        copyPromise.then(action((response) => {
-            if (!response.copied) {
-                this.showCopyOverlay = false;
-                return response;
-            }
-
-            // TODO do not hardcode "id", but use some kind of metadata instead
-            this.props.store.copy(id, response.parent.id, this.props?.onCopyFinished)
-                .then(action(() => {
-                    this.showCopyOverlay = false;
-                }))
-                .catch(this.handleCopyResponseError);
-
-            return response;
-        }));
-
-        return copyPromise;
-    };
-
-    @action handleCopyResponseError = (response: Record<string, any>) => {
-        const {onCopyError} = this.props;
-
-        this.showCopyOverlay = false;
-
-        response.json().then((data) => {
-            if (onCopyError) {
-                onCopyError(data);
-            }
+            self.resolveMove({moved: false});
         });
-    };
 
-    @action handleCopyOverlayConfirmClick = (parent: Record<string, any>) => {
-        if (!this.resolveCopy) {
-            throw new Error('The resolveCopy function is not set. This should not happen, and is likely a bug.');
-        }
-
-        this.resolveCopy({copied: true, parent});
-    };
-
-    @action handleCopyOverlayClose = () => {
-        if (!this.resolveCopy) {
-            throw new Error('The resolveCopy function is not set. This should not happen, and is likely a bug.');
-        }
-
-        this.resolveCopy({copied: false});
-    };
-
-    @action handleRequestItemOrder = (id: string | number, position: number) => {
-        this.showOrderDialog = true;
-
-        const orderPromise: Promise<ResolveOrderArgument> = new Promise((resolve) => this.resolveOrder = resolve);
-        orderPromise.then(action((response) => {
-            if (!response.ordered) {
-                this.showOrderDialog = false;
-                return response;
+        self.handleMovePermissionWarningConfirm = action(() => {
+            if (!self.resolveMove) {
+                throw new Error('The resolveMove function is not set. This should not happen, and is likely a bug.');
             }
 
-            this.props.store.order(id, position).then(action(() => {
-                this.showOrderDialog = false;
+            self.resolveMove({moved: true, parent: self.movingRestrictedTarget});
+            self.movingRestrictedTarget = undefined;
+        });
+
+        self.handleMovePermissionWarningCancel = action(() => {
+            self.movingRestrictedTarget = undefined;
+        });
+
+        self.handleRequestItemCopy = action((id: string | number) => {
+            self.showCopyOverlay = true;
+
+            const copyPromise: Promise<ResolveCopyArgument> = new Promise((resolve) => self.resolveCopy = resolve);
+            copyPromise.then(action((response) => {
+                if (!response.copied) {
+                    self.showCopyOverlay = false;
+                    return response;
+                }
+
+                // TODO do not hardcode "id", but use some kind of metadata instead
+                self.props.store.copy(id, response.parent!.id, self.props?.onCopyFinished)
+                    .then(action(() => {
+                        self.showCopyOverlay = false;
+                    }))
+                    .catch(self.handleCopyResponseError);
+
+                return response;
             }));
 
-            return response;
-        }));
-
-        return orderPromise;
-    };
-
-    @action handleOrderDialogConfirmClick = () => {
-        if (!this.resolveOrder) {
-            throw new Error('The resolveOrder function is not set. This should not happen, and is likely a bug.');
-        }
-
-        this.resolveOrder({ordered: true});
-    };
-
-    @action handleOrderDialogCancelClick = () => {
-        if (!this.resolveOrder) {
-            throw new Error('The resolveOrder function is not set. This should not happen, and is likely a bug.');
-        }
-
-        this.resolveOrder({ordered: false});
-    };
-
-    handlePageChange = (page: number) => {
-        this.props.store.setPage(page);
-    };
-
-    handleLimitChange = (limit: number) => {
-        this.props.store.setLimit(limit);
-    };
-
-    handleSort = (column: string, order: SortOrder) => {
-        this.props.store.sort(column, order);
-    };
-
-    handleSearch = (search?: string | null | undefined) => {
-        this.props.store.search(search);
-    };
-
-    handleFilterChange = (filter: {[key: string]: unknown}) => {
-        this.props.store.filter(filter);
-    };
-
-    handleItemSelectionChange = (id: string | number, selected?: boolean) => {
-        const {store} = this.props;
-        const row = store.findById(id);
-
-        if (!row) {
-            return;
-        }
-
-        selected ? store.select(row) : store.deselect(row);
-    };
-
-    handleAllSelectionChange = (selected?: boolean) => {
-        const {store} = this.props;
-
-        store.visibleItems.forEach((item) => {
-            // TODO do not hardcode "id", but use some kind of metadata instead
-            if (!this.disabledIds.includes(item.id)) {
-                selected ? store.select(item) : store.deselect(item);
-            }
+            return copyPromise;
         });
-    };
 
-    handleAdapterChange = (adapter: string) => {
-        this.setCurrentAdapterKey(adapter);
-    };
+        self.handleCopyResponseError = action((response: Record<string, any>) => {
+            const {onCopyError} = self.props;
 
-    handleItemActivate = (id?: string | null | undefined | number) => {
-        const {allowActivateForDisabledItems, store} = this.props;
+            self.showCopyOverlay = false;
 
-        if (!allowActivateForDisabledItems && this.disabledIds.includes(id)) {
-            return;
-        }
+            response.json().then((data) => {
+                if (onCopyError) {
+                    onCopyError(data);
+                }
+            });
+        });
 
-        store.activate(id);
-    };
-
-    handleItemDeactivate = (id: string | number) => {
-        this.props.store.deactivate(id);
-    };
-
-    @action handleAdapterOptionsButtonClick = () => {
-        this.adapterOptionsOpen = !this.adapterOptionsOpen;
-    };
-
-    @action handleAdapterOptionsClose = () => {
-        this.adapterOptionsOpen = false;
-    };
-
-    @action handleColumnOptionsOpen = () => {
-        this.columnOptionsOpen = true;
-    };
-
-    @action handleColumnOptionsClose = () => {
-        this.columnOptionsOpen = false;
-    };
-
-    @action handleColumnOptionsChange = (schema: Schema) => {
-        this.columnOptionsOpen = false;
-        this.props.store.changeUserSchema(schema);
-    };
-
-    renderDeleteReferencedResourceDialog() {
-        if (!this.referencingResourcesData) {
-            return null;
-        }
-
-        const {store} = this.props;
-
-        return (
-            <DeleteReferencedResourceDialog
-                allowDeletion={this.allowConflictDeletion}
-                confirmLoading={store.deleting || store.deletingSelection}
-                onCancel={this.handleDeleteDialogCancelClick}
-                onConfirm={this.handleDeleteDialogConfirmClick}
-                referencingResourcesData={this.referencingResourcesData}
-            />
-        );
-    }
-
-    @computed get deleteDependantResourcesDialogRequestOptions() {
-        const {store} = this.props;
-
-        return store.queryOptions;
-    }
-
-    renderDeleteDependantResourcesDialog() {
-        if (!this.dependantResourcesData) {
-            return null;
-        }
-
-        return (
-            <DeleteDependantResourcesDialog
-                dependantResourcesData={this.dependantResourcesData}
-                onCancel={this.handleDeleteDialogCancelClick}
-                onFinish={this.handleDeleteDialogConfirmClick}
-                requestOptions={this.deleteDependantResourcesDialogRequestOptions}
-            />
-        );
-    }
-
-    render() {
-        const {
-            actions,
-            adapters,
-            copyable,
-            deletable,
-            disabled,
-            header,
-            itemActionsProvider,
-            movable,
-            onItemClick,
-            onItemAdd,
-            paginated,
-            orderable,
-            adapterOptions,
-            selectable,
-            store,
-            toolbarClassName,
-        } = this.props;
-
-        const {
-            filterableFields,
-            loading,
-            schemaLoading,
-            userSchema,
-        } = store;
-
-        const Adapter = this.currentAdapter;
-
-        const listClass = classNames(
-            listStyles.list,
-            {
-                [listStyles.disabled]: disabled,
+        self.handleCopyOverlayConfirmClick = action((parent: Record<string, any>) => {
+            if (!self.resolveCopy) {
+                throw new Error('The resolveCopy function is not set. This should not happen, and is likely a bug.');
             }
-        );
 
-        const toolbarClass = classNames(
-            listStyles.toolbar,
-            toolbarClassName
-        );
+            self.resolveCopy({copied: true, parent});
+        });
 
-        const searchable = this.props.searchable && Adapter.searchable;
-        const filterable = this.props.filterable && filterableFields && Object.keys(filterableFields).length > 0;
+        self.handleCopyOverlayClose = action(() => {
+            if (!self.resolveCopy) {
+                throw new Error('The resolveCopy function is not set. This should not happen, and is likely a bug.');
+            }
 
-        const hasToolbar = searchable || filterable || actions.length || this.showColumnOptions || adapters.length > 1;
+            self.resolveCopy({copied: false});
+        });
 
-        if (store.forbidden) {
-            return <Hint icon="su-lock" title={translate('sulu_admin.no_permissions')} />;
-        }
+        self.handleRequestItemOrder = action((id: string | number, position: number) => {
+            self.showOrderDialog = true;
 
-        return (
-            <div className={listStyles.listContainer}>
-                {header}
-                {!schemaLoading && hasToolbar &&
-                    <div className={toolbarClass}>
-                        <div className={listStyles.toolbarLeft}>
-                            {searchable &&
-                                <Search onSearch={this.handleSearch} value={store.searchTerm.get()} />
-                            }
-                            {filterable &&
-                                <FieldFilter
-                                    fields={filterableFields || {}}
-                                    onChange={this.handleFilterChange}
-                                    value={store.filterOptions.get()}
-                                />
-                            }
-                        </div>
-                        <div className={listStyles.toolbarRight}>
-                            {actions.map((action, index) => {
-                                const handleClick = action.onClick;
-
-                                return (
-                                    <Button
-                                        disabled={action.disabled}
-                                        icon={action.icon}
-                                        key={index}
-                                        onClick={handleClick}
-                                        skin="icon"
-                                    >
-                                        {action.label}
-                                    </Button>
-                                );
-                            })}
-                            {this.showColumnOptions &&
-                                <Fragment>
-                                    <ArrowMenu
-                                        anchorElement={
-                                            <div>
-                                                <Button
-                                                    icon="su-sort"
-                                                    onClick={this.handleAdapterOptionsButtonClick}
-                                                    showDropdownIcon={true}
-                                                    skin="icon"
-                                                />
-                                            </div>
-                                        }
-                                        onClose={this.handleAdapterOptionsClose}
-                                        open={this.adapterOptionsOpen}
-                                    >
-                                        <ArrowMenu.Section>
-                                            <ArrowMenu.Action onClick={this.handleColumnOptionsOpen}>
-                                                {translate('sulu_admin.column_options')}
-                                            </ArrowMenu.Action>
-                                        </ArrowMenu.Section>
-                                    </ArrowMenu>
-                                    <ColumnOptionsOverlay
-                                        onClose={this.handleColumnOptionsClose}
-                                        onConfirm={this.handleColumnOptionsChange}
-                                        open={this.columnOptionsOpen}
-                                        schema={userSchema}
-                                    />
-                                </Fragment>
-                            }
-                            <AdapterSwitch
-                                adapters={adapters}
-                                currentAdapter={this.currentAdapterKey}
-                                onAdapterChange={this.handleAdapterChange}
-                            />
-                        </div>
-                    </div>
+            const orderPromise: Promise<ResolveOrderArgument> = new Promise((resolve) => self.resolveOrder = resolve);
+            orderPromise.then(action((response) => {
+                if (!response.ordered) {
+                    self.showOrderDialog = false;
+                    return response;
                 }
-                <div className={listClass}>
-                    {loading && store.pageCount === 0
-                        ? <Loader className={listStyles.loader} />
-                        : <Adapter
-                            active={store.active.get()}
-                            activeItems={store.activeItems}
-                            adapterOptions={adapterOptions ? adapterOptions[this.currentAdapterKey] : undefined}
-                            data={store.data}
-                            disabledIds={this.disabledIds}
-                            itemActionsProvider={itemActionsProvider}
-                            limit={store.limit.get()}
-                            loading={loading}
-                            onAllSelectionChange={selectable ? this.handleAllSelectionChange : undefined}
-                            onItemActivate={this.handleItemActivate}
-                            onItemAdd={onItemAdd}
-                            onItemClick={onItemClick}
-                            onItemDeactivate={this.handleItemDeactivate}
-                            onItemSelectionChange={selectable ? this.handleItemSelectionChange : undefined}
-                            onLimitChange={this.handleLimitChange}
-                            onPageChange={this.handlePageChange}
-                            onRequestItemCopy={copyable ? this.handleRequestItemCopy : undefined}
-                            onRequestItemDelete={deletable ? this.handleRequestItemDelete : undefined}
-                            onRequestItemMove={movable ? this.handleRequestItemMove : undefined}
-                            onRequestItemOrder={orderable ? this.handleRequestItemOrder : undefined}
-                            onSort={this.handleSort}
-                            options={this.currentAdapterOptions}
-                            page={store.getPage()}
-                            pageCount={store.pageCount}
-                            paginated={paginated}
-                            schema={store.userSchema}
-                            selections={store.selectionIds}
-                            sortColumn={store.sortColumn.get()}
-                            sortOrder={store.sortOrder.get()}
-                        />
-                    }
-                </div>
-                <Dialog
-                    cancelText={translate('sulu_admin.cancel')}
-                    confirmLoading={store.deletingSelection}
-                    confirmText={translate('sulu_admin.ok')}
-                    onCancel={this.handleSelectionDeleteDialogCancelClick}
-                    onConfirm={this.handleSelectionDeleteDialogConfirmClick}
-                    open={this.showDeleteSelectionDialog}
-                    title={translate('sulu_admin.delete_warning_title')}
-                >
-                    {translate('sulu_admin.delete_selection_warning_text', {count: store.selections.length})}
-                </Dialog>
-                {deletable &&
-                    <Fragment>
-                        <Dialog
-                            cancelText={translate('sulu_admin.cancel')}
-                            confirmLoading={store.deleting}
-                            confirmText={translate('sulu_admin.ok')}
-                            onCancel={this.handleDeleteDialogCancelClick}
-                            onConfirm={this.handleDeleteDialogConfirmClick}
-                            open={this.showDeleteDialog}
-                            title={translate('sulu_admin.delete_warning_title')}
-                        >
-                            {translate('sulu_admin.delete_warning_text')}
-                        </Dialog>
-                        {this.renderDeleteReferencedResourceDialog()}
-                        {this.renderDeleteDependantResourcesDialog()}
-                    </Fragment>
+
+                self.props.store.order(id, position).then(action(() => {
+                    self.showOrderDialog = false;
+                }));
+
+                return response;
+            }));
+
+            return orderPromise;
+        });
+
+        self.handleOrderDialogConfirmClick = action(() => {
+            if (!self.resolveOrder) {
+                throw new Error('The resolveOrder function is not set. This should not happen, and is likely a bug.');
+            }
+
+            self.resolveOrder({ordered: true});
+        });
+
+        self.handleOrderDialogCancelClick = action(() => {
+            if (!self.resolveOrder) {
+                throw new Error('The resolveOrder function is not set. This should not happen, and is likely a bug.');
+            }
+
+            self.resolveOrder({ordered: false});
+        });
+
+        self.handlePageChange = (page: number) => {
+            self.props.store.setPage(page);
+        };
+
+        self.handleLimitChange = (limit: number) => {
+            self.props.store.setLimit(limit);
+        };
+
+        self.handleSort = (column: string, order: SortOrder) => {
+            self.props.store.sort(column, order);
+        };
+
+        self.handleSearch = (search?: string | null | undefined) => {
+            self.props.store.search(search);
+        };
+
+        self.handleFilterChange = (filter: {[key: string]: unknown}) => {
+            self.props.store.filter(filter);
+        };
+
+        self.handleItemSelectionChange = (id: string | number, selected?: boolean) => {
+            const {store} = self.props;
+            const row = store.findById(id);
+
+            if (!row) {
+                return;
+            }
+
+            selected ? store.select(row) : store.deselect(row);
+        };
+
+        self.handleAllSelectionChange = (selected?: boolean) => {
+            const {store} = self.props;
+
+            store.visibleItems.forEach((item) => {
+                // TODO do not hardcode "id", but use some kind of metadata instead
+                if (!self.disabledIds.includes(item.id)) {
+                    selected ? store.select(item) : store.deselect(item);
                 }
-                {movable &&
-                    <Fragment>
-                        <SingleListOverlay
-                            adapter={adapters[0]}
-                            allowActivateForDisabledItems={false}
-                            clearSelectionOnClose={true}
-                            confirmLoading={store.movingSelection || store.moving}
-                            disabledIds={this.moveId ? [this.moveId] : []}
-                            listKey={store.listKey}
-                            locale={store.observableOptions.locale}
-                            metadataOptions={store.metadataOptions}
-                            onClose={this.handleMoveOverlayClose}
-                            onConfirm={this.handleMoveOverlayConfirmClick}
-                            open={this.showMoveOverlay}
-                            options={store.options}
-                            reloadOnOpen={true}
-                            resourceKey={store.resourceKey}
-                            title={translate('sulu_admin.move_copy_overlay_title')}
-                        />
-                        <Dialog
-                            cancelText={translate('sulu_admin.cancel')}
-                            confirmText={translate('sulu_admin.confirm')}
-                            onCancel={this.handleMovePermissionWarningCancel}
-                            onConfirm={this.handleMovePermissionWarningConfirm}
-                            open={!!this.movingRestrictedTarget}
-                            title={translate('sulu_security.move_permission_title')}
-                        >
-                            {translate('sulu_security.move_permission_warning')}
-                        </Dialog>
-                    </Fragment>
+            });
+        };
+
+        self.handleAdapterChange = (adapter: string) => {
+            self.setCurrentAdapterKey(adapter);
+        };
+
+        self.handleItemActivate = (id?: string | null | undefined | number) => {
+            const {allowActivateForDisabledItems, store} = self.props;
+
+            if (!allowActivateForDisabledItems && self.disabledIds.includes(id as string | number)) {
+                return;
+            }
+
+            store.activate(id);
+        };
+
+        self.handleItemDeactivate = (id: string | number) => {
+            self.props.store.deactivate(id);
+        };
+
+        self.handleAdapterOptionsButtonClick = action(() => {
+            self.adapterOptionsOpen = !self.adapterOptionsOpen;
+        });
+
+        self.handleAdapterOptionsClose = action(() => {
+            self.adapterOptionsOpen = false;
+        });
+
+        self.handleColumnOptionsOpen = action(() => {
+            self.columnOptionsOpen = true;
+        });
+
+        self.handleColumnOptionsClose = action(() => {
+            self.columnOptionsOpen = false;
+        });
+
+        self.handleColumnOptionsChange = action((schema: Schema) => {
+            self.columnOptionsOpen = false;
+            self.props.store.changeUserSchema(schema);
+        });
+
+        self.validateAdapters();
+
+        const {store} = self.props;
+
+        self.adapterDisposer = intercept(self, 'currentAdapterKey', (change: IValueWillChange<any>) => {
+            List.setAdapterSetting(store.listKey, store.userSettingsKey, change.newValue);
+            return change;
+        });
+    },
+    methods: {
+        currentAdapterKey: undefined,
+        showCopyOverlay: false,
+        showDeleteDialog: false,
+        showMoveOverlay: false,
+        showDeleteSelectionDialog: false,
+        allowConflictDeletion: true,
+        showOrderDialog: false,
+        adapterOptionsOpen: false,
+        columnOptionsOpen: false,
+        // a ref, because the dialog distinguishes a single resource from a list of them and mobx 4 arrays are no arrays
+        referencingResourcesData: undefined,
+        dependantResourcesData: undefined,
+        movingRestrictedTarget: undefined,
+
+        componentDidUpdate(prevProps: Props) {
+            const {adapters, store, paginated} = this.props;
+            if (!equal(adapters, prevProps.adapters)) {
+                this.validateAdapters();
+            }
+
+            if (store !== prevProps.store) {
+                store.updateLoadingStrategy(new this.currentAdapter.LoadingStrategy({
+                    paginated: this.currentAdapter.paginatable && paginated,
+                }));
+                store.updateStructureStrategy(new this.currentAdapter.StructureStrategy());
+            }
+        },
+
+        get currentAdapter(): ListAdapter {
+            return listAdapterRegistry.get(this.currentAdapterKey);
+        },
+
+        get currentAdapterOptions(): Record<string, any> {
+            return listAdapterRegistry.getOptions(this.currentAdapterKey);
+        },
+
+        get disabledIds(): Array<string | number> {
+            const {
+                disabledIds,
+                itemDisabledCondition,
+                store,
+            } = this.props;
+
+            const disabledItems = itemDisabledCondition
+                ? store.visibleItems.filter((item) => jexl.evalSync(itemDisabledCondition, item))
+                : [];
+
+            // TODO do not hardcode "id", but use some kind of metadata instead
+            return [...disabledIds, ...disabledItems.map((item) => item.id)];
+        },
+
+        get showColumnOptions(): boolean {
+            return this.currentAdapter.hasColumnOptions && this.props.showColumnOptions;
+        },
+
+        validateAdapters() {
+            const {adapters, store} = this.props;
+
+            adapters.forEach((adapterName) => {
+                if (!listAdapterRegistry.has(adapterName)) {
+                    throw new Error(
+                        'ListAdapter with the name "' + adapterName + '" does not exist.' +
+                        'Did you forget to add it to the "listAdapterRegistry"?'
+                    );
                 }
-                {copyable &&
-                    <SingleListOverlay
-                        adapter={adapters[0]}
-                        clearSelectionOnClose={true}
-                        confirmLoading={store.copying}
-                        listKey={store.listKey}
-                        locale={store.observableOptions.locale}
-                        metadataOptions={store.metadataOptions}
-                        onClose={this.handleCopyOverlayClose}
-                        onConfirm={this.handleCopyOverlayConfirmClick}
-                        open={this.showCopyOverlay}
-                        reloadOnOpen={true}
-                        resourceKey={store.resourceKey}
-                        title={translate('sulu_admin.move_copy_overlay_title')}
-                    />
-                }
-                {orderable &&
-                    <Dialog
-                        cancelText={translate('sulu_admin.cancel')}
-                        confirmLoading={store.ordering}
-                        confirmText={translate('sulu_admin.ok')}
-                        onCancel={this.handleOrderDialogCancelClick}
-                        onConfirm={this.handleOrderDialogConfirmClick}
-                        open={this.showOrderDialog}
-                        title={translate('sulu_admin.order_warning_title')}
-                    >
-                        {translate('sulu_admin.order_warning_text')}
-                    </Dialog>
-                }
-            </div>
-        );
-    }
-}
+            });
+
+            if (!this.currentAdapterKey) {
+                const adapterKey = List.getAdapterSetting(store.listKey, store.userSettingsKey);
+                this.setCurrentAdapterKey(adapterKey || this.props.adapters[0]);
+            }
+        },
+
+        renderDeleteReferencedResourceDialog() {
+            if (!this.referencingResourcesData) {
+                return null;
+            }
+
+            const {store} = this.props;
+
+            return (
+                <DeleteReferencedResourceDialog
+                    allowDeletion={this.allowConflictDeletion}
+                    confirmLoading={store.deleting || store.deletingSelection}
+                    onCancel={this.handleDeleteDialogCancelClick}
+                    onConfirm={this.handleDeleteDialogConfirmClick}
+                    referencingResourcesData={this.referencingResourcesData}
+                />
+            );
+        },
+
+        get deleteDependantResourcesDialogRequestOptions(): Record<string, any> {
+            const {store} = this.props;
+
+            return store.queryOptions;
+        },
+
+        renderDeleteDependantResourcesDialog() {
+            if (!this.dependantResourcesData) {
+                return null;
+            }
+
+            return (
+                <DeleteDependantResourcesDialog
+                    dependantResourcesData={this.dependantResourcesData}
+                    onCancel={this.handleDeleteDialogCancelClick}
+                    onFinish={this.handleDeleteDialogConfirmClick}
+                    requestOptions={this.deleteDependantResourcesDialogRequestOptions}
+                />
+            );
+        },
+    },
+    statics: {
+        getAdapterSetting(listKey: string, userSettingsKey: string): string {
+            const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_ADAPTER].join('.');
+
+            return userStore.getPersistentSetting(key);
+        },
+        setAdapterSetting(listKey: string, userSettingsKey: string, value?: any) {
+            const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_ADAPTER].join('.');
+
+            userStore.setPersistentSetting(key, value);
+        },
+    },
+});
+
+decorate(List, {
+    currentAdapterKey: observable,
+    showCopyOverlay: observable,
+    showDeleteDialog: observable,
+    showMoveOverlay: observable,
+    showDeleteSelectionDialog: observable,
+    allowConflictDeletion: observable,
+    showOrderDialog: observable,
+    adapterOptionsOpen: observable,
+    columnOptionsOpen: observable,
+    referencingResourcesData: observable.ref,
+    dependantResourcesData: observable,
+    movingRestrictedTarget: observable,
+    currentAdapter: computed,
+    currentAdapterOptions: computed,
+    disabledIds: computed,
+    showColumnOptions: computed,
+    deleteDependantResourcesDialogRequestOptions: computed,
+});
 
 export default List;

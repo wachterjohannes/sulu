@@ -98,7 +98,7 @@ test('Return null as item config when user has no id yet', () => {
 
 test('Open the dialog when the button is clicked and reset when confirmed', () => {
     const resetTwoFactorPromise = Promise.resolve({});
-    ResourceRequester.post.mockReturnValue(resetTwoFactorPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(resetTwoFactorPromise);
 
     const toolbarAction = createResetTwoFactorToolbarAction();
     toolbarAction.resourceFormStore.resourceStore.loading = false;

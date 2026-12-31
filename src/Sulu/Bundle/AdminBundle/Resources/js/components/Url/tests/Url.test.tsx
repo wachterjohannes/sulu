@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import log from 'loglevel';
 import Url from '../Url';
@@ -307,4 +307,17 @@ test('Should call onProtocolChange when protocol is changed', async() => {
     await user.click(screen.getByRole('button', {name: 'https://'}));
 
     expect(protocolChangeSpy).toHaveBeenLastCalledWith('https://');
+});
+
+test('A subclass can override callChangeCallback', () => {
+    const spy = jest.fn();
+    class ExtendedUrl extends (Url as any) {
+        callChangeCallback = spy;
+    }
+    const Component = ExtendedUrl as unknown as typeof Url;
+    render(<Component onChange={jest.fn()} value={undefined} />);
+
+    fireEvent.change(screen.getByRole('textbox'), {target: {value: 'http://sulu.io'}});
+
+    expect(spy).toHaveBeenCalled();
 });

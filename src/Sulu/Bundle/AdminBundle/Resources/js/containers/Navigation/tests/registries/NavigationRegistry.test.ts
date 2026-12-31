@@ -110,5 +110,5 @@ test('Get should return the correct item', () => {
     navigationRegistry.set(items);
 
     expect(navigationRegistry.get('111')).toBe(items[0]);
-    expect(navigationRegistry.get('555')).toBe(items[2].items[1]);
+    expect(navigationRegistry.get('555')).toBe(items[2].items?.[1]);
 });

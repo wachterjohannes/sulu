@@ -13,7 +13,8 @@ test.each([
     [undefined, 'parameters'],
     [4, 'object'],
 ])('Throw error if "%s" is passed as a parameter', (parameters, errorMessage) => {
-    const selectFieldFilterType = new SelectFieldFilterType(jest.fn(), parameters, undefined);
+    // the wrong types are passed on purpose
+    const selectFieldFilterType = new SelectFieldFilterType(jest.fn(), parameters as any, undefined);
     expect(() => selectFieldFilterType.getFormNode()).toThrow(errorMessage);
 });
 

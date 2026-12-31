@@ -52,3 +52,24 @@ test('Change event should be called correctly', async() => {
 
     expect(handleChange).toHaveBeenCalledWith('sulu_blog');
 });
+
+test('Call displayValue of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomWebspaceSelect extends WebspaceSelect {
+        get displayValue() {
+            overrideSpy();
+
+            return super.displayValue;
+        }
+    }
+
+    render(
+        <CustomWebspaceSelect onChange={jest.fn()} value="sulu">
+            <WebspaceSelect.Item value="sulu">Sulu</WebspaceSelect.Item>
+            <WebspaceSelect.Item value="sulu_blog">Sulu Blog</WebspaceSelect.Item>
+            <WebspaceSelect.Item value="sulu_doc">Sulu Doc</WebspaceSelect.Item>
+        </CustomWebspaceSelect>
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

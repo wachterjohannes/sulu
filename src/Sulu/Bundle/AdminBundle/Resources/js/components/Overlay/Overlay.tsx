@@ -1,9 +1,9 @@
 import classNames from 'classnames';
 import Mousetrap from 'mousetrap';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
 import React, {Fragment} from 'react';
 import {Portal} from 'react-portal';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import Button from '../Button';
 import {afterElementsRendered} from '../../utils/DOM';
@@ -35,166 +35,172 @@ type Props = {
 const CLOSE_ICON = 'su-times';
 const CLOSE_OVERLAY_KEY = 'esc';
 
-@observer
-class Overlay extends React.Component<Props> {
-    static defaultProps = {
+interface OverlaySelf {
+    close: () => void,
+    handleIconClick: () => void,
+    handleTransitionEnd: () => void,
+    open: boolean,
+    props: Props,
+    visible: boolean,
+}
+
+const Overlay = extendable(function Overlay({
+    actions,
+    children,
+    closable,
+    confirmDisabled,
+    confirmLoading,
+    confirmText,
+    onConfirm,
+    onSnackbarClick,
+    onSnackbarCloseClick,
+    size,
+    snackbarMessage,
+    snackbarType,
+    title,
+}: Props, self: OverlaySelf) {
+    const footerVisible = onConfirm !== undefined || actions.length > 0;
+
+    const {open, visible} = self;
+
+    const containerClass = classNames(
+        overlayStyles.container,
+        {
+            [overlayStyles.isDown]: open,
+        }
+    );
+
+    const overlayClass = classNames(
+        overlayStyles.overlay,
+        size && overlayStyles[size]
+    );
+
+    return (
+        <Fragment>
+            {visible &&
+                <Portal>
+                    <Backdrop />
+                    <div
+                        className={containerClass}
+                        onTransitionEnd={self.handleTransitionEnd}
+                    >
+                        <div className={overlayClass}>
+                            <section className={overlayStyles.content}>
+                                <header className={overlayStyles.header}>
+                                    <h2>{title}</h2>
+                                    {closable &&
+                                        <Icon
+                                            className={overlayStyles.icon}
+                                            name={CLOSE_ICON}
+                                            onClick={self.handleIconClick}
+                                        />
+                                    }
+                                </header>
+                                <article className={overlayStyles.article}>{children}</article>
+                                {footerVisible &&
+                                    <footer className={overlayStyles.footer}>
+                                        {actions.length > 0 && (
+                                            <Actions actions={actions} />
+                                        )}
+                                        {onConfirm !== undefined && (
+                                            <Button
+                                                disabled={confirmDisabled}
+                                                loading={confirmLoading}
+                                                onClick={onConfirm}
+                                                skin="primary"
+                                            >
+                                                {confirmText}
+                                            </Button>
+                                        )}
+                                    </footer>
+                                }
+                                <div className={overlayStyles.snackbar}>
+                                    <Snackbar
+                                        message={snackbarMessage || ''}
+                                        onClick={onSnackbarClick}
+                                        onCloseClick={onSnackbarCloseClick}
+                                        type={snackbarType}
+                                        visible={!!snackbarMessage}
+                                    />
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </Portal>
+            }
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         actions: [],
         closable: true,
         confirmDisabled: false,
         confirmLoading: false,
         snackbarType: 'error',
-    };
-
-    @observable open: boolean = false;
-    @observable visible: boolean = false;
-
-    constructor(props: Props) {
-        super(props);
-
-        const {closable, open} = this.props;
-
-        if (open && closable) {
-            Mousetrap.bind(CLOSE_OVERLAY_KEY, this.close);
-        }
-
-        this.open = open;
-        this.visible = open;
-    }
-
-    componentWillUnmount() {
-        if (this.props.open && this.props.closable) {
-            Mousetrap.unbind(CLOSE_OVERLAY_KEY);
-        }
-    }
-
-    @action componentDidUpdate(prevProps: Props) {
-        const {closable, open} = this.props;
-
-        if (prevProps.open !== open || prevProps.closable !== closable) {
-            if (open && closable) {
-                Mousetrap.bind(CLOSE_OVERLAY_KEY, this.close);
-            } else {
+    },
+    methods: {
+        componentWillUnmount() {
+            if (this.props.open && this.props.closable) {
                 Mousetrap.unbind(CLOSE_OVERLAY_KEY);
             }
-        }
+        },
 
-        if (prevProps.open !== open) {
-            afterElementsRendered(action(() => {
-                this.open = open;
-            }));
-        }
+        componentDidUpdate(prevProps: Props) {
+            const {closable, open} = this.props;
 
-        if (prevProps.open === false && open === true) {
-            this.visible = true;
-        }
-    }
-
-    close = () => {
-        this.props.onClose();
-    };
-
-    @action handleTransitionEnd = () => {
-        const {open} = this.props;
-        if (!open) {
-            this.visible = false;
-        }
-    };
-
-    handleIconClick = () => {
-        this.close();
-    };
-
-    render() {
-        const {
-            actions,
-            children,
-            closable,
-            confirmDisabled,
-            confirmLoading,
-            confirmText,
-            onConfirm,
-            onSnackbarClick,
-            onSnackbarCloseClick,
-            size,
-            snackbarMessage,
-            snackbarType,
-            title,
-        } = this.props;
-
-        const footerVisible = onConfirm !== undefined || actions.length > 0;
-
-        const {open, visible} = this;
-
-        const containerClass = classNames(
-            overlayStyles.container,
-            {
-                [overlayStyles.isDown]: open,
-            }
-        );
-
-        const overlayClass = classNames(
-            overlayStyles.overlay,
-            {
-                [overlayStyles[size]]: size,
-            }
-        );
-
-        return (
-            <Fragment>
-                {visible &&
-                    <Portal>
-                        <Backdrop />
-                        <div
-                            className={containerClass}
-                            onTransitionEnd={this.handleTransitionEnd}
-                        >
-                            <div className={overlayClass}>
-                                <section className={overlayStyles.content}>
-                                    <header className={overlayStyles.header}>
-                                        <h2>{title}</h2>
-                                        {closable &&
-                                            <Icon
-                                                className={overlayStyles.icon}
-                                                name={CLOSE_ICON}
-                                                onClick={this.handleIconClick}
-                                            />
-                                        }
-                                    </header>
-                                    <article className={overlayStyles.article}>{children}</article>
-                                    {footerVisible &&
-                                        <footer className={overlayStyles.footer}>
-                                            {actions.length > 0 && (
-                                                <Actions actions={actions} />
-                                            )}
-                                            {onConfirm !== undefined && (
-                                                <Button
-                                                    disabled={confirmDisabled}
-                                                    loading={confirmLoading}
-                                                    onClick={onConfirm}
-                                                    skin="primary"
-                                                >
-                                                    {confirmText}
-                                                </Button>
-                                            )}
-                                        </footer>
-                                    }
-                                    <div className={overlayStyles.snackbar}>
-                                        <Snackbar
-                                            message={snackbarMessage || ''}
-                                            onClick={onSnackbarClick}
-                                            onCloseClick={onSnackbarCloseClick}
-                                            type={snackbarType}
-                                            visible={!!snackbarMessage}
-                                        />
-                                    </div>
-                                </section>
-                            </div>
-                        </div>
-                    </Portal>
+            if (prevProps.open !== open || prevProps.closable !== closable) {
+                if (open && closable) {
+                    Mousetrap.bind(CLOSE_OVERLAY_KEY, this.close);
+                } else {
+                    Mousetrap.unbind(CLOSE_OVERLAY_KEY);
                 }
-            </Fragment>
-        );
-    }
-}
+            }
+
+            if (prevProps.open !== open) {
+                afterElementsRendered(action(() => {
+                    this.open = open;
+                }));
+            }
+
+            if (prevProps.open === false && open === true) {
+                this.visible = true;
+            }
+        },
+    },
+    setup(self) {
+        self.open = false;
+        self.visible = false;
+
+        self.close = () => {
+            self.props.onClose();
+        };
+
+        self.handleTransitionEnd = action(() => {
+            const {open} = self.props;
+            if (!open) {
+                self.visible = false;
+            }
+        });
+
+        self.handleIconClick = () => {
+            self.close();
+        };
+
+        const {closable, open} = self.props;
+
+        if (open && closable) {
+            Mousetrap.bind(CLOSE_OVERLAY_KEY, self.close);
+        }
+
+        self.open = open;
+        self.visible = open;
+    },
+});
+
+decorate(Overlay, {
+    open: observable,
+    visible: observable,
+    componentDidUpdate: action,
+});
 
 export default Overlay;

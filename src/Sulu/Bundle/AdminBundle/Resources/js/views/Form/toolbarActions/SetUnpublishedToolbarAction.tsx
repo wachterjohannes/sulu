@@ -7,9 +7,9 @@ import ResourceRequester from '../../../services/ResourceRequester';
 import ResourceStore from '../../../stores/ResourceStore';
 import {translate} from '../../../utils/Translator';
 import {ResourceFormStore} from '../../../containers/Form';
-import Form from '../Form';
 import Router from '../../../services/Router';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
+import type {FormView} from '../Form';
 
 export default class SetUnpublishedToolbarAction extends AbstractFormToolbarAction {
     @observable showUnpublishDialog = false;
@@ -17,7 +17,7 @@ export default class SetUnpublishedToolbarAction extends AbstractFormToolbarActi
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
         options: {[key: string]: unknown},
@@ -87,7 +87,7 @@ export default class SetUnpublishedToolbarAction extends AbstractFormToolbarActi
                 onClick: action(() => {
                     this.showUnpublishDialog = true;
                 }),
-                type: 'button',
+                type: 'button' as const,
             };
         }
     }

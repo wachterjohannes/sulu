@@ -1,18 +1,15 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import dividerStyles from './divider.scss';
 
 type Props = {
     children?: string,
 };
 
-export default class Divider extends React.PureComponent<Props> {
-    render() {
-        const {children} = this.props;
-
-        return (
-            <div className={dividerStyles.divider}>
-                {children}
-            </div>
-        );
-    }
-}
+export default extendable(function Divider({children}: Props) {
+    return (
+        <div className={dividerStyles.divider}>
+            {children}
+        </div>
+    );
+});

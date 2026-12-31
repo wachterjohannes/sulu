@@ -30,7 +30,7 @@ function renderSingleAutoComplete(props: any = {}) {
 }
 
 function getInput() {
-    return screen.getByRole('textbox');
+    return screen.getByRole<HTMLInputElement>('textbox');
 }
 
 test('SingleAutoComplete should render with suggestions', async() => {
@@ -186,4 +186,27 @@ test('Should close popover when requested and reopen popover when input field is
     await user.type(getInput(), 'search term');
     expect(searchSpy).toHaveBeenLastCalledWith('search term');
     expect(screen.getByRole('list')).toBeInTheDocument();
+});
+
+test('A subclass can override search', async() => {
+    const spy = jest.fn();
+    class ExtendedSingleAutoComplete extends (SingleAutoComplete as any) {
+        search = spy;
+    }
+    const Component = ExtendedSingleAutoComplete as unknown as typeof SingleAutoComplete;
+    const user = userEvent.setup();
+    render(
+        <Component
+            displayProperty="name"
+            onChange={jest.fn()}
+            onSearch={jest.fn()}
+            searchProperties={['name']}
+            suggestions={[]}
+            value={{name: 'Test'}}
+        />
+    );
+
+    await user.click(getInput());
+
+    expect(spy).toHaveBeenCalledWith('Test');
 });

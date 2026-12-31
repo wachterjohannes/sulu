@@ -1,6 +1,6 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {computed, isArrayLike} from 'mobx';
+import {isArrayLike} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import {default as NavigationComponent} from '../../components/Navigation';
 import Router from '../../services/Router';
 import userStore from '../../stores/userStore';
@@ -20,97 +20,104 @@ type Props = {
 
 const SULU_CHANGELOG_URL = 'https://github.com/sulu/sulu/releases';
 
-@observer
-class Navigation extends React.Component<Props> {
-    @computed get username(): string {
-        if (!userStore.loggedIn || !userStore.contact) {
-            return '';
-        }
+type Self = {
+    handleNavigationItemClick: (value: string) => void,
+    handlePinToggle: () => void,
+    handleProfileEditClick: () => void,
+    isItemActive: (navigationItem: NavigationItem) => boolean,
+    props: Props,
+    userImage: string | null | undefined,
+    username: string,
+};
 
-        return userStore.contact.fullName;
-    }
+export default extendable(function Navigation(props: Props, self: Self) {
+    const {appVersion, suluVersion} = props;
+    const navigationItems = navigationRegistry.getAll();
 
-    @computed get userImage(): string | null | undefined {
-        if (!userStore.loggedIn || !userStore.contact || !userStore.contact.avatar) {
-            return undefined;
-        }
+    return (
+        <NavigationComponent
+            appVersion={appVersion}
+            onItemClick={self.handleNavigationItemClick}
+            onLogoutClick={props.onLogout}
+            onPinToggle={self.handlePinToggle}
+            onProfileClick={self.handleProfileEditClick}
+            pinned={props.pinned}
+            suluVersion={suluVersion}
+            suluVersionLink={SULU_CHANGELOG_URL}
+            title="Sulu" // TODO: Get this dynamically from server
+            userImage={self.userImage}
+            username={self.username}
+        >
+            {navigationItems.filter((item: NavigationItem) => item.visible).map((item: NavigationItem) => (
+                <NavigationComponent.Item
+                    active={self.isItemActive(item)}
+                    icon={item.icon}
+                    key={item.id}
+                    title={item.label}
+                    value={item.id}
+                >
+                    {isArrayLike(item.items) &&
+                        item.items.filter((subItem: NavigationItem) => subItem.visible).map((subItem) => (
+                            <NavigationComponent.Item
+                                active={self.isItemActive(subItem)}
+                                key={subItem.id}
+                                title={subItem.label}
+                                value={subItem.id}
+                            />
+                        ))
+                    }
+                </NavigationComponent.Item>
+            ))}
+        </NavigationComponent>
+    );
+}, {
+    methods: {
+        get username(): string {
+            if (!userStore.loggedIn || !userStore.contact) {
+                return '';
+            }
 
-        return userStore.contact.avatar.thumbnails['sulu-50x50'];
-    }
+            return userStore.contact.fullName;
+        },
 
-    handleNavigationItemClick = (value: string) => {
-        const navigationItem = navigationRegistry.get(value);
-        const view = navigationItem.view;
+        get userImage(): string | null | undefined {
+            if (!userStore.loggedIn || !userStore.contact || !userStore.contact.avatar) {
+                return undefined;
+            }
 
-        if (!view) {
-            return;
-        }
+            return userStore.contact.avatar.thumbnails['sulu-50x50'];
+        },
+    },
+    setup(self) {
+        self.handleNavigationItemClick = (value: string) => {
+            const navigationItem = navigationRegistry.get(value);
+            const view = navigationItem.view;
 
-        this.props.router.navigate(view);
-        this.props.onNavigate(view);
-    };
+            if (!view) {
+                return;
+            }
 
-    handleProfileEditClick = () => {
-        this.props.onProfileClick();
-    };
+            self.props.router.navigate(view);
+            self.props.onNavigate(view);
+        };
 
-    handlePinToggle = () => {
-        this.props.onPinToggle();
-    };
+        self.handleProfileEditClick = () => {
+            self.props.onProfileClick();
+        };
 
-    isItemActive = (navigationItem: NavigationItem) => {
-        const {router} = this.props;
+        self.handlePinToggle = () => {
+            self.props.onPinToggle();
+        };
 
-        if (!router.route) {
-            return false;
-        }
+        self.isItemActive = (navigationItem: NavigationItem) => {
+            const {router} = self.props;
 
-        return (navigationItem.view && router.route.name === navigationItem.view) ||
-            (navigationItem.childViews && navigationItem.childViews.includes(router.route.name));
-    };
+            if (!router.route) {
+                return false;
+            }
 
-    render() {
-        const {appVersion, suluVersion} = this.props;
-        const navigationItems = navigationRegistry.getAll();
-
-        return (
-            <NavigationComponent
-                appVersion={appVersion}
-                onItemClick={this.handleNavigationItemClick}
-                onLogoutClick={this.props.onLogout}
-                onPinToggle={this.handlePinToggle}
-                onProfileClick={this.handleProfileEditClick}
-                pinned={this.props.pinned}
-                suluVersion={suluVersion}
-                suluVersionLink={SULU_CHANGELOG_URL}
-                title="Sulu" // TODO: Get this dynamically from server
-                userImage={this.userImage}
-                username={this.username}
-            >
-                {navigationItems.filter((item: NavigationItem) => item.visible).map((item: NavigationItem) => (
-                    <NavigationComponent.Item
-                        active={this.isItemActive(item)}
-                        icon={item.icon}
-                        key={item.id}
-                        title={item.label}
-                        value={item.id}
-                    >
-                        {isArrayLike(item.items) &&
-                            // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
-                            item.items.filter((subItem: NavigationItem) => subItem.visible).map((subItem) => (
-                                <NavigationComponent.Item
-                                    active={this.isItemActive(subItem)}
-                                    key={subItem.id}
-                                    title={subItem.label}
-                                    value={subItem.id}
-                                />
-                            ))
-                        }
-                    </NavigationComponent.Item>
-                ))}
-            </NavigationComponent>
-        );
-    }
-}
-
-export default Navigation;
+            return (!!navigationItem.view && router.route.name === navigationItem.view) ||
+                (!!navigationItem.childViews && navigationItem.childViews.includes(router.route.name));
+        };
+    },
+});

@@ -89,7 +89,7 @@ jest.mock('../../../ResourceLocatorHistory', () => jest.fn((props) => {
 beforeEach(() => {
     mockResourceLocatorProps = {};
     mockResourceLocatorHistoryProps = {};
-    Requester.post.mockReset();
+    (Requester.post as jest.Mock).mockReset();
     // @ts-ignore
     userStore.contentLocale = undefined;
 });
@@ -316,7 +316,7 @@ test('Should automatically request new URL when part field is finished on add fo
     );
     const changeSpy = jest.fn();
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -336,9 +336,9 @@ test('Should automatically request new URL when part field is finished on add fo
         />
     );
 
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
 
-    formInspector.getSchemaEntryByPath.mockReturnValue({
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({
         tags: [
             {name: 'sulu.rlp.part'},
         ],
@@ -347,7 +347,7 @@ test('Should automatically request new URL when part field is finished on add fo
     const resourceLocatorPromise = Promise.resolve({
         resourceLocator: '/test',
     });
-    Requester.post.mockReturnValue(resourceLocatorPromise);
+    (Requester.post as jest.Mock).mockReturnValue(resourceLocatorPromise);
 
     finishFieldHandler('/block/0/title', '/title');
 
@@ -377,7 +377,7 @@ test('Should request URL with parameters from FormInspector options, fieldTypeOp
     );
     const changeSpy = jest.fn();
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -404,9 +404,9 @@ test('Should request URL with parameters from FormInspector options, fieldTypeOp
         />
     );
 
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
 
-    formInspector.getSchemaEntryByPath.mockReturnValue({
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({
         tags: [
             {name: 'sulu.rlp.part'},
         ],
@@ -415,7 +415,7 @@ test('Should request URL with parameters from FormInspector options, fieldTypeOp
     const resourceLocatorPromise = Promise.resolve({
         resourceLocator: '/test',
     });
-    Requester.post.mockReturnValue(resourceLocatorPromise);
+    (Requester.post as jest.Mock).mockReturnValue(resourceLocatorPromise);
 
     finishFieldHandler('/block/0/title', '/title');
 
@@ -446,7 +446,7 @@ test('Should not request new URL when part field is finished on edit form', () =
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -466,9 +466,9 @@ test('Should not request new URL when part field is finished on edit form', () =
         />
     );
 
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
 
-    formInspector.getSchemaEntryByPath.mockReturnValue({
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({
         tags: [
             {name: 'sulu.rlp.part'},
         ],
@@ -488,7 +488,7 @@ test('Should automatically request new URL when part field is finished on edit f
     );
     const changeSpy = jest.fn();
 
-    formInspector.getPathsByTag.mockReturnValue(['/title']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title']);
     resourceStore.data = {
         '/title': 'title-value',
     };
@@ -508,9 +508,9 @@ test('Should automatically request new URL when part field is finished on edit f
         />
     );
 
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
 
-    formInspector.getSchemaEntryByPath.mockReturnValue({
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({
         tags: [
             {name: 'sulu.rlp.part'},
         ],
@@ -519,7 +519,7 @@ test('Should automatically request new URL when part field is finished on edit f
     const resourceLocatorPromise = Promise.resolve({
         resourceLocator: '/test',
     });
-    Requester.post.mockReturnValue(resourceLocatorPromise);
+    (Requester.post as jest.Mock).mockReturnValue(resourceLocatorPromise);
 
     finishFieldHandler('/block/0/title', '/title');
 
@@ -548,7 +548,7 @@ test('Should not request new URL when part field is finished if all parts are em
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -567,9 +567,9 @@ test('Should not request new URL when part field is finished if all parts are em
         />
     );
 
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
 
-    formInspector.getSchemaEntryByPath.mockReturnValue({
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({
         tags: [
             {name: 'sulu.rlp.part'},
         ],
@@ -596,7 +596,7 @@ test('Should not request new URL when part field is finished if input was alread
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -617,9 +617,9 @@ test('Should not request new URL when part field is finished if input was alread
 
     await waitFor(() => expect(mockResourceLocatorProps.mode).toBe('tree_leaf_edit'));
 
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
 
-    formInspector.getSchemaEntryByPath.mockReturnValue({
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({
         tags: [
             {name: 'sulu.rlp.part'},
         ],
@@ -643,7 +643,7 @@ test('Should not request new URL when field without the "sulu.rlp.part" tag is f
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -662,9 +662,9 @@ test('Should not request new URL when field without the "sulu.rlp.part" tag is f
         />
     );
 
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
 
-    formInspector.getSchemaEntryByPath.mockReturnValue({
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({
         tags: [
             {name: 'other-tag'},
         ],
@@ -685,7 +685,7 @@ test('Should not request new URL when field without any tags has finished editin
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -704,9 +704,9 @@ test('Should not request new URL when field without any tags has finished editin
         />
     );
 
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
 
-    formInspector.getSchemaEntryByPath.mockReturnValue({});
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({});
 
     finishFieldHandler('/block/0/title', '/title');
 
@@ -723,7 +723,7 @@ test('Should enable refresh button when value of part field changes on edit form
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -760,7 +760,7 @@ test('Should enable refresh button when input is changed manually on edit form',
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -795,7 +795,7 @@ test('Should not enable refresh button when value of part field changes on add f
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -833,7 +833,7 @@ test('Should enable refresh button when input is changed manually on add form', 
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -869,7 +869,7 @@ test('Should not enable refresh button when value of part field changes if all p
         )
     );
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -914,7 +914,7 @@ test('Should request new URL with correct options and disable button when refres
     );
     const changeSpy = jest.fn();
 
-    formInspector.getPathsByTag.mockReturnValue(['/title', '/subtitle']);
+    (formInspector.getPathsByTag as jest.Mock).mockReturnValue(['/title', '/subtitle']);
     resourceStore.data = {
         '/title': 'title-value',
         '/subtitle': 'subtitle-value',
@@ -940,7 +940,7 @@ test('Should request new URL with correct options and disable button when refres
     const resourceLocatorPromise = Promise.resolve({
         resourceLocator: '/test',
     });
-    Requester.post.mockReturnValue(resourceLocatorPromise);
+    (Requester.post as jest.Mock).mockReturnValue(resourceLocatorPromise);
 
     await waitFor(() => expect(screen.getByRole('button')).toBeDisabled());
 
@@ -965,4 +965,29 @@ test('Should request new URL with correct options and disable button when refres
 
     await resourceLocatorPromise;
     expect(changeSpy).toHaveBeenCalledWith('/test');
+});
+
+test('Call parts of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomResourceLocator extends ResourceLocator {
+        get parts() {
+            overrideSpy();
+
+            return super.parts;
+        }
+    }
+
+    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
+
+    render(
+        <CustomResourceLocator
+            {...fieldTypeDefaultProps}
+            fieldTypeOptions={{
+                defaultMode: 'tree_leaf_edit',
+            }}
+            formInspector={formInspector}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

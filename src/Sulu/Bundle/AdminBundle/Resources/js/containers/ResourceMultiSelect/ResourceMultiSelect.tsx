@@ -1,7 +1,7 @@
 import React from 'react';
-import {observable, action} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
 import equals from 'fast-deep-equal';
+import {extendableGeneric} from '../../compat/extendable';
 import MultiSelectComponent from '../../components/MultiSelect';
 import ResourceListStore from '../../stores/ResourceListStore';
 import Loader from '../../components/Loader';
@@ -20,92 +20,100 @@ type Props<T extends string | number> = {
     values: Array<T>,
 };
 
-@observer
-class ResourceMultiSelect<T extends string | number> extends React.Component<Props<T>> {
-    static defaultProps = {
+interface ResourceMultiSelectSelf<T extends string | number> {
+    resourceListStore: ResourceListStore,
+    createResourceListStore: () => void,
+    handleChange: (values: Array<T>) => void,
+}
+
+const ResourceMultiSelect = extendableGeneric(function ResourceMultiSelect<T extends string | number>(
+    props: Props<T>,
+    ...[self]: Array<ResourceMultiSelectSelf<T>>
+) {
+    const {
+        allSelectedText,
+        disabled,
+        displayProperty,
+        idProperty,
+        noneSelectedText,
+        onClose,
+        values,
+    } = props;
+
+    if (self.resourceListStore.loading || !self.resourceListStore.data) {
+        return <Loader size={30} />;
+    }
+
+    return (
+        <MultiSelectComponent
+            allSelectedText={allSelectedText}
+            disabled={disabled}
+            noneSelectedText={noneSelectedText}
+            onChange={self.handleChange}
+            onClose={onClose}
+            values={values}
+        >
+            {self.resourceListStore.data.map((object, index) => ((
+                <MultiSelectComponent.Option key={index} value={object[idProperty]}>
+                    {object[displayProperty]}
+                </MultiSelectComponent.Option>
+            ) as ReactElement<ComponentProps<typeof MultiSelectComponent.Option>>))}
+        </MultiSelectComponent>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         idProperty: 'id',
         requestParameters: {},
         values: [],
-    };
+    },
+    setup(self) {
+        self.createResourceListStore = action(() => {
+            const {
+                idProperty,
+                resourceKey,
+                requestParameters,
+            } = self.props;
 
-    @observable resourceListStore: ResourceListStore;
+            // sending an empty limit to the server will disable pagination
+            const parameters = {limit: '', ...requestParameters};
 
-    constructor(props: Props<T>) {
-        super(props);
-
-        this.createResourceListStore();
-    }
-
-    componentDidUpdate(prevProps: Props<T>) {
-        const {
-            resourceKey,
-            requestParameters,
-        } = this.props;
-
-        if (!equals(prevProps.requestParameters, requestParameters) || prevProps.resourceKey !== resourceKey) {
-            this.createResourceListStore();
-        }
-    }
-
-    @action createResourceListStore = () => {
-        const {
-            idProperty,
-            resourceKey,
-            requestParameters,
-        } = this.props;
-
-        // sending an empty limit to the server will disable pagination
-        const parameters = {limit: '', ...requestParameters};
-
-        this.resourceListStore = new ResourceListStore(resourceKey, parameters, idProperty);
-    };
-
-    handleChange: (arg0: Array<T>) => void = (values) => {
-        const {
-            onChange,
-            idProperty,
-        } = this.props;
-
-        const valueObjects = this.resourceListStore.data.filter((dataValue) => {
-            return values.includes(dataValue[idProperty]);
+            self.resourceListStore = new ResourceListStore(resourceKey, parameters, idProperty);
         });
 
-        onChange(values, valueObjects);
-    };
+        self.handleChange = (values) => {
+            const {
+                onChange,
+                idProperty,
+            } = self.props;
 
-    render() {
-        const {
-            allSelectedText,
-            disabled,
-            displayProperty,
-            idProperty,
-            noneSelectedText,
-            onClose,
-            values,
-        } = this.props;
+            const valueObjects = self.resourceListStore.data.filter((dataValue) => {
+                return values.includes(dataValue[idProperty]);
+            });
 
-        if (this.resourceListStore.loading || !this.resourceListStore.data) {
-            return <Loader size={30} />;
-        }
+            onChange(values, valueObjects);
+        };
 
-        return (
-            <MultiSelectComponent
-                allSelectedText={allSelectedText}
-                disabled={disabled}
-                noneSelectedText={noneSelectedText}
-                onChange={this.handleChange}
-                onClose={onClose}
-                values={values}
-            >
-                {this.resourceListStore.data.map((object, index) => ((
-                    <MultiSelectComponent.Option key={index} value={object[idProperty]}>
-                        {object[displayProperty]}
-                    </MultiSelectComponent.Option>
-                ) as ReactElement<ComponentProps<typeof MultiSelectComponent.Option>>))}
-            </MultiSelectComponent>
-        );
-    }
-}
+        self.createResourceListStore();
+    },
+    methods: {
+        resourceListStore: undefined,
+
+        componentDidUpdate(prevProps: Props<any>) {
+            const {
+                resourceKey,
+                requestParameters,
+            } = this.props;
+
+            if (!equals(prevProps.requestParameters, requestParameters) || prevProps.resourceKey !== resourceKey) {
+                this.createResourceListStore();
+            }
+        },
+    },
+});
+
+decorate(ResourceMultiSelect, {
+    resourceListStore: observable,
+});
 
 export default ResourceMultiSelect;

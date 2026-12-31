@@ -13,7 +13,7 @@ const mockReact = require('react');
 
 jest.mock('sulu-admin-bundle/utils/Translator');
 
-jest.mock('react-leaflet', () => ({
+jest.mock('../../../components/Map', () => ({
     MapContainer: jest.fn((props) => {
         mockMapContainerProps.push(props);
 
@@ -284,4 +284,17 @@ test('Should update view of map when value prop is changed', () => {
     );
 
     expect(mockedMap.setView).toHaveBeenCalledWith([44, 55], 2);
+});
+
+test('Should call a member overridden by a subclass of Location', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomLocation extends Location {
+        handleEditButtonClick = spy;
+    }
+
+    render(<CustomLocation disabled={false} locale="en" onChange={jest.fn()} value={null} />);
+    await user.click(screen.getByRole('button', {name: /su-map-pin/}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

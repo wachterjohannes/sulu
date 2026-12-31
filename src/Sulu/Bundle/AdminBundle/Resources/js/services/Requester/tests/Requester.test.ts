@@ -9,7 +9,7 @@ test('Should execute GET request and reject with response when the response cont
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     expect(Requester.get('/some-url')).rejects.toEqual(response);
 
@@ -38,7 +38,7 @@ test('Should execute GET request and reject if array is returned', () => {
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     return expect(Requester.get('/some-url')).rejects.toThrow('array');
 });
@@ -66,7 +66,7 @@ test('Should execute GET request and replace null with undefined', () => {
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const requestPromise = Requester.get('/some-url').then((data) => {
         expect(data).toEqual({
@@ -105,7 +105,7 @@ test('Should execute POST request and return JSON', () => {
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const data = {
         title: 'Titel',
@@ -169,7 +169,7 @@ test('Should execute POST request and return JSON when value is observable', () 
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const data = observable({id: 'test', name: 'Cool object'});
     const requestPromise = Requester.post('/some-url', data).then((response) => {
@@ -199,7 +199,7 @@ test('Should execute PUT request and return JSON', () => {
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const data = {
         title: 'Titel',
@@ -234,7 +234,7 @@ test('Should execute PUT request without data and return JSON', () => {
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const requestPromise = Requester.put('/some-url', null).then((response) => {
         expect(response).toEqual({test: '', value: 'test'});
@@ -259,7 +259,7 @@ test('Should execute PATCH request and return JSON', () => {
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const data = [
         {
@@ -293,7 +293,7 @@ test('Should execute PATCH request and transform dates instead of serializing th
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const requestPromise = Requester.patch('/some-url', {
         filter: {birthday: {from: new Date(1990, 0, 1), to: new Date(2005, 11, 31)}},
@@ -321,7 +321,7 @@ test('Should execute POST request and transform dates in arrays', () => {
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const requestPromise = Requester.post('/some-url', {dates: [new Date(1990, 0, 1)]});
 
@@ -345,7 +345,7 @@ test('Should execute DELETE request and return JSON', () => {
     const promise = new Promise((resolve) => resolve(response));
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     const requestPromise = Requester.delete('/some-url').then((data) => {
         expect(data).toEqual({test: '', value: 'test'});
@@ -368,7 +368,7 @@ test('Should execute DELETE request and return empty object if status code was 2
     });
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     return Requester.delete('/some-url').then((data) => {
         expect(data).toEqual({});
@@ -385,7 +385,7 @@ test('Shold call response hooks', () => {
     });
 
     window.fetch = jest.fn();
-    window.fetch.mockReturnValue(promise);
+    (window.fetch as jest.Mock).mockReturnValue(promise);
 
     return Requester.get('/some-url').then(() => {
         expect(handleResponseHook).toHaveBeenCalledTimes(1);

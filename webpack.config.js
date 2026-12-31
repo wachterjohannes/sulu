@@ -1,16 +1,16 @@
-/* eslint-disable flowtype/require-valid-file-annotation */
 /* eslint-disable import/no-nodejs-modules */
 /* eslint-disable import/no-dynamic-require */
 const fs = require('fs');
 const path = require('path');
+const {createHash} = require('crypto');
 const {createOptions: createBabelOptions} = require('./babel.config.js');
 
-module.exports = (env, argv) => { // eslint-disable-line no-undef
+module.exports = (env, argv) => {
     env = env ? env : {};
     argv = argv ? argv : {};
 
     const outputPath = env && env.output_path ? env.output_path : path.join('build', 'admin');
-    // eslint-disable-next-line no-undef
+
     const projectRootPath = env && env.project_root_path ? env.project_root_path : __dirname;
     const nodeModulesPath = env && env.node_modules_path
         ? env.node_modules_path
@@ -35,6 +35,10 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
     const MiniCssExtractPlugin = require(path.resolve(nodeModulesPath, 'mini-css-extract-plugin'));
     const MinimizerPlugin = require(path.resolve(nodeModulesPath, 'minimizer-webpack-plugin'));
 
+    // The admin has never been running in browsers without optional chaining, because its dependencies use it. Listing them
+    // in the browserslist would only make the code bigger. The remaining browsers do not need any polyfill.
+    const browsers = 'last 2 versions and not dead, not op_mini all, not kaios < 3';
+
     // the sulu bundles are compiled with their own babel options, so projects and extensions keep their configuration
     const resolveTool = (name) => require.resolve(name, {
         paths: [path.resolve(nodeModulesPath, 'sulu-admin-bundle'), nodeModulesPath, __dirname],
@@ -45,7 +49,7 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
         cacheDirectory: true,
         cacheCompression: false,
         compact: argv.mode === 'production',
-        ...createBabelOptions(resolveTool, {modules: false, bugfixes: true}),
+        ...createBabelOptions(resolveTool, {modules: false, bugfixes: true, targets: browsers}),
     };
 
     // extensions are written for React 17 and MobX 4: the compat modules add what newer versions removed
@@ -53,7 +57,9 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
     const original = (name, file) => path.join(path.dirname(resolveTool(name + '/package.json')), file);
 
     return {
-        entry: [path.resolve(__dirname, 'index.ts')], // eslint-disable-line no-undef
+        entry: [path.resolve(__dirname, 'index.ts')],
+        // has to match the browsers above, it decides about the syntax the minimizer is allowed to use
+        target: ['web', 'es2020'],
         output: {
             clean: true,
             path: path.resolve(projectRootPath, publicDir, outputPath),
@@ -86,7 +92,11 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
         ],
         optimization: {
             minimizer: [
-                '...', // extend existing minimizers: https://github.com/webpack/minimizer-webpack-plugin#css
+                new MinimizerPlugin({
+                    terserOptions: {
+                        compress: {passes: 3},
+                    },
+                }),
                 new MinimizerPlugin({
                     test: /\.css(\?.*)?$/i,
                     minify: {implementation: webpack.css.cssMinify},
@@ -104,6 +114,8 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
                 'react/jsx-dev-runtime$': compat('react-jsx-runtime'),
                 'react-dom$': compat('react-dom'),
                 'react-dom/client$': compat('react-dom'),
+                'moment$': compat('moment'),
+                '@original/moment$': original('moment', 'moment.js'),
                 '@original/mobx$': original('mobx', 'dist/mobx.esm.js'),
                 '@original/mobx-react$': original('mobx-react', 'dist/mobxreact.esm.js'),
                 '@original/react$': original('react', 'index.js'),
@@ -131,9 +143,23 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
                 },
                 {
                     test: /\.js$/,
+                    include: /node_modules[/\\](@ckeditor|array-move|lodash-es|vanilla-colorful)[/\\]/,
+                    use: {
+                        loader: 'babel-loader',
+                        options: {
+                            babelrc: false,
+                            configFile: false,
+                            cacheDirectory: true,
+                            cacheCompression: false,
+                            compact: argv.mode === 'production',
+                            presets: [[resolveTool('@babel/preset-env'), {modules: false, targets: browsers}]],
+                        },
+                    },
+                },
+                {
+                    test: /\.js$/,
                     exclude: [
-
-                        /node_modules[/\\](?!(sulu-(.*)-bundle|@ckeditor|array-move|lodash-es|vanilla-colorful)[/\\])/,
+                        /node_modules[/\\](?!sulu-(.*)-bundle[/\\])/,
                         /friendsofsymfony[/\\]jsrouting-bundle/,
                     ],
                     use: {
@@ -166,7 +192,10 @@ module.exports = (env, argv) => { // eslint-disable-line no-undef
                             loader: 'css-loader',
                             options: {
                                 modules: {
-                                    localIdentName: '[local]--[contenthash:base64:10]',
+                                    getLocalIdent: (context, identName, local) => local + '--' + createHash('md5')
+                                        .update(path.relative(context.rootContext, context.resourcePath))
+                                        .digest('hex')
+                                        .slice(0, 6),
                                     exportLocalsConvention: 'camelCase',
                                 },
                                 importLoaders: 1,

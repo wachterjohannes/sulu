@@ -11,7 +11,7 @@ test('Should load item when being constructed', () => {
         id: 1,
     });
 
-    ResourceRequester.get.mockReturnValue(getPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(getPromise);
 
     const singleSelectionStore = new SingleSelectionStore('snippets', 1, observable.box('en'));
 
@@ -33,7 +33,7 @@ test('Should set item to null when 404 is returned', (done) => {
         status: 404,
     });
 
-    ResourceRequester.get.mockReturnValue(getPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(getPromise);
 
     const singleSelectionStore = new SingleSelectionStore('snippets', 1, observable.box('en'));
 
@@ -59,7 +59,7 @@ test('Should load item when being constructed with additional options', () => {
         id: 1,
     });
 
-    ResourceRequester.get.mockReturnValue(getPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(getPromise);
 
     const singleSelectionStore = new SingleSelectionStore('snippets', 1, observable.box('en'), {test: 'value'});
 
@@ -93,7 +93,7 @@ test('Should load items when being constructed without a locale', () => {
         id: 1,
     });
 
-    ResourceRequester.get.mockReturnValue(getPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(getPromise);
 
     const singleSelectionStore = new SingleSelectionStore('snippets', 2);
 

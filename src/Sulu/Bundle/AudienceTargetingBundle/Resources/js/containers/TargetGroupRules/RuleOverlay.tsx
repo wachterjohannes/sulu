@@ -1,6 +1,6 @@
 import React from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Form, Input, Overlay, SingleSelect} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import ruleOverlayStyles from './ruleOverlay.scss';
@@ -15,127 +15,147 @@ type Props = {
     value: Rule | null | undefined,
 };
 
-@observer
-class RuleOverlay extends React.Component<Props> {
-    @observable title: string | null | undefined = undefined;
-    @observable frequency: number | null | undefined = undefined;
-    @observable conditions: Array<Condition> | null | undefined = undefined;
-    @observable showTitleError: boolean = false;
-    @observable showFrequencyError: boolean = false;
+type Self = {
+    title: string | undefined,
+    frequency: number | undefined,
+    conditions: Array<Condition> | null | undefined,
+    showTitleError: boolean,
+    showFrequencyError: boolean,
+    reset: () => void,
+    handleTitleChange: (title?: string | null | undefined) => void,
+    handleTitleBlur: () => void,
+    handleFrequencyChange: (frequency: number) => void,
+    handleConditionChange: (conditions: Array<Condition>) => void,
+    handleConfirm: () => void,
+    validateTitle: () => void,
+    validateFrequency: () => void,
+    validate: () => boolean,
+};
 
-    @action componentDidUpdate(prevProps: Props) {
-        if (prevProps.open === false && this.props.open === true) {
-            const {value} = this.props;
+const RuleOverlay = extendable(function RuleOverlay({onClose, open}: Props, self: Self) {
+    return (
+        <Overlay
+            confirmText={translate('sulu_admin.ok')}
+            onClose={onClose}
+            onConfirm={self.handleConfirm}
+            open={open}
+            size="small"
+            title={translate('sulu_audience_targeting.configure_rule')}
+        >
+            <div className={ruleOverlayStyles.overlay}>
+                <Form>
+                    <Form.Field
+                        error={self.showTitleError ? translate('sulu_admin.error_required') : undefined}
+                        label={translate('sulu_admin.title')}
+                        required={true}
+                    >
+                        <Input onBlur={self.handleTitleBlur} onChange={self.handleTitleChange} value={self.title} />
+                    </Form.Field>
+                    <Form.Field
+                        error={self.showFrequencyError ? translate('sulu_admin.error_required') : undefined}
+                        label={translate('sulu_audience_targeting.assigned_at')}
+                        required={true}
+                    >
+                        <SingleSelect onChange={self.handleFrequencyChange} value={self.frequency}>
+                            <SingleSelect.Option value={1}>
+                                {getFrequencyTranslation(1)}
+                            </SingleSelect.Option>
+                            <SingleSelect.Option value={2}>
+                                {getFrequencyTranslation(2)}
+                            </SingleSelect.Option>
+                            <SingleSelect.Option value={3}>
+                                {getFrequencyTranslation(3)}
+                            </SingleSelect.Option>
+                        </SingleSelect>
+                    </Form.Field>
+                    <Form.Field
+                        description={translate('sulu_audience_targeting.conditions_info_text')}
+                        label={translate('sulu_audience_targeting.conditions')}
+                    >
+                        <ConditionList onChange={self.handleConditionChange} value={self.conditions || []} />
+                    </Form.Field>
+                </Form>
+            </div>
+        </Overlay>
+    );
+}, {
+    setup(self) {
+        self.reset = action(() => {
+            const {value} = self.props;
 
-            this.showTitleError = false;
-            this.showFrequencyError = false;
-
-            if (value) {
-                this.title = value.title;
-                this.frequency = value.frequency;
-                this.conditions = value.conditions;
-            } else {
-                this.title = undefined;
-                this.frequency = undefined;
-                this.conditions = undefined;
-            }
-        }
-    }
-
-    @action handleTitleChange = (title?: string | null | undefined) => {
-        this.title = title;
-    };
-
-    @action handleTitleBlur = () => {
-        this.validateTitle();
-    };
-
-    @action handleFrequencyChange = (frequency: number) => {
-        this.frequency = frequency;
-        this.validateFrequency();
-    };
-
-    @action handleConditionChange = (conditions: Array<Condition>) => {
-        this.conditions = conditions;
-    };
-
-    @action handleConfirm = () => {
-        if (!this.validate() || !this.title || !this.frequency) {
-            return;
-        }
-
-        const {onConfirm} = this.props;
-        onConfirm({
-            conditions: this.conditions || [],
-            frequency: this.frequency,
-            title: this.title,
+            self.showTitleError = false;
+            self.showFrequencyError = false;
+            self.title = value?.title;
+            self.frequency = value?.frequency;
+            self.conditions = value?.conditions;
         });
-    };
 
-    @action validateTitle = () => {
-        this.showTitleError = !this.title;
-    };
+        self.handleTitleChange = action((title) => {
+            self.title = title ?? undefined;
+        });
 
-    @action validateFrequency = () => {
-        this.showFrequencyError = !this.frequency;
-    };
+        self.handleTitleBlur = action(() => {
+            self.validateTitle();
+        });
 
-    @action validate = () => {
-        this.validateTitle();
-        this.validateFrequency();
+        self.handleFrequencyChange = action((frequency) => {
+            self.frequency = frequency;
+            self.validateFrequency();
+        });
 
-        return !this.showTitleError && !this.showFrequencyError;
-    };
+        self.handleConditionChange = action((conditions) => {
+            self.conditions = conditions;
+        });
 
-    render() {
-        const {onClose, open} = this.props;
+        self.handleConfirm = action(() => {
+            if (!self.validate() || !self.title || !self.frequency) {
+                return;
+            }
 
-        return (
-            <Overlay
-                confirmText={translate('sulu_admin.ok')}
-                onClose={onClose}
-                onConfirm={this.handleConfirm}
-                open={open}
-                size="small"
-                title={translate('sulu_audience_targeting.configure_rule')}
-            >
-                <div className={ruleOverlayStyles.overlay}>
-                    <Form>
-                        <Form.Field
-                            error={this.showTitleError ? translate('sulu_admin.error_required') : undefined}
-                            label={translate('sulu_admin.title')}
-                            required={true}
-                        >
-                            <Input onBlur={this.handleTitleBlur} onChange={this.handleTitleChange} value={this.title} />
-                        </Form.Field>
-                        <Form.Field
-                            error={this.showFrequencyError ? translate('sulu_admin.error_required') : undefined}
-                            label={translate('sulu_audience_targeting.assigned_at')}
-                            required={true}
-                        >
-                            <SingleSelect onChange={this.handleFrequencyChange} value={this.frequency}>
-                                <SingleSelect.Option value={1}>
-                                    {getFrequencyTranslation(1)}
-                                </SingleSelect.Option>
-                                <SingleSelect.Option value={2}>
-                                    {getFrequencyTranslation(2)}
-                                </SingleSelect.Option>
-                                <SingleSelect.Option value={3}>
-                                    {getFrequencyTranslation(3)}
-                                </SingleSelect.Option>
-                            </SingleSelect>
-                        </Form.Field>
-                        <Form.Field
-                            description={translate('sulu_audience_targeting.conditions_info_text')}
-                            label={translate('sulu_audience_targeting.conditions')}
-                        >
-                            <ConditionList onChange={this.handleConditionChange} value={this.conditions || []} />
-                        </Form.Field>
-                    </Form>
-                </div>
-            </Overlay>
-        );
-    }
-}
+            const {onConfirm} = self.props;
+            onConfirm({
+                conditions: self.conditions || [],
+                frequency: self.frequency,
+                title: self.title,
+            });
+        });
+
+        self.validateTitle = action(() => {
+            self.showTitleError = !self.title;
+        });
+
+        self.validateFrequency = action(() => {
+            self.showFrequencyError = !self.frequency;
+        });
+
+        self.validate = action(() => {
+            self.validateTitle();
+            self.validateFrequency();
+
+            return !self.showTitleError && !self.showFrequencyError;
+        });
+    },
+    methods: {
+        title: undefined,
+        frequency: undefined,
+        conditions: undefined,
+        showTitleError: false,
+        showFrequencyError: false,
+
+        componentDidUpdate(prevProps: Props) {
+            if (!prevProps.open && this.props.open) {
+                this.reset();
+            }
+        },
+    },
+});
+
+decorate(RuleOverlay, {
+    title: observable,
+    frequency: observable,
+    conditions: observable,
+    showTitleError: observable,
+    showFrequencyError: observable,
+});
 
 export default RuleOverlay;

@@ -4,7 +4,7 @@ import {action, observable} from 'mobx';
 import {Plugin} from '@ckeditor/ckeditor5-core';
 import {ClickObserver} from '@ckeditor/ckeditor5-engine';
 import {ButtonView, ContextualBalloon} from '@ckeditor/ckeditor5-ui';
-import {render, unmountComponentAtNode} from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import linkTypeRegistry from '../../../Link/registries/linkTypeRegistry';
 import {translate} from '../../../../utils';
 import {addLinkConversion, findModelItemInSelection, findViewLinkItemInSelection} from '../../utils';
@@ -13,6 +13,9 @@ import LinkCommand from '../../LinkCommand';
 import UnlinkCommand from '../../UnlinkCommand';
 import {ExternalLinkTypeOverlay} from '../../../Link';
 import linkIcon from './link.svg';
+import type {ClassicEditor} from '@ckeditor/ckeditor5-editor-classic';
+import type {ModelDocumentSelection} from '@ckeditor/ckeditor5-engine';
+import type {Root} from 'react-dom/client';
 
 const DEFAULT_TARGET = '_self';
 
@@ -34,11 +37,16 @@ export default class ExternalLinkPlugin extends Plugin {
     @observable title: string | null | undefined;
     @observable rel: string | null | undefined;
     @observable url: string | null | undefined;
-    balloon: typeof ContextualBalloon;
+    balloon: ContextualBalloon;
+    balloonView: LinkBalloonView;
+    externalLinkOverlayElement: HTMLElement;
+    href: string | undefined;
+    root: Root;
+    selection: ModelDocumentSelection;
 
     init() {
         this.externalLinkOverlayElement = document.createElement('div');
-        this.editor.sourceElement.appendChild(this.externalLinkOverlayElement);
+        (this.editor as ClassicEditor).sourceElement?.appendChild(this.externalLinkOverlayElement);
         this.balloon = this.editor.plugins.get(ContextualBalloon);
         this.balloonView = new LinkBalloonView(this.editor.locale, true);
         this.balloonView.bind('href').to(this, 'href');
@@ -61,31 +69,29 @@ export default class ExternalLinkPlugin extends Plugin {
             this.hideBalloon();
         }));
 
-        const locale = this.editor.config.get('sulu.locale');
+        const locale = observable.box(this.editor.config.get('sulu.locale') as string);
 
-        render(
-            (
-                <Observer>
-                    {() => (
-                        <ExternalLinkTypeOverlay
-                            href={this.url}
-                            locale={locale}
-                            onCancel={this.handleOverlayClose}
-                            onConfirm={this.handleOverlayConfirm}
-                            onHrefChange={this.handleHrefChange}
-                            onRelChange={this.handleRelChange}
-                            onTargetChange={this.handleTargetChange}
-                            onTitleChange={this.handleTitleChange}
-                            open={this.open}
-                            options={linkTypeRegistry.getOptions('external')}
-                            rel={this.rel}
-                            target={this.target}
-                            title={this.title}
-                        />
-                    )}
-                </Observer>
-            ),
-            this.externalLinkOverlayElement
+        this.root = createRoot(this.externalLinkOverlayElement);
+        this.root.render(
+            <Observer>
+                {() => (
+                    <ExternalLinkTypeOverlay
+                        href={this.url}
+                        locale={locale}
+                        onCancel={this.handleOverlayClose}
+                        onConfirm={this.handleOverlayConfirm}
+                        onHrefChange={this.handleHrefChange}
+                        onRelChange={this.handleRelChange}
+                        onTargetChange={this.handleTargetChange}
+                        onTitleChange={this.handleTitleChange}
+                        open={this.open}
+                        options={linkTypeRegistry.getOptions('external')}
+                        rel={this.rel}
+                        target={this.target}
+                        title={this.title}
+                    />
+                )}
+            </Observer>
         );
 
         this.editor.commands.add(
@@ -113,9 +119,9 @@ export default class ExternalLinkPlugin extends Plugin {
             const button = new ButtonView(locale);
 
             button.bind('isEnabled').to(
-                this.editor.commands.get('internalLink'),
+                this.editor.commands.get('internalLink') as LinkCommand,
                 'buttonEnabled',
-                this.editor.commands.get('externalLink'),
+                this.editor.commands.get('externalLink') as LinkCommand,
                 'buttonEnabled',
                 (internalLinkEnabled, externalLinkEnabled) => internalLinkEnabled && externalLinkEnabled
             );
@@ -204,8 +210,7 @@ export default class ExternalLinkPlugin extends Plugin {
     };
 
     destroy() {
-        unmountComponentAtNode(this.externalLinkOverlayElement);
+        this.root.unmount();
         this.externalLinkOverlayElement.remove();
-        this.externalLinkOverlayElement = undefined;
     }
 }

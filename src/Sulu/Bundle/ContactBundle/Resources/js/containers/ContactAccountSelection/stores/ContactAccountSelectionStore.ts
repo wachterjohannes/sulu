@@ -30,8 +30,8 @@ export default class ContactAccountSelectionStore {
     loadItems(itemIds: Array<string>) {
         this.setLoading(true);
 
-        const accountIds = [];
-        const contactIds = [];
+        const accountIds: Array<string> = [];
+        const contactIds: Array<string> = [];
 
         itemIds.forEach((id) => {
             if (id.startsWith(ContactAccountSelectionStore.contactPrefix)) {
@@ -63,7 +63,7 @@ export default class ContactAccountSelectionStore {
             const contacts = contactsResponse._embedded.contacts;
             const accounts = accountsResponse._embedded.accounts;
 
-            this.items = itemIds.reduce((items, id) => {
+            this.items = itemIds.reduce((items: Array<Record<string, any>>, id) => {
                 if (id.startsWith(ContactAccountSelectionStore.contactPrefix)) {
                     const contact = contacts.find(
                         (contact) => contact.id == id.substring(ContactAccountSelectionStore.contactPrefix.length)

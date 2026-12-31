@@ -1,9 +1,10 @@
 import React from 'react';
 import {render, screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {ResourceStore} from 'sulu-admin-bundle/stores';
 import CollectionFormOverlay from '../CollectionFormOverlay';
 
-let mockResourceFormStoreInstances = [];
+let mockResourceFormStoreInstances: Array<any> = [];
 
 jest.mock('sulu-admin-bundle/services/initializer', () => jest.fn());
 
@@ -128,4 +129,25 @@ test('Call destroy of ResourceFormStore when unmounted', () => {
     unmount();
 
     expect(resourceFormStore.destroy).toHaveBeenCalledWith();
+});
+
+test('Should call a member overridden by a subclass of CollectionFormOverlay', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomCollectionFormOverlay extends CollectionFormOverlay {
+        handleClose = spy;
+    }
+
+    render(
+        <CustomCollectionFormOverlay
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            operationType="create"
+            overlayType="overlay"
+            resourceStore={new ResourceStore('test')}
+        />
+    );
+    await user.click(screen.getByRole('button', {name: 'su-times'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

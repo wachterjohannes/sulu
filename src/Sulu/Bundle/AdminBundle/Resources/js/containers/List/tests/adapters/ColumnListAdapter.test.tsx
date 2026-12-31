@@ -26,7 +26,7 @@ function getItemByTitle(title: string): HTMLElement {
 }
 
 function getColumns(container: HTMLElement): Array<HTMLElement> {
-    const columns = [];
+    const columns: Array<HTMLElement> = [];
 
     container.querySelectorAll('.column').forEach((column) => {
         if (column instanceof HTMLElement) {
@@ -1088,4 +1088,24 @@ test('Do not show settings if no options are available', () => {
     });
 
     expect(getToolbarButtonsByIcon('su-cog')).toHaveLength(0);
+});
+
+test('Should call the overridden handleItemClick of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedColumnListAdapter extends ColumnListAdapter {
+        handleItemClick = overrideSpy;
+    }
+
+    render(
+        <ExtendedColumnListAdapter
+            {...listAdapterDefaultProps}
+            activeItems={[]}
+            data={[[{id: 1, title: 'Page 1', hasChildren: false}]]}
+        />
+    );
+    await user.click(screen.getByTitle('Page 1'));
+
+    expect(overrideSpy).toHaveBeenCalledWith(1);
 });

@@ -25,9 +25,9 @@ test('The component should check the correct radio', () => {
     );
 
     const radioGroup = [
-        screen.queryByDisplayValue('1'),
-        screen.queryByDisplayValue('2'),
-        screen.queryByDisplayValue('3'),
+        screen.getByDisplayValue('1'),
+        screen.getByDisplayValue('2'),
+        screen.getByDisplayValue('3'),
     ];
 
     expect(radioGroup[0]).toBeChecked();
@@ -45,9 +45,9 @@ test('The component should pass the disabled state to the radios', () => {
     );
 
     const radioGroup = [
-        screen.queryByDisplayValue('1'),
-        screen.queryByDisplayValue('2'),
-        screen.queryByDisplayValue('3'),
+        screen.getByDisplayValue('1'),
+        screen.getByDisplayValue('2'),
+        screen.getByDisplayValue('3'),
     ];
 
     expect(radioGroup[0]).toBeDisabled();
@@ -67,9 +67,9 @@ test('The component should pass the change callback to the radios', async() => {
     );
 
     const radioGroup = [
-        screen.queryByDisplayValue('1'),
-        screen.queryByDisplayValue('2'),
-        screen.queryByDisplayValue('3'),
+        screen.getByDisplayValue('1'),
+        screen.getByDisplayValue('2'),
+        screen.getByDisplayValue('3'),
     ];
 
     await user.click(radioGroup[0]);

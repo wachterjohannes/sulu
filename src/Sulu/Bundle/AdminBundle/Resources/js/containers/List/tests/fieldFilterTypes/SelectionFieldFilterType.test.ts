@@ -209,7 +209,7 @@ test('Return value node with a value', () => {
     (selectionFieldFilterType.selectionStore.loadItems as any).mockReset();
 
     selectionFieldFilterType.selectionStore.loading = false;
-    selectionFieldFilterType.selectionStore.getById.mockImplementation(function(id) {
+    (selectionFieldFilterType.selectionStore.getById as jest.Mock).mockImplementation(function(id) {
         switch (id) {
             case 1:
                 return {id: 1, name: 'Max'};

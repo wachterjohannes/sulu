@@ -1,6 +1,6 @@
 import React from 'react';
 import {action, when} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Divider} from 'sulu-admin-bundle/components';
 import {List, ListStore} from 'sulu-admin-bundle/containers';
 import {translate} from 'sulu-admin-bundle/utils/Translator';
@@ -9,7 +9,7 @@ import MultiMediaDropzone from '../MultiMediaDropzone';
 import CollectionSection from './CollectionSection';
 import type {OverlayType} from './types';
 import type {IObservableValue} from 'mobx';
-import type {ComponentRef} from 'react';
+import type {ComponentProps, ComponentRef} from 'react';
 
 type Props = {
     className?: string,
@@ -30,123 +30,144 @@ type Props = {
     uploadOverlayOpen: boolean,
 };
 
-@observer
-class MediaCollection extends React.Component<Props> {
-    static defaultProps = {
+type Permissions = {
+    addable: boolean,
+    deletable: boolean,
+    editable: boolean,
+    securable: boolean,
+};
+
+interface MediaCollectionSelf {
+    getPermissions(): Permissions,
+    handleCollectionNavigate: (collectionId?: string | null | undefined | number) => void,
+    handleUpload: (media: Array<Record<string, any>>) => void,
+    handleUploadError: (errorResponses: Array<Record<string, any>>) => void,
+    handleDeleteDependantResourcesCancel: () => void,
+}
+
+const MediaCollection = extendable(function MediaCollection(props: Props, self: MediaCollectionSelf) {
+    const {
+        onDeleteError,
+        className,
+        collectionListStore,
+        collectionStore,
+        hideUploadAction,
+        locale,
+        overlayType,
+        mediaListAdapters,
+        mediaListRef,
+        mediaListStore,
+        onMediaNavigate,
+        onUploadOverlayClose,
+        onUploadOverlayOpen,
+        uploadOverlayOpen,
+    } = props;
+
+    const listActions: ComponentProps<typeof List>['actions'] = [];
+
+    const {addable, deletable, editable, securable} = self.getPermissions();
+
+    if (addable && !hideUploadAction) {
+        listActions.push({
+            disabled: collectionStore.loading,
+            icon: 'su-upload',
+            label: translate('sulu_media.upload_file'),
+            onClick: onUploadOverlayOpen,
+        });
+    }
+
+    return (
+        <MultiMediaDropzone
+            className={className}
+            collectionId={collectionStore.id}
+            disabled={collectionStore.loading || !addable}
+            locale={locale}
+            onClose={onUploadOverlayClose}
+            onOpen={onUploadOverlayOpen}
+            onUpload={self.handleUpload}
+            onUploadError={self.handleUploadError}
+            open={uploadOverlayOpen}
+        >
+            <CollectionSection
+                addable={addable}
+                deletable={deletable}
+                editable={editable}
+                listStore={collectionListStore}
+                locale={locale}
+                onCollectionNavigate={self.handleCollectionNavigate}
+                onDeleteDependantResourcesCancel={self.handleDeleteDependantResourcesCancel}
+                onDeleteError={onDeleteError}
+                overlayType={overlayType}
+                resourceStore={collectionStore.resourceStore}
+                securable={securable}
+            />
+            <Divider />
+            <List
+                actions={listActions}
+                adapters={mediaListAdapters}
+                onDeleteError={onDeleteError}
+                onItemClick={onMediaNavigate}
+                ref={mediaListRef}
+                store={mediaListStore}
+            />
+        </MultiMediaDropzone>
+    );
+}, {
+    defaultProps: {
         hideUploadAction: false,
         overlayType: 'overlay',
-    };
+    },
+    setup(self) {
+        self.handleCollectionNavigate = (collectionId?: string | null | undefined | number) => {
+            self.props.onCollectionNavigate(collectionId);
+        };
 
-    static addable: boolean = true;
-    static deletable: boolean = true;
-    static editable: boolean = true;
-    static securable: boolean = true;
+        self.handleUpload = action((media: Array<Record<string, any>>) => {
+            const {mediaListStore} = self.props;
 
-    handleCollectionNavigate = (collectionId?: string | null | undefined | number) => {
-        this.props.onCollectionNavigate(collectionId);
-    };
+            mediaListStore.reload();
 
-    @action handleUpload = (media: Array<Record<string, any>>) => {
-        const {mediaListStore} = this.props;
+            when(
+                () => !mediaListStore.loading,
+                (): void => media.forEach((mediaItem) => mediaListStore.select(mediaItem))
+            );
+        });
 
-        mediaListStore.reload();
+        self.handleUploadError = action((errorResponses: Array<Record<string, any>>) => {
+            const {mediaListStore, onUploadError} = self.props;
 
-        when(
-            () => !mediaListStore.loading,
-            (): void => media.forEach((mediaItem) => mediaListStore.select(mediaItem))
-        );
-    };
+            if (onUploadError) {
+                onUploadError(errorResponses);
+            }
 
-    @action handleUploadError = (errorResponses: Array<Record<string, any>>) => {
-        const {mediaListStore, onUploadError} = this.props;
+            mediaListStore.reload();
+        });
 
-        if (onUploadError) {
-            onUploadError(errorResponses);
-        }
+        self.handleDeleteDependantResourcesCancel = () => {
+            const {mediaListStore} = self.props;
 
-        mediaListStore.reload();
-    };
+            mediaListStore.reload();
+        };
+    },
+    methods: {
+        getPermissions(): Permissions {
+            const {locked, permissions} = this.props.collectionStore;
+            const {addable, deletable, editable, securable} = MediaCollection;
 
-    handleDeleteDependantResourcesCancel = () => {
-        const {mediaListStore} = this.props;
-
-        mediaListStore.reload();
-    };
-
-    render() {
-        const {
-            onDeleteError,
-            className,
-            collectionListStore,
-            collectionStore,
-            hideUploadAction,
-            locale,
-            overlayType,
-            mediaListAdapters,
-            mediaListRef,
-            mediaListStore,
-            onMediaNavigate,
-            onUploadOverlayClose,
-            onUploadOverlayOpen,
-            uploadOverlayOpen,
-        } = this.props;
-
-        const {locked, permissions} = collectionStore;
-        const listActions = [];
-
-        const addable = !locked && (permissions.add !== undefined ? permissions.add : MediaCollection.addable);
-        const editable = !locked && (permissions.edit !== undefined ? permissions.edit : MediaCollection.editable);
-        const deletable = !locked
-            && (permissions.delete !== undefined ? permissions.delete : MediaCollection.deletable);
-        const securable = !locked
-            && (permissions.security !== undefined ? permissions.security : MediaCollection.securable);
-
-        if (addable && !hideUploadAction) {
-            listActions.push({
-                disabled: collectionStore.loading,
-                icon: 'su-upload',
-                label: translate('sulu_media.upload_file'),
-                onClick: onUploadOverlayOpen,
-            });
-        }
-
-        return (
-            <MultiMediaDropzone
-                className={className}
-                collectionId={collectionStore.id}
-                disabled={collectionStore.loading || !addable}
-                locale={locale}
-                onClose={onUploadOverlayClose}
-                onOpen={onUploadOverlayOpen}
-                onUpload={this.handleUpload}
-                onUploadError={this.handleUploadError}
-                open={uploadOverlayOpen}
-            >
-                <CollectionSection
-                    addable={addable}
-                    deletable={deletable}
-                    editable={editable}
-                    listStore={collectionListStore}
-                    locale={locale}
-                    onCollectionNavigate={this.handleCollectionNavigate}
-                    onDeleteDependantResourcesCancel={this.handleDeleteDependantResourcesCancel}
-                    onDeleteError={onDeleteError}
-                    overlayType={overlayType}
-                    resourceStore={collectionStore.resourceStore}
-                    securable={securable}
-                />
-                <Divider />
-                <List
-                    actions={listActions}
-                    adapters={mediaListAdapters}
-                    onDeleteError={onDeleteError}
-                    onItemClick={onMediaNavigate}
-                    ref={mediaListRef}
-                    store={mediaListStore}
-                />
-            </MultiMediaDropzone>
-        );
-    }
-}
+            return {
+                addable: !locked && (permissions.add ?? addable),
+                deletable: !locked && (permissions.delete ?? deletable),
+                editable: !locked && (permissions.edit ?? editable),
+                securable: !locked && (permissions.security ?? securable),
+            };
+        },
+    },
+    statics: {
+        addable: true as boolean,
+        deletable: true as boolean,
+        editable: true as boolean,
+        securable: true as boolean,
+    },
+});
 
 export default MediaCollection;

@@ -89,9 +89,12 @@ test('Export current result when button is clicked and dialog is confirmed', asy
     const exportToolbarAction = createExportToolbarAction();
     exportToolbarAction.listStore.data.push({});
 
-    resourceRouteRegistry.getUrl.mockReturnValue('/list');
+    (resourceRouteRegistry.getUrl as jest.Mock).mockReturnValue('/list');
 
     const toolbarItemConfig = exportToolbarAction.getToolbarItemConfig();
+    if (toolbarItemConfig.type !== 'button') {
+        throw new Error('The toolbar item should be a button');
+    }
     toolbarItemConfig.onClick();
 
     render(exportToolbarAction.getNode());
@@ -126,9 +129,12 @@ test('Export current result with applied filter and search when button is clicke
     // @ts-ignore
     exportToolbarAction.listStore.filterQueryOption = {test: {eq: 'Test'}};
 
-    resourceRouteRegistry.getUrl.mockReturnValue('/list');
+    (resourceRouteRegistry.getUrl as jest.Mock).mockReturnValue('/list');
 
     const toolbarItemConfig = exportToolbarAction.getToolbarItemConfig();
+    if (toolbarItemConfig.type !== 'button') {
+        throw new Error('The toolbar item should be a button');
+    }
     toolbarItemConfig.onClick();
 
     render(exportToolbarAction.getNode());

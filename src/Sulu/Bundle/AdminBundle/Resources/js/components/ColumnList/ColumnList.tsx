@@ -1,13 +1,13 @@
-import {observer} from 'mobx-react';
-import {action, observable} from 'mobx';
+import {action, decorate, observable} from 'mobx';
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Column from './Column';
 import Item from './Item';
 import Toolbar from './Toolbar';
 import columnListStyles from './columnList.scss';
 import type {ToolbarItemConfig} from './types';
-import type {ReactNode} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 
 type Props = {
     children: ReactNode,
@@ -16,147 +16,150 @@ type Props = {
     toolbarItemsProvider: (index: number) => Array<ToolbarItemConfig> | null | undefined,
 };
 
-@observer
-class ColumnList extends React.Component<Props> {
-    static Column = Column;
+const ColumnList = extendable(function ColumnList(props: Props, self) {
+    const {children} = props;
+    const toolbarPosition = -self.scrollPosition + self.activeColumnIndex * self.columnWidth;
 
-    static Item = Item;
-
-    @observable activeColumnIndex: number = 0;
-    @observable scrollPosition: number = 0;
-
-    container: HTMLDivElement;
-    toolbar: HTMLDivElement;
-
-    setContainerRef = (ref?: HTMLDivElement | null | undefined) => {
-        if (!ref) {
-            return;
+    const columnListContainerClass = classNames(
+        columnListStyles.columnListContainer,
+        {
+            [columnListStyles.firstVisibleColumnActive]: toolbarPosition <= 0,
+            [columnListStyles.lastVisibleColumnActive]: toolbarPosition >= self.containerWidth - self.columnWidth,
         }
+    );
 
-        this.container = ref;
-    };
+    const toolbarItems = props.toolbarItemsProvider(self.activeColumnIndex);
 
-    setToolbarRef = (ref?: HTMLDivElement | null | undefined) => {
-        if (!ref) {
-            return;
-        }
-
-        this.toolbar = ref;
-    };
-
-    componentDidMount() {
-        this.container.addEventListener('scroll', this.handleScroll);
-    }
-
-    componentWillUnmount() {
-        this.container.removeEventListener('scroll', this.handleScroll);
-    }
-
-    @action componentDidUpdate(prevProps: Props) {
-        const {children} = this.props;
-        if (this.activeColumnIndex >= React.Children.count(children)) {
-            this.activeColumnIndex = 0;
-        }
-
-        if (this.container && this.props.children !== prevProps.children) {
-            this.container.scrollLeft = this.columnWidth * (React.Children.count(children) - 1);
-        }
-    }
-
-    get columnWidth(): number {
-        const columnWidth = parseInt(columnListStyles.columnWidth);
-
-        if (isNaN(columnWidth)) {
-            return 0;
-        }
-
-        return columnWidth;
-    }
-
-    get containerWidth(): number {
-        if (!this.container) {
-            return 0;
-        }
-
-        return this.container.clientWidth;
-    }
-
-    get containerScrollWidth(): number {
-        if (!this.container) {
-            return 0;
-        }
-
-        return this.container.scrollWidth;
-    }
-
-    get containerScrolling(): boolean {
-        return this.containerWidth < this.containerScrollWidth;
-    }
-
-    @action handleScroll = () => {
-        this.scrollPosition = this.container.scrollLeft;
-    };
-
-    @action handleActive = (index?: number) => {
-        if (index === undefined) {
-            return;
-        }
-
-        this.activeColumnIndex = index;
-    };
-
-    cloneColumns = (originalColumns: ReactNode) => {
-        const {onItemClick, onItemDoubleClick} = this.props;
-        const scrolling = this.containerScrolling;
-
-        return React.Children.map(originalColumns, (column, index) => {
-            return React.cloneElement(
-                column,
-                {
-                    index,
-                    onActive: this.handleActive,
-                    onItemClick,
-                    onItemDoubleClick,
-                    scrolling,
-                }
-            );
-        });
-    };
-
-    render() {
-        const {children} = this.props;
-        const toolbarPosition = -this.scrollPosition + this.activeColumnIndex * this.columnWidth;
-
-        const columnListContainerClass = classNames(
-            columnListStyles.columnListContainer,
-            {
-                [columnListStyles.firstVisibleColumnActive]: toolbarPosition <= 0,
-                [columnListStyles.lastVisibleColumnActive]: toolbarPosition >= this.containerWidth - this.columnWidth,
+    return (
+        <div className={columnListStyles.columnListToolbarContainer}>
+            {!!toolbarItems &&
+                <div className={columnListStyles.toolbarContainer} style={{marginLeft: toolbarPosition}}>
+                    {!!toolbarItems.length &&
+                        <Toolbar
+                            toolbarItems={toolbarItems}
+                            toolbarRef={self.setToolbarRef}
+                        />
+                    }
+                </div>
             }
-        );
-
-        const toolbarItems = this.props.toolbarItemsProvider(this.activeColumnIndex);
-
-        return (
-            <div className={columnListStyles.columnListToolbarContainer}>
-                {!!toolbarItems &&
-                    <div className={columnListStyles.toolbarContainer} style={{marginLeft: toolbarPosition}}>
-                        {!!toolbarItems.length &&
-                            <Toolbar
-                                toolbarItems={toolbarItems}
-                                toolbarRef={this.setToolbarRef}
-                            />
-                        }
-                    </div>
-                }
-                <div className={columnListContainerClass} ref={this.setContainerRef}>
-                    <div className={columnListStyles.columnList}>
-                        {this.cloneColumns(children)}
-                    </div>
+            <div className={columnListContainerClass} ref={self.setContainerRef}>
+                <div className={columnListStyles.columnList}>
+                    {self.cloneColumns(children)}
                 </div>
             </div>
-        );
-    }
-}
+        </div>
+    );
+}, {
+    setup(self) {
+        self.activeColumnIndex = 0;
+        self.scrollPosition = 0;
+
+        self.setContainerRef = (ref?: HTMLDivElement | null | undefined) => {
+            if (!ref) {
+                return;
+            }
+
+            self.container = ref;
+        };
+
+        self.setToolbarRef = (ref?: HTMLDivElement | null | undefined) => {
+            if (!ref) {
+                return;
+            }
+
+            self.toolbar = ref;
+        };
+
+        self.handleScroll = action(() => {
+            self.scrollPosition = self.container.scrollLeft;
+        });
+
+        self.handleActive = action((index?: number) => {
+            if (index === undefined) {
+                return;
+            }
+
+            self.activeColumnIndex = index;
+        });
+
+        self.cloneColumns = (originalColumns: ReactNode) => {
+            const {onItemClick, onItemDoubleClick} = self.props;
+            const scrolling = self.containerScrolling;
+
+            return React.Children.map(originalColumns as Array<ReactElement<any>>, (column, index) => {
+                return React.cloneElement(
+                    column,
+                    {
+                        index,
+                        onActive: self.handleActive,
+                        onItemClick,
+                        onItemDoubleClick,
+                        scrolling,
+                    }
+                );
+            });
+        };
+    },
+    methods: {
+        componentDidMount() {
+            this.container.addEventListener('scroll', this.handleScroll);
+        },
+
+        componentWillUnmount() {
+            this.container.removeEventListener('scroll', this.handleScroll);
+        },
+
+        componentDidUpdate(prevProps: Props) {
+            const {children} = this.props;
+            if (this.activeColumnIndex >= React.Children.count(children)) {
+                this.activeColumnIndex = 0;
+            }
+
+            if (this.container && this.props.children !== prevProps.children) {
+                this.container.scrollLeft = this.columnWidth * (React.Children.count(children) - 1);
+            }
+        },
+
+        get columnWidth(): number {
+            const columnWidth = parseInt(columnListStyles.columnWidth);
+
+            if (isNaN(columnWidth)) {
+                return 0;
+            }
+
+            return columnWidth;
+        },
+
+        get containerWidth(): number {
+            if (!this.container) {
+                return 0;
+            }
+
+            return this.container.clientWidth;
+        },
+
+        get containerScrollWidth(): number {
+            if (!this.container) {
+                return 0;
+            }
+
+            return this.container.scrollWidth;
+        },
+
+        get containerScrolling(): boolean {
+            return this.containerWidth < this.containerScrollWidth;
+        },
+    },
+    statics: {
+        Column,
+        Item,
+    },
+});
+
+decorate(ColumnList, {
+    activeColumnIndex: observable,
+    scrollPosition: observable,
+    componentDidUpdate: action,
+});
 
 export default ColumnList;

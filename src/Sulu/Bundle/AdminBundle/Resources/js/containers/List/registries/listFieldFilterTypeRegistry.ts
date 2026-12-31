@@ -1,7 +1,14 @@
 import AbstractFieldFilterType from '../fieldFilterTypes/AbstractFieldFilterType';
 
+type FieldFilterTypeClass = new (
+    onChange: (value: any) => void,
+    parameters: {[key: string]: unknown} | null | undefined,
+    value: any,
+    options?: Record<string, any>
+) => AbstractFieldFilterType<any>;
+
 class ListFieldFilterTypeRegistry {
-    fieldFilterTypes: {[key: string]: Class<AbstractFieldFilterType<any>>};
+    fieldFilterTypes: {[key: string]: FieldFilterTypeClass};
     options: {[key: string]: Record<string, any>};
 
     constructor() {
@@ -17,7 +24,7 @@ class ListFieldFilterTypeRegistry {
         return !!this.fieldFilterTypes[name];
     }
 
-    add(name: string, FieldFilterType: Class<AbstractFieldFilterType<any>>, options: Record<string, any> = {}) {
+    add(name: string, FieldFilterType: FieldFilterTypeClass, options: Record<string, any> = {}) {
         if (name in this.fieldFilterTypes) {
             throw new Error('The key "' + name + '" has already been used for another field filter type');
         }
@@ -26,7 +33,7 @@ class ListFieldFilterTypeRegistry {
         this.options[name] = options;
     }
 
-    get(name: string): Class<AbstractFieldFilterType<any>> {
+    get(name: string): FieldFilterTypeClass {
         if (!(name in this.fieldFilterTypes)) {
             throw new Error(
                 'The list field filter type with the key "' + name + '" is not defined. ' +

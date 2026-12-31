@@ -1,7 +1,6 @@
 import React from 'react';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
 import jexl from 'jexl';
+import {extendable} from '../../compat/extendable';
 import Router, {Route} from '../../services/Router';
 import BadgeComponent from '../../components/Badge';
 import BadgeStore from './stores/BadgeStore';
@@ -16,20 +15,50 @@ type Props = {
     visibleCondition: string | null | undefined,
 };
 
-@observer
-class Badge extends React.Component<Props> {
-    static defaultProps = {
+type Self = {
+    badgeVisible: boolean,
+    props: Props,
+    store: BadgeStore,
+};
+
+export default extendable(function Badge(props: Props, self: Self) {
+    const {value} = self.store;
+
+    if (value === null || value === undefined || !self.badgeVisible) {
+        return null;
+    }
+
+    return <BadgeComponent>{value}</BadgeComponent>;
+}, {
+    defaultProps: {
         dataPath: null,
         requestParameters: {},
         routerAttributesToRequest: {},
         visibleCondition: null,
-    };
+    },
+    methods: {
+        get badgeVisible(): boolean {
+            const {
+                props: {
+                    visibleCondition,
+                },
+                store: {
+                    value,
+                },
+            } = this;
 
-    store: BadgeStore;
+            if (visibleCondition) {
+                return !!jexl.evalSync(visibleCondition, {value});
+            }
 
-    constructor(props: Props) {
-        super(props);
+            return true;
+        },
 
+        componentWillUnmount() {
+            this.store.destroy();
+        },
+    },
+    setup(self) {
         const {
             router,
             routeName,
@@ -37,9 +66,9 @@ class Badge extends React.Component<Props> {
             requestParameters,
             routerAttributesToRequest,
             tabViewRoute,
-        } = this.props;
+        } = self.props;
 
-        this.store = new BadgeStore(
+        self.store = new BadgeStore(
             router,
             routeName,
             dataPath,
@@ -47,38 +76,5 @@ class Badge extends React.Component<Props> {
             routerAttributesToRequest,
             tabViewRoute
         );
-    }
-
-    @computed get badgeVisible() {
-        const {
-            props: {
-                visibleCondition,
-            },
-            store: {
-                value,
-            },
-        } = this;
-
-        if (visibleCondition) {
-            return !!jexl.evalSync(visibleCondition, {value});
-        }
-
-        return true;
-    }
-
-    componentWillUnmount() {
-        this.store.destroy();
-    }
-
-    render() {
-        const {value} = this.store;
-
-        if (value === null || value === undefined || !this.badgeVisible) {
-            return null;
-        }
-
-        return <BadgeComponent>{value}</BadgeComponent>;
-    }
-}
-
-export default Badge;
+    },
+});

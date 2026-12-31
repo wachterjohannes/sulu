@@ -331,3 +331,31 @@ test('Resetting the item while editing should call the onApply callback with onl
         type: 'page',
     });
 });
+
+test('Call setStateFromProps of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomItem extends Item {
+        setStateFromProps() {
+            overrideSpy();
+
+            return super.setStateFromProps();
+        }
+    }
+
+    render(
+        <CustomItem
+            description="Description"
+            edited={false}
+            editing={true}
+            id={5}
+            locale={observable.box('en')}
+            mediaId={undefined}
+            onApply={jest.fn()}
+            onCancel={jest.fn()}
+            title="Title"
+            type="page"
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

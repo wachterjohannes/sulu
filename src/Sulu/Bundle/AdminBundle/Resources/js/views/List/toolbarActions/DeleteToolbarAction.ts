@@ -1,9 +1,10 @@
 import jexl from 'jexl';
 import {translate} from '../../../utils';
 import AbstractListToolbarAction from './AbstractListToolbarAction';
+import type {ToolbarItemConfig} from '../../../containers/Toolbar/types';
 
 export default class DeleteToolbarAction extends AbstractListToolbarAction {
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ToolbarItemConfig<any> {
         const {
             disabled_condition: disabledCondition,
         } = this.options;

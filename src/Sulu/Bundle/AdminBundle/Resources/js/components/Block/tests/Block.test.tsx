@@ -3,6 +3,7 @@ import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import log from 'loglevel';
 import Block from '../Block';
+import type {ActionConfig} from '../types';
 
 jest.mock('loglevel', () => ({
     warn: jest.fn(),
@@ -124,7 +125,7 @@ test('Clicking on a collapsed block should call the onExpand callback', async() 
     const expandSpy = jest.fn();
     render(<Block onCollapse={jest.fn()} onExpand={expandSpy}>Block content</Block>);
 
-    await user.click(screen.queryByRole('switch'));
+    await user.click(screen.getByRole('switch'));
 
     expect(expandSpy).toHaveBeenCalledTimes(1);
 });
@@ -134,7 +135,7 @@ test('Clicking on a expanded block should not call the onExpand callback', async
     const expandSpy = jest.fn();
     render(<Block expanded={true} onCollapse={jest.fn()} onExpand={expandSpy}>Block content</Block>);
 
-    await user.click(screen.queryByRole('switch'));
+    await user.click(screen.getByRole('switch'));
 
     expect(expandSpy).not.toHaveBeenCalled();
 });
@@ -144,7 +145,7 @@ test('Clicking the close icon in an expanded block should collapse it', async() 
     const collapseSpy = jest.fn();
     render(<Block expanded={true} onCollapse={collapseSpy} onExpand={jest.fn()}>Block content</Block>);
 
-    const closeIcon = screen.queryByLabelText('su-collapse-vertical');
+    const closeIcon = screen.getByLabelText('su-collapse-vertical');
     expect(closeIcon).toBeInTheDocument();
 
     await user.click(closeIcon);
@@ -154,7 +155,7 @@ test('Clicking the close icon in an expanded block should collapse it', async() 
 
 test('Clicking the action icon should open a popover that displays the given actions', async() => {
     const user = userEvent.setup();
-    const actions = [
+    const actions: Array<ActionConfig> = [
         {
             type: 'button',
             icon: 'su-test-1',
@@ -180,7 +181,7 @@ test('Clicking the action icon should open a popover that displays the given act
     const {container} = render(
         <Block actions={actions} expanded={true} onCollapse={jest.fn()} onExpand={jest.fn()}>Block content</Block>
     );
-    const icon = screen.queryByLabelText('su-more-circle');
+    const icon = screen.getByLabelText('su-more-circle');
 
     expect(screen.queryByText(/Test Action 1/)).not.toBeInTheDocument();
     expect(icon).toBeInTheDocument();
@@ -194,7 +195,7 @@ test('Clicking the action icon should open a popover that displays the given act
 test('Clicking an action in the action popover should fire the respective callback', async() => {
     const user = userEvent.setup();
     const onActionClickSpy = jest.fn();
-    const actions = [
+    const actions: Array<ActionConfig> = [
         {
             type: 'button',
             icon: 'su-test-1',
@@ -206,7 +207,7 @@ test('Clicking an action in the action popover should fire the respective callba
         <Block actions={actions} expanded={true} onCollapse={jest.fn()} onExpand={jest.fn()}>Block content</Block>
     );
 
-    const icon = screen.queryByLabelText('su-more-circle');
+    const icon = screen.getByLabelText('su-more-circle');
 
     await user.click(icon);
     expect(onActionClickSpy).not.toHaveBeenCalled();
@@ -225,11 +226,11 @@ test('Render remove action if deprecated onRemove prop is set', async() => {
         expect.stringContaining('The "onRemove" prop of the "Block" component is deprecated')
     );
 
-    const actionIcon = screen.queryByLabelText('su-more-circle');
+    const actionIcon = screen.getByLabelText('su-more-circle');
     expect(actionIcon).toBeInTheDocument();
     await user.click(actionIcon);
 
-    const removeIcon = screen.queryByLabelText('su-trash-alt');
+    const removeIcon = screen.getByLabelText('su-trash-alt');
     expect(removeIcon).toBeInTheDocument();
     await user.click(removeIcon);
 
@@ -257,12 +258,34 @@ test('Changing the type should call the onTypeChange callback', async() => {
         </Block>
     );
 
-    const selectButton = screen.queryByText('Type 1');
+    const selectButton = screen.getByText('Type 1');
     await user.click(selectButton);
 
-    const typeButton = screen.queryByText('Type 2');
+    const typeButton = screen.getByText('Type 2');
     await user.click(typeButton);
 
     expect(typeChangeSpy).toHaveBeenCalledWith('type2');
     expect(typeChangeSpy).toHaveBeenCalledTimes(1);
+});
+
+test('An extension should be able to override a handler', async() => {
+    const user = userEvent.setup();
+    const collapseSpy = jest.fn();
+    const extendedCollapseSpy = jest.fn();
+
+    class ExtendedBlock extends (Block as any) {
+        handleCollapse = extendedCollapseSpy;
+    }
+    const ExtendedBlockComponent = ExtendedBlock as unknown as typeof Block;
+
+    render(
+        <ExtendedBlockComponent expanded={true} onCollapse={collapseSpy} onExpand={jest.fn()}>
+            Block content
+        </ExtendedBlockComponent>
+    );
+
+    await user.click(screen.getByLabelText('su-collapse-vertical'));
+
+    expect(extendedCollapseSpy).toHaveBeenCalledTimes(1);
+    expect(collapseSpy).not.toHaveBeenCalled();
 });

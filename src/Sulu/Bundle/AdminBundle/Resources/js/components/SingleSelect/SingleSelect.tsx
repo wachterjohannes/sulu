@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendableGeneric} from '../../compat/extendable';
 import Select from '../Select';
 import {translate} from '../../utils/Translator';
 import type {ReactElement} from 'react';
@@ -9,18 +10,14 @@ type Props<T extends string | number> = Omit<SelectProps<T>, 'onChange' | 'value
     value: T | null | undefined,
 };
 
-export default class SingleSelect<T extends string | number> extends React.PureComponent<Props<T>> {
-    static defaultProps = {
-        disabled: false,
-        skin: 'default',
-    };
+interface SingleSelectSelf<T extends string | number = any> {
+    displayValue: string,
+    handleSelect: (value: T) => void,
+    isOptionSelected: (option: ReactElement<any>) => boolean,
+    props: Props<T>,
+}
 
-    static Action = Select.Action;
-
-    static Option = Select.Option;
-
-    static Divider = Select.Divider;
-
+const methods: ThisType<SingleSelectSelf<any>> & Record<string, any> = {
     get displayValue(): string {
         let displayValue = translate('sulu_admin.please_choose');
 
@@ -35,32 +32,47 @@ export default class SingleSelect<T extends string | number> extends React.PureC
         });
 
         return displayValue;
-    }
+    },
+};
 
-    isOptionSelected: (option: ReactElement<any>) => boolean = (option) => {
-        return option.props.value == this.props.value && !option.props.disabled;
-    };
+const SingleSelect = extendableGeneric(function SingleSelect<T extends string | number>(
+    {children, disabled, icon, skin}: Props<T>,
+    ...[self]: Array<SingleSelectSelf<T>>
+) {
+    return (
+        <Select
+            disabled={disabled}
+            displayValue={self.displayValue}
+            icon={icon}
+            isOptionSelected={self.isOptionSelected}
+            onSelect={self.handleSelect}
+            skin={skin}
+        >
+            {children}
+        </Select>
+    );
+}, {
+    defaultProps: {
+        disabled: false,
+        skin: 'default',
+    },
+    methods,
+    setup(self: SingleSelectSelf<any>) {
+        self.isOptionSelected = (option) => {
+            return option.props.value == self.props.value && !option.props.disabled;
+        };
 
-    handleSelect: (value: T) => void = (value) => {
-        if (this.props.onChange) {
-            this.props.onChange(value);
-        }
-    };
+        self.handleSelect = (value) => {
+            if (self.props.onChange) {
+                self.props.onChange(value);
+            }
+        };
+    },
+    statics: {
+        Action: Select.Action,
+        Divider: Select.Divider,
+        Option: Select.Option,
+    },
+});
 
-    render() {
-        const {children, disabled, icon, skin} = this.props;
-
-        return (
-            <Select
-                disabled={disabled}
-                displayValue={this.displayValue}
-                icon={icon}
-                isOptionSelected={this.isOptionSelected}
-                onSelect={this.handleSelect}
-                skin={skin}
-            >
-                {children}
-            </Select>
-        );
-    }
-}
+export default SingleSelect;

@@ -93,7 +93,11 @@ test.each([
 
     deleteToolbarAction.listStore.selectionIds.push(1);
 
-    deleteToolbarAction.getToolbarItemConfig().onClick();
+    const toolbarItemConfig = deleteToolbarAction.getToolbarItemConfig();
+    if (toolbarItemConfig.type !== 'button') {
+        throw new Error('The toolbar item should be a button');
+    }
+    toolbarItemConfig.onClick();
 
     expect(deleteToolbarAction.list.requestSelectionDelete).toHaveBeenCalledWith(allowConflictDeletion);
 });

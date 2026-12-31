@@ -1,6 +1,6 @@
-import React, {ReactNode} from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import React from 'react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Button from '../Button';
 import ButtonGroup from '../ButtonGroup';
 import Input from '../Input';
@@ -8,6 +8,7 @@ import Loader from '../Loader';
 import SingleSelect from '../SingleSelect';
 import {translate} from '../../utils/Translator';
 import paginationStyles from './pagination.scss';
+import type {ReactNode} from 'react';
 
 type Props = {
     children: ReactNode,
@@ -21,175 +22,194 @@ type Props = {
 
 const AVAILABLE_LIMITS = [10, 20, 50, 100];
 
-@observer
-class Pagination extends React.Component<Props> {
-    @observable currentInputValue = 1;
+interface PaginationSelf {
+    currentInputValue: number | null | undefined,
+    handleInputBlur: () => void,
+    handleInputChange: (value?: string | null | undefined) => void,
+    handleInputKeyPress: (key?: string | null | undefined) => void,
+    handleLimitChange: (value: string | number) => void,
+    handleNextClick: () => void,
+    handlePreviousClick: () => void,
+    hasNextPage: () => boolean,
+    hasPreviousPage: () => boolean,
+    props: Props,
+    validateAndSubmitInputValue: () => void,
+}
 
-    static defaultProps = {
+const Pagination = extendable(function Pagination(props: Props, self: PaginationSelf) {
+    const {currentInputValue} = self;
+    const {children, loading, totalPages, currentLimit} = self.props;
+
+    return (
+        <section>
+            {children}
+            <nav className={paginationStyles.pagination}>
+                <span className={paginationStyles.display}>{translate('sulu_admin.per_page')}:</span>
+                <span>
+                    <SingleSelect onChange={self.handleLimitChange} skin="dark" value={currentLimit}>
+                        {AVAILABLE_LIMITS.map((limit) => (
+                            <SingleSelect.Option key={limit} value={limit}>
+                                {limit}
+                            </SingleSelect.Option>
+                        ))}
+                    </SingleSelect>
+                </span>
+
+                <div className={paginationStyles.loader}>
+                    {loading && <Loader size={24} />}
+                </div>
+                <span>
+                    {translate('sulu_admin.page')}:
+                </span>
+                <span className={paginationStyles.inputContainer}>
+                    <Input
+                        alignment="center"
+                        inputMode="numeric"
+                        onBlur={self.handleInputBlur}
+                        onChange={self.handleInputChange}
+                        onKeyPress={self.handleInputKeyPress}
+                        skin="dark"
+                        type="text"
+                        value={currentInputValue}
+                    />
+                </span>
+                <span className={paginationStyles.display}>
+                    {translate('sulu_admin.of')} {totalPages}
+                </span>
+                <ButtonGroup>
+                    <Button
+                        disabled={!self.hasPreviousPage()}
+                        icon="su-angle-left"
+                        onClick={self.handlePreviousClick}
+                    />
+                    <Button
+                        disabled={!self.hasNextPage()}
+                        icon="su-angle-right"
+                        onClick={self.handleNextClick}
+                    />
+                </ButtonGroup>
+            </nav>
+        </section>
+    );
+}, {
+    defaultProps: {
         loading: false,
-    };
+    },
+    methods: {
+        componentDidMount() {
+            const {currentPage} = this.props;
 
-    @action componentDidMount() {
-        const {currentPage} = this.props;
-
-        this.currentInputValue = currentPage;
-        this.validateAndSubmitInputValue();
-    }
-
-    @action componentDidUpdate(prevProps: Props) {
-        const {currentPage, totalPages} = this.props;
-
-        if (prevProps.currentPage !== currentPage) {
             this.currentInputValue = currentPage;
             this.validateAndSubmitInputValue();
-        }
+        },
 
-        if (prevProps.totalPages !== totalPages) {
-            this.validateAndSubmitInputValue();
-        }
-    }
+        componentDidUpdate(prevProps: Props) {
+            const {currentPage, totalPages} = this.props;
 
-    hasNextPage = () => {
-        const {currentPage, totalPages} = this.props;
-        if (!currentPage || !totalPages) {
-            return false;
-        }
+            if (prevProps.currentPage !== currentPage) {
+                this.currentInputValue = currentPage;
+                this.validateAndSubmitInputValue();
+            }
 
-        return currentPage < totalPages;
-    };
+            if (prevProps.totalPages !== totalPages) {
+                this.validateAndSubmitInputValue();
+            }
+        },
+    },
+    setup(self) {
+        self.currentInputValue = 1;
 
-    hasPreviousPage = () => {
-        const {currentPage} = this.props;
-        if (!currentPage) {
-            return false;
-        }
+        self.hasNextPage = () => {
+            const {currentPage, totalPages} = self.props;
+            if (!currentPage || !totalPages) {
+                return false;
+            }
 
-        return currentPage > 1;
-    };
+            return currentPage < totalPages;
+        };
 
-    handlePreviousClick = () => {
-        const {currentPage, onPageChange} = this.props;
-        if (!this.hasPreviousPage() || !currentPage) {
-            return;
-        }
+        self.hasPreviousPage = () => {
+            const {currentPage} = self.props;
+            if (!currentPage) {
+                return false;
+            }
 
-        onPageChange(currentPage - 1);
-    };
+            return currentPage > 1;
+        };
 
-    handleNextClick = () => {
-        const {currentPage, onPageChange} = this.props;
-        if (!this.hasNextPage() || !currentPage) {
-            return;
-        }
+        self.handlePreviousClick = () => {
+            const {currentPage, onPageChange} = self.props;
+            if (!self.hasPreviousPage() || !currentPage) {
+                return;
+            }
 
-        onPageChange(currentPage + 1);
-    };
+            onPageChange(currentPage - 1);
+        };
 
-    handleLimitChange = (value: string | number) => {
-        const {currentLimit, onLimitChange} = this.props;
-        const selected = parseInt(value);
+        self.handleNextClick = () => {
+            const {currentPage, onPageChange} = self.props;
+            if (!self.hasNextPage() || !currentPage) {
+                return;
+            }
 
-        if (selected !== currentLimit) {
-            onLimitChange(selected);
-        }
-    };
+            onPageChange(currentPage + 1);
+        };
 
-    @action handleInputChange = (value?: string | null | undefined) => {
-        if (value === undefined) {
-            this.currentInputValue = undefined;
-            return;
-        }
+        self.handleLimitChange = (value: string | number) => {
+            const {currentLimit, onLimitChange} = self.props;
+            const selected = parseInt(String(value));
 
-        const page = parseInt(value);
+            if (selected !== currentLimit) {
+                onLimitChange(selected);
+            }
+        };
 
-        if (!isNaN(page)) {
-            this.currentInputValue = page;
-        }
-    };
+        self.handleInputChange = action((value?: string | null | undefined) => {
+            if (value === undefined) {
+                self.currentInputValue = undefined;
+                return;
+            }
 
-    handleInputBlur = () => {
-        this.validateAndSubmitInputValue();
-    };
+            const page = parseInt(String(value));
 
-    handleInputKeyPress = (key?: string | null | undefined) => {
-        if (key === 'Enter') {
-            this.validateAndSubmitInputValue();
-        }
-    };
+            if (!isNaN(page)) {
+                self.currentInputValue = page;
+            }
+        });
 
-    @action validateAndSubmitInputValue = () => {
-        const {currentPage, onPageChange, totalPages} = this.props;
-        let page = this.currentInputValue;
+        self.handleInputBlur = () => {
+            self.validateAndSubmitInputValue();
+        };
 
-        if (!page || !totalPages || page < 1) {
-            page = 1;
-        } else if (page > totalPages) {
-            page = totalPages;
-        }
+        self.handleInputKeyPress = (key?: string | null | undefined) => {
+            if (key === 'Enter') {
+                self.validateAndSubmitInputValue();
+            }
+        };
 
-        if (page !== currentPage) {
-            onPageChange(page);
-        }
+        self.validateAndSubmitInputValue = action(() => {
+            const {currentPage, onPageChange, totalPages} = self.props;
+            let page = self.currentInputValue;
 
-        this.currentInputValue = currentPage;
-    };
+            if (!page || !totalPages || page < 1) {
+                page = 1;
+            } else if (page > totalPages) {
+                page = totalPages;
+            }
 
-    render() {
-        const {currentInputValue} = this;
-        const {children, loading, totalPages, currentLimit} = this.props;
+            if (page !== currentPage) {
+                onPageChange(page);
+            }
 
-        return (
-            <section>
-                {children}
-                <nav className={paginationStyles.pagination}>
-                    <span className={paginationStyles.display}>{translate('sulu_admin.per_page')}:</span>
-                    <span>
-                        <SingleSelect onChange={this.handleLimitChange} skin="dark" value={currentLimit}>
-                            {AVAILABLE_LIMITS.map((limit) => (
-                                <SingleSelect.Option key={limit} value={limit}>
-                                    {limit}
-                                </SingleSelect.Option>
-                            ))}
-                        </SingleSelect>
-                    </span>
+            self.currentInputValue = currentPage;
+        });
+    },
+});
 
-                    <div className={paginationStyles.loader}>
-                        {loading && <Loader size={24} />}
-                    </div>
-                    <span>
-                        {translate('sulu_admin.page')}:
-                    </span>
-                    <span className={paginationStyles.inputContainer}>
-                        <Input
-                            alignment="center"
-                            inputMode="numeric"
-                            onBlur={this.handleInputBlur}
-                            onChange={this.handleInputChange}
-                            onKeyPress={this.handleInputKeyPress}
-                            skin="dark"
-                            type="text"
-                            value={currentInputValue}
-                        />
-                    </span>
-                    <span className={paginationStyles.display}>
-                        {translate('sulu_admin.of')} {totalPages}
-                    </span>
-                    <ButtonGroup>
-                        <Button
-                            disabled={!this.hasPreviousPage()}
-                            icon="su-angle-left"
-                            onClick={this.handlePreviousClick}
-                        />
-                        <Button
-                            disabled={!this.hasNextPage()}
-                            icon="su-angle-right"
-                            onClick={this.handleNextClick}
-                        />
-                    </ButtonGroup>
-                </nav>
-            </section>
-        );
-    }
-}
+decorate(Pagination, {
+    currentInputValue: observable,
+    componentDidMount: action,
+    componentDidUpdate: action,
+});
 
 export default Pagination;

@@ -1,4 +1,4 @@
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import Dialog from '../Dialog';
@@ -37,7 +37,7 @@ test('The component should render aligned to the left', () => {
         </Dialog>
     );
 
-    expect(screen.queryByText('My dialog content').parentElement).toHaveClass('left');
+    expect(screen.getByText('My dialog content').parentElement).toHaveClass('left');
 });
 
 test('The component should render in body without cancel button', () => {
@@ -74,7 +74,7 @@ test('The component should render in body with disabled confirm button', () => {
         </Dialog>
     );
 
-    const button = screen.queryByText('Confirm').parentElement;
+    const button = screen.getByText('Confirm').parentElement;
 
     expect(button).toBeDisabled();
 });
@@ -94,10 +94,10 @@ test('The component should render in body with a large class', () => {
         </Dialog>
     );
 
-    const largeDiv = screen.queryByLabelText('su-exclamation-triangle')
-        .parentElement
-        .parentElement
-        .parentElement
+    const largeDiv = screen.getByLabelText('su-exclamation-triangle')
+        .parentElement!
+        .parentElement!
+        .parentElement!
         .parentElement;
 
     expect(largeDiv).toBeInTheDocument();
@@ -121,7 +121,7 @@ test('The component should render in body with loader instead of confirm button'
         </Dialog>
     );
 
-    const loader = screen.queryByText('Confirm').nextElementSibling;
+    const loader = screen.getByText('Confirm').nextElementSibling;
     expect(loader).toBeInTheDocument();
     expect(loader).toHaveClass('loader');
 });
@@ -158,7 +158,7 @@ test('The component should call the callback when the confirm button is clicked'
             My dialog content
         </Dialog>
     );
-    const button = screen.queryByText('Confirm');
+    const button = screen.getByText('Confirm');
 
     expect(onConfirm).not.toHaveBeenCalled();
     await user.click(button);
@@ -181,7 +181,7 @@ test('The component should call the callback when the cancel button is clicked',
             My dialog content
         </Dialog>
     );
-    const button = screen.queryByText('Cancel');
+    const button = screen.getByText('Cancel');
 
     expect(onCancel).not.toHaveBeenCalled();
     await user.click(button);
@@ -203,7 +203,7 @@ test('The component should render with a warning', () => {
         </Dialog>
     );
 
-    const snackbar = screen.queryByText(/Something really strange happened/).parentElement;
+    const snackbar = screen.getByText(/Something really strange happened/).parentElement!;
 
     expect(snackbar).toBeInTheDocument();
     expect(snackbar).toHaveClass('snackbar', 'warning');
@@ -226,7 +226,7 @@ test('The component should render with an error', () => {
         </Dialog>
     );
 
-    const snackbar = screen.queryByText(/Money transfer unsuccessful/).parentElement;
+    const snackbar = screen.getByText(/Money transfer unsuccessful/).parentElement!;
 
     expect(snackbar).toBeInTheDocument();
     expect(snackbar).toHaveClass('snackbar', 'error');
@@ -248,7 +248,7 @@ test('The component should render with an error if the type is unknown', () => {
         </Dialog>
     );
 
-    const snackbar = screen.queryByText(/Money transfer unsuccessful/).parentElement;
+    const snackbar = screen.getByText(/Money transfer unsuccessful/).parentElement!;
 
     expect(snackbar).toBeInTheDocument();
     expect(snackbar).toHaveClass('snackbar', 'error');
@@ -273,8 +273,8 @@ test('The component should call the callback when the snackbar close button is c
         </Dialog>
     );
 
-    const snackbar = screen.queryByText(/Money transfer unsuccessful/).parentElement;
-    const closeIcon = screen.queryByLabelText('su-times');
+    const snackbar = screen.getByText(/Money transfer unsuccessful/).parentElement!;
+    const closeIcon = screen.getByLabelText('su-times');
 
     expect(snackbar).toBeInTheDocument();
     expect(onSnackbarCloseClick).not.toHaveBeenCalled();
@@ -299,10 +299,28 @@ test('The component should call the callback when the snackbar is clicked', asyn
         </Dialog>
     );
 
-    const snackbar = screen.queryByText(/Something really strange happened/).parentElement;
+    const snackbar = screen.getByText(/Something really strange happened/).parentElement!;
 
     expect(snackbar).toBeInTheDocument();
     expect(onSnackbarClick).not.toHaveBeenCalled();
     await user.click(snackbar);
     expect(onSnackbarClick).toHaveBeenCalled();
+});
+
+test('An extension should be able to override a handler', () => {
+    const transitionEndSpy = jest.fn();
+
+    const ExtendedDialog = class extends (Dialog as any) {
+        handleTransitionEnd = transitionEndSpy;
+    } as unknown as typeof Dialog;
+
+    render(
+        <ExtendedDialog confirmText="Confirm" onConfirm={jest.fn()} open={true} title="My dialog title">
+            <div>My dialog content</div>
+        </ExtendedDialog>
+    );
+
+    fireEvent.transitionEnd(screen.getByText('My dialog content'));
+
+    expect(transitionEndSpy).toHaveBeenCalledTimes(1);
 });

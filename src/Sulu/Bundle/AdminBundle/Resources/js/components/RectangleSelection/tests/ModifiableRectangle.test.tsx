@@ -49,7 +49,7 @@ test('The component should call the double click callback', async() => {
 });
 
 test('The component should call the change callback on move', () => {
-    const windowListeners = {};
+    const windowListeners: Record<string, any> = {};
     const changeSpy = jest.fn();
     window.addEventListener = jest.fn((event, cb) => windowListeners[event] = cb);
 
@@ -71,7 +71,7 @@ test('The component should call the change callback on move', () => {
 });
 
 test('The component should call the change callback on resize', () => {
-    const windowListeners = {};
+    const windowListeners: Record<string, any> = {};
     const changeSpy = jest.fn();
     window.addEventListener = jest.fn((event, cb) => windowListeners[event] = cb);
 

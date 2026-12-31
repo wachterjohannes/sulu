@@ -1,8 +1,8 @@
 import React from 'react';
 import equals from 'fast-deep-equal';
-import {observer} from 'mobx-react';
-import {action, computed, observable, toJS} from 'mobx';
+import {action, computed, decorate, observable, toJS} from 'mobx';
 import debounce from 'debounce';
+import {extendable} from '../../compat/extendable';
 import Input from '../Input';
 import AutoCompletePopover from '../AutoCompletePopover';
 import singleAutoCompleteStyles from './singleAutoComplete.scss';
@@ -26,124 +26,144 @@ type Props = {
     value: Record<string, any> | null | undefined,
 };
 
-@observer
-class SingleAutoComplete extends React.Component<Props> {
-    static defaultProps = {
-        disabled: false,
-    };
-
-    @observable inputContainerRef: any;
-
-    @observable displaySuggestions = false;
-    @observable inputValue: string | null | undefined = this.props.value ? this.props.value[this.props.displayProperty] : undefined;
-
-    overrideValue: boolean = false;
-
-    componentDidUpdate(prevProps: Props) {
-        const {
-            displayProperty,
-            value,
-        } = this.props;
-
-        if (!equals(toJS(prevProps.value), toJS(value))){
-            this.setInputValue(value ? value[displayProperty] : undefined);
-        }
-    }
-
-    componentWillUnmount() {
-        this.debouncedSearch.clear();
-    }
-
-    @action setInputValue(value?: string | null | undefined) {
-        this.inputValue = value;
-    }
-
-    @action setInputContainerRef = (inputContainerRef?: any | null | undefined) => {
-        if (inputContainerRef) {
-            this.inputContainerRef = inputContainerRef;
-        }
-    };
-
-    @computed get popoverMinWidth() {
-        return this.inputContainerRef ? this.inputContainerRef.scrollWidth - 10 : 0;
-    }
-
-    @action search = (query: string) => {
-        this.props.onSearch(query);
-        this.displaySuggestions = true;
-    };
-
-    debouncedSearch = debounce(this.search, DEBOUNCE_TIME);
-
-    handlePopoverSelect = (value: Record<string, any>) => {
-        const {
-            displayProperty,
-            onChange,
-        } = this.props;
-
-        this.setInputValue(value ? value[displayProperty] : undefined);
-        onChange(value);
-    };
-
-    handleInputChange = (value?: string | null | undefined) => {
-        if (!value) {
-            this.props.onChange(undefined);
-        }
-
-        this.setInputValue(value);
-        this.debouncedSearch(this.inputValue);
-    };
-
-    @action handleInputFocus = () => {
-        this.search(this.inputValue || '');
-    };
-
-    @action handlePopoverClose = () => {
-        this.displaySuggestions = false;
-    };
-
-    render() {
-        const {
-            disabled,
-            id,
-            loading,
-            onFinish,
-            placeholder,
-            searchProperties,
-            suggestions,
-        } = this.props;
-        const {inputValue} = this;
-
-        // The mousetrap class is required to allow mousetrap catch key bindings for up and down keys
-        return (
-            <div className={singleAutoCompleteStyles.singleAutoComplete}>
-                <Input
-                    autocomplete="off"
-                    disabled={disabled}
-                    icon={LENS_ICON}
-                    id={id}
-                    inputClass="mousetrap"
-                    inputContainerRef={this.setInputContainerRef}
-                    loading={loading}
-                    onBlur={onFinish}
-                    onChange={this.handleInputChange}
-                    onFocus={this.handleInputFocus}
-                    placeholder={placeholder}
-                    value={inputValue}
-                />
-                <AutoCompletePopover
-                    anchorElement={this.inputContainerRef}
-                    minWidth={this.popoverMinWidth}
-                    onClose={this.handlePopoverClose}
-                    onSelect={this.handlePopoverSelect}
-                    open={!disabled && this.displaySuggestions && suggestions.length > 0}
-                    query={inputValue}
-                    searchProperties={searchProperties}
-                    suggestions={suggestions}
-                />
-            </div>
-        );
-    }
+interface SingleAutoCompleteSelf {
+    debouncedSearch: debounce.DebouncedFunction<(query: string | null | undefined) => void>,
+    displaySuggestions: boolean,
+    handleInputChange: (value?: string | null | undefined) => void,
+    handleInputFocus: () => void,
+    handlePopoverClose: () => void,
+    handlePopoverSelect: (value: Record<string, any>) => void,
+    inputContainerRef: any,
+    inputValue: string | null | undefined,
+    overrideValue: boolean,
+    popoverMinWidth: number,
+    props: Props,
+    search: (query: string | null | undefined) => void,
+    setInputContainerRef: (inputContainerRef?: any | null | undefined) => void,
+    setInputValue: (value?: string | null | undefined) => void,
 }
+
+const SingleAutoComplete = extendable(function SingleAutoComplete({
+    disabled,
+    id,
+    loading,
+    onFinish,
+    placeholder,
+    searchProperties,
+    suggestions,
+}: Props, self: SingleAutoCompleteSelf) {
+    const {inputValue} = self;
+
+    // The mousetrap class is required to allow mousetrap catch key bindings for up and down keys
+    return (
+        <div className={singleAutoCompleteStyles.singleAutoComplete}>
+            <Input
+                autocomplete="off"
+                disabled={disabled}
+                icon={LENS_ICON}
+                id={id}
+                inputClass="mousetrap"
+                inputContainerRef={self.setInputContainerRef}
+                loading={loading}
+                onBlur={onFinish}
+                onChange={self.handleInputChange}
+                onFocus={self.handleInputFocus}
+                placeholder={placeholder}
+                value={inputValue}
+            />
+            <AutoCompletePopover
+                anchorElement={self.inputContainerRef}
+                minWidth={self.popoverMinWidth}
+                onClose={self.handlePopoverClose}
+                onSelect={self.handlePopoverSelect}
+                open={!disabled && self.displaySuggestions && suggestions.length > 0}
+                query={inputValue}
+                searchProperties={searchProperties}
+                suggestions={suggestions}
+            />
+        </div>
+    );
+}, {
+    defaultProps: {
+        disabled: false,
+    },
+    methods: {
+        componentDidUpdate(prevProps: Props) {
+            const {
+                displayProperty,
+                value,
+            } = this.props;
+
+            if (!equals(toJS(prevProps.value), toJS(value))){
+                this.setInputValue(value ? value[displayProperty] : undefined);
+            }
+        },
+
+        componentWillUnmount() {
+            this.debouncedSearch.clear();
+        },
+
+        setInputValue(value?: string | null | undefined) {
+            this.inputValue = value;
+        },
+
+        get popoverMinWidth(): number {
+            return this.inputContainerRef ? this.inputContainerRef.scrollWidth - 10 : 0;
+        },
+    },
+    setup(self) {
+        self.displaySuggestions = false;
+        self.inputValue = self.props.value ? self.props.value[self.props.displayProperty] : undefined;
+
+        self.overrideValue = false;
+
+        self.setInputContainerRef = action((inputContainerRef?: any | null | undefined) => {
+            if (inputContainerRef) {
+                self.inputContainerRef = inputContainerRef;
+            }
+        });
+
+        self.search = action((query: string | null | undefined) => {
+            self.props.onSearch(query as string);
+            self.displaySuggestions = true;
+        });
+        self.debouncedSearch = debounce(self.search, DEBOUNCE_TIME);
+
+        self.handlePopoverSelect = (value: Record<string, any>) => {
+            const {
+                displayProperty,
+                onChange,
+            } = self.props;
+
+            self.setInputValue(value ? value[displayProperty] : undefined);
+            onChange(value);
+        };
+
+        self.handleInputChange = (value?: string | null | undefined) => {
+            if (!value) {
+                self.props.onChange(undefined);
+            }
+
+            self.setInputValue(value);
+            self.debouncedSearch(self.inputValue);
+        };
+
+        self.handleInputFocus = action(() => {
+            self.search(self.inputValue || '');
+        });
+
+        self.handlePopoverClose = action(() => {
+            self.displaySuggestions = false;
+        });
+    },
+});
+
+decorate(SingleAutoComplete, {
+    inputContainerRef: observable,
+    displaySuggestions: observable,
+    inputValue: observable,
+    setInputValue: action,
+    popoverMinWidth: computed,
+});
 
 export default SingleAutoComplete;

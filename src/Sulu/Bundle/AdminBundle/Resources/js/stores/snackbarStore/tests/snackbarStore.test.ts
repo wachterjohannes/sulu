@@ -1,4 +1,5 @@
 import snackbarStore from '../snackbarStore';
+import type {Message} from '../types';
 
 beforeEach(() => {
     snackbarStore.clear();
@@ -16,7 +17,7 @@ test('Add should increase the messages', () => {
 });
 
 test('Remove should decrease the messages', () => {
-    const message = {
+    const message: Message = {
         text: 'Test message',
         type: 'success',
     };
@@ -28,7 +29,7 @@ test('Remove should decrease the messages', () => {
 });
 
 test('Clear should remove all messages', () => {
-    const message = {
+    const message: Message = {
         text: 'Test message',
         type: 'success',
     };
@@ -43,7 +44,7 @@ test('Add with message should create a setTimeout', () => {
     // eslint-disable-next-line no-undef
     const timeoutSpy = jest.spyOn(global, 'setTimeout');
 
-    const message = {
+    const message: Message = {
         text: 'Test message',
         type: 'success',
     };

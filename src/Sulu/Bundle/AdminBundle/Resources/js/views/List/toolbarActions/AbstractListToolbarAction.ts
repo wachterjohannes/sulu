@@ -1,13 +1,13 @@
 import ResourceStore from '../../../stores/ResourceStore';
 import Router from '../../../services/Router';
-import List from '../../../views/List/List';
 import ListStore from '../../../containers/List/stores/ListStore';
 import type {ToolbarItemConfig} from '../../../containers/Toolbar/types';
+import type {ListView} from '../List';
 import type {ReactNode} from 'react';
 
 export default class AbstractListToolbarAction {
     listStore: ListStore;
-    list: List;
+    list: ListView;
     router: Router;
     locales: Array<string> | null | undefined;
     resourceStore: ResourceStore | null | undefined;
@@ -15,10 +15,10 @@ export default class AbstractListToolbarAction {
 
     constructor(
         listStore: ListStore,
-        list: List,
+        list: ListView,
         router: Router,
-        locales?: Array<string>,
-        resourceStore?: ResourceStore,
+        locales: Array<string> | undefined,
+        resourceStore: ResourceStore | undefined,
         options: {[key: string]: unknown}
     ) {
         this.listStore = listStore;

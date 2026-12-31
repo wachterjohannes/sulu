@@ -141,7 +141,7 @@ test('The component should mark the selected option and do not care if string or
         </SingleSelect>
     );
 
-    await user.click(screen.queryByLabelText('su-angle-down'));
+    await user.click(screen.getByLabelText('su-angle-down'));
 
     expect(screen.getAllByLabelText('su-check')).toHaveLength(1);
 });
@@ -186,7 +186,27 @@ test('The component should trigger the change callback on select', async() => {
         </SingleSelect>
     );
 
-    await user.click(screen.queryByLabelText('su-angle-down'));
+    await user.click(screen.getByLabelText('su-angle-down'));
     await user.click(screen.getByRole('button', {name: 'Option 3'}));
     expect(onChangeSpy).toHaveBeenCalledWith('option-3');
+});
+
+test('A subclass can override handleSelect', async() => {
+    const spy = jest.fn();
+    class ExtendedSingleSelect extends (SingleSelect as any) {
+        handleSelect = spy;
+    }
+    const Component = ExtendedSingleSelect as unknown as typeof SingleSelect;
+    const user = userEvent.setup();
+    render(
+        <Component value="1">
+            <SingleSelect.Option value="1">Option 1</SingleSelect.Option>
+            <SingleSelect.Option value="2">Option 2</SingleSelect.Option>
+        </Component>
+    );
+
+    await user.click(screen.getByRole('button'));
+    await user.click(screen.getByText('Option 2'));
+
+    expect(spy).toHaveBeenCalledWith('2');
 });

@@ -1,6 +1,6 @@
 import React from 'react';
-import {action, computed, observable, reaction, toJS, when} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, computed, decorate, observable, reaction, toJS, when} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import debounce from 'debounce';
 import classNames from 'classnames';
 import {DatePicker, Form, Loader, Toolbar} from 'sulu-admin-bundle/components';
@@ -14,510 +14,561 @@ import './public-preview.scss';
 import PreviewStore from './stores/PreviewStore';
 import PreviewLinkPopover from './PreviewLinkPopover';
 import type {PreviewMode} from './types';
+import type {DebouncedFunction} from 'debounce';
+import type {Segment} from 'sulu-page-bundle/stores/webspaceStore/types';
 
 type Props = {
     formStore: ResourceFormStore,
     router: Router,
 };
 
-@observer
-class Preview extends React.Component<Props> {
-    static debounceDelay: number = 250;
-    static mode: PreviewMode = 'auto';
-    static audienceTargeting: boolean = false;
+interface PreviewSelf {
+    availableDeviceOptions: Array<{label: string, value: string}>,
+    iframeRef: HTMLIFrameElement | null | undefined,
+    started: boolean,
+    selectedDeviceOption: string | number,
+    targetGroupsStore: ResourceListStore | null | undefined,
+    previewStore: PreviewStore,
+    previewWindow: any,
+    reloadCounter: number,
+    schemaDisposer: () => unknown,
+    dataDisposer: () => unknown,
+    localeDisposer: () => unknown,
+    readonly webspaceKey: string,
+    readonly webspaceOptions: Array<{label: string, value: string}>,
+    readonly segments: Array<Segment>,
+    readonly shouldUpdateFormStore: boolean,
+    isAutoMode(): boolean,
+    createPreviewStore: () => void,
+    setStarted: (started: boolean) => void,
+    startPreview: () => void,
+    initializeFormStoreReactions: () => void,
+    updatePreview: DebouncedFunction<(data: Record<string, any>) => void>,
+    setContent: (previewContent: string) => void,
+    disposeFormStoreReactions(): void,
+    getPreviewDocument: () => Document | null | undefined,
+    getPreviewWindow: () => any | null | undefined,
+    getPreviewScrollPosition: () => number | null | undefined,
+    setPreviewScrollPosition: (pos: number) => void,
+    setIframe: (iframeRef?: HTMLIFrameElement | null | undefined) => void,
+    handleToggleSidebarClick: () => undefined,
+    handleDeviceSelectChange: (value: string | number) => void,
+    handleDateTimeChange: (value?: Date | null | undefined) => void,
+    handleWebspaceChange: (webspace: string) => void,
+    handleTargetGroupChange: (targetGroupId: number) => void,
+    handleSegmentChange: (segmentKey?: string | null | undefined) => void,
+    handleRefreshClick: () => undefined,
+    handleStartClick: () => void,
+    handlePreviewWindowClick: () => undefined,
+}
 
-    availableDeviceOptions = [
-        {label: translate('sulu_preview.auto'), value: 'auto'},
-        {label: translate('sulu_preview.desktop'), value: 'desktop'},
-        {label: translate('sulu_preview.tablet'), value: 'tablet'},
-        {label: translate('sulu_preview.smartphone'), value: 'smartphone'},
-    ];
+const Preview = extendable(function Preview(props: Props, self: PreviewSelf) {
+    const {router} = props;
+    const {previewWebspaceChooser = true} = router.route.options;
 
-    @observable iframeRef: HTMLIFrameElement | null | undefined;
-    @observable started: boolean = false;
-    @observable selectedDeviceOption = this.availableDeviceOptions[0].value;
-    @observable targetGroupsStore: ResourceListStore | null | undefined;
+    if (self.previewWindow || (self.targetGroupsStore && self.targetGroupsStore.loading)) {
+        return null;
+    }
 
-    @observable previewStore: PreviewStore;
-    @observable previewWindow: any;
-    @observable reloadCounter: number = 0;
+    if (!self.started && !self.isAutoMode()) {
+        return <button onClick={self.handleStartClick} type="button">Start</button>;
+    }
 
-    schemaDisposer: () => unknown;
-    dataDisposer: () => unknown;
-    localeDisposer: () => unknown;
+    const containerClass = classNames(
+        previewStyles.container,
+        {
+            [previewStyles[self.selectedDeviceOption]]: self.selectedDeviceOption,
+        }
+    );
 
-    @computed get webspaceKey() {
-        const {
-            formStore: {
-                data,
-            },
-            router: {
-                attributes: {
-                    webspace,
+    return (
+        <div className={containerClass}>
+            {self.previewStore.starting
+                ? <div className={previewStyles.loaderContainer}>
+                    <Loader />
+                </div>
+                : <div className={previewStyles.previewContainer}>
+                    <div className={previewStyles.iframeContainer}>
+                        <iframe
+                            className={previewStyles.iframe}
+                            key={self.reloadCounter}
+                            ref={self.setIframe}
+                            src={self.previewStore.renderRoute}
+                        />
+                    </div>
+                </div>
+            }
+            <Toolbar skin="dark">
+                <Toolbar.Controls grow={true}>
+                    <Toolbar.Button
+                        icon={sidebarStore.size === 'medium' ? 'su-arrow-left' : 'su-arrow-right'}
+                        onClick={self.handleToggleSidebarClick}
+                    />
+                    <Toolbar.Items>
+                        <Toolbar.Select
+                            icon="su-expand"
+                            onChange={self.handleDeviceSelectChange}
+                            options={self.availableDeviceOptions}
+                            value={self.selectedDeviceOption}
+                        />
+                        <Toolbar.Popover
+                            icon="su-calendar"
+                            label={(self.previewStore?.dateTime || new Date()).toLocaleString()}
+                        >
+                            {() => (
+                                <div className={previewStyles.dateTimeForm}>
+                                    <Form skin="dark">
+                                        <Form.Field
+                                            description={translate('sulu_admin.preview_date_time_description')}
+                                            label={translate('sulu_admin.preview_date_time')}
+                                        >
+                                            <DatePicker
+                                                onChange={self.handleDateTimeChange}
+                                                options={{dateFormat: true, timeFormat: true}}
+                                                value={self.previewStore?.dateTime}
+                                            />
+                                        </Form.Field>
+                                    </Form>
+                                </div>
+                            )}
+                        </Toolbar.Popover>
+                        {previewWebspaceChooser &&
+                            <Toolbar.Select
+                                icon="su-webspace"
+                                onChange={self.handleWebspaceChange}
+                                options={self.webspaceOptions}
+                                value={self.previewStore.webspace}
+                            />
+                        }
+                        {!!self.targetGroupsStore &&
+                            <Toolbar.Select
+                                icon="su-user"
+                                loading={self.targetGroupsStore.loading}
+                                onChange={self.handleTargetGroupChange}
+                                options={
+                                    [
+                                        {label: translate('sulu_audience_targeting.no_target_group'), value: -1},
+                                        ...(self.targetGroupsStore
+                                            ? self.targetGroupsStore.data.map((targetGroup) => ({
+                                                label: targetGroup.title,
+                                                value: targetGroup.id,
+                                            }))
+                                            : []
+                                        ),
+                                    ]
+                                }
+                                value={self.previewStore && self.previewStore.targetGroup}
+                            />
+                        }
+                        {self.segments.length > 0 &&
+                            <Toolbar.Select
+                                icon="su-focus"
+                                onChange={self.handleSegmentChange}
+                                options={
+                                    self.segments.map(({title, key}) => ({
+                                        label: title,
+                                        value: key,
+                                    }))
+                                }
+                                value={self.previewStore && self.previewStore.segment}
+                            />
+                        }
+                        <Toolbar.Button
+                            icon="su-sync"
+                            onClick={self.handleRefreshClick}
+                        >
+                            {translate('sulu_preview.reload')}
+                        </Toolbar.Button>
+                        <Toolbar.Popover
+                            icon="su-share"
+                            label={translate('sulu_preview.preview_link')}
+                        >
+                            {() => (
+                                <PreviewLinkPopover
+                                    previewStore={self.previewStore}
+                                />
+                            )}
+                        </Toolbar.Popover>
+                        <Toolbar.Button
+                            icon="su-link"
+                            onClick={self.handlePreviewWindowClick}
+                        >
+                            {translate('sulu_preview.open_in_window')}
+                        </Toolbar.Button>
+                    </Toolbar.Items>
+                </Toolbar.Controls>
+            </Toolbar>
+        </div>
+    );
+}, {
+    setup(self) {
+        self.availableDeviceOptions = [
+            {label: translate('sulu_preview.auto'), value: 'auto'},
+            {label: translate('sulu_preview.desktop'), value: 'desktop'},
+            {label: translate('sulu_preview.tablet'), value: 'tablet'},
+            {label: translate('sulu_preview.smartphone'), value: 'smartphone'},
+        ];
+
+        self.selectedDeviceOption = self.availableDeviceOptions[0].value;
+
+        self.createPreviewStore = action(() => {
+            const {
+                formStore: {
+                    resourceKey,
+                    id,
+                    locale,
                 },
-            },
-        } = this.props;
-
-        if (webspace !== undefined && typeof webspace !== 'string') {
-            throw new Error('The "webspace" router attribute must be a string if set!');
-        }
-
-        // Priority: router attribute > article mainWebspace > first available webspace
-        const mainWebspace = data?.mainWebspace;
-        if (webspace) {
-            return webspace;
-        }
-
-        // Use mainWebspace if it's valid and supports the current locale
-        if (mainWebspace && this.webspaceOptions.some((option) => option.value === mainWebspace)) {
-            return mainWebspace;
-        }
-
-        return this.webspaceOptions[0]?.value;
-    }
-
-    @computed get webspaceOptions(): Array<Record<string, any>> {
-        const {formStore: {locale}} = this.props;
-        const currentLocale = locale?.get();
-
-        const supportsLocale = (localizations) => localizations.some(
-            (localization) => localization.locale === currentLocale
-                || (localization.children && supportsLocale(localization.children))
-        );
-
-        return webspaceStore.grantedWebspaces
-            .filter((webspace) => {
-                // Filter webspaces that support the current locale
-                if (!currentLocale || !webspace.localizations) {
-                    return true;
-                }
-                // Localizations are a nested tree (e.g. "de" -> "de_ch"), so the
-                // check needs to recurse into the child localizations.
-                return supportsLocale(webspace.localizations);
-            })
-            .map((webspace): Record<string, any> => ({
-                label: webspace.name,
-                value: webspace.key,
-            }));
-    }
-
-    @computed get segments() {
-        if (!this.webspaceKey) {
-            return [];
-        }
-
-        return webspaceStore.getWebspace(this.webspaceKey).segments;
-    }
-
-    @computed get shouldUpdateFormStore() {
-        return this.props.formStore.resourceKey === this.previewStore.resourceKey;
-    }
-
-    constructor(props: Props) {
-        super(props);
-
-        if (Preview.audienceTargeting) {
-            this.targetGroupsStore = new ResourceListStore('target_groups');
-        }
-
-        this.createPreviewStore();
-        if (Preview.mode === 'auto') {
-            this.startPreview();
-        }
-    }
-
-    componentDidUpdate(prevProps: Props) {
-        const {
-            formStore,
-        } = this.props;
-
-        if (this.props.formStore !== prevProps.formStore) {
-            this.disposeFormStoreReactions();
-            this.updatePreview(toJS(formStore.data));
-
-            this.initializeFormStoreReactions();
-        }
-    }
-
-    @action createPreviewStore = () => {
-        const {
-            formStore: {
-                resourceKey,
-                id,
-                locale,
-            },
-            router: {
-                route: {
-                    options: {
-                        previewResourceKey = null,
+                router: {
+                    route: {
+                        options: {
+                            previewResourceKey = null,
+                        },
                     },
                 },
-            },
-        } = this.props;
+            } = self.props;
 
-        this.previewStore = new PreviewStore(
-            previewResourceKey || resourceKey,
-            id,
-            locale,
-            this.webspaceKey,
-            this.segments.find((segment) => segment.default === true)?.key
-        );
-    };
+            self.previewStore = new PreviewStore(
+                previewResourceKey || resourceKey,
+                id,
+                locale,
+                self.webspaceKey,
+                self.segments.find((segment) => segment.default === true)?.key
+            );
+        });
 
-    @action setStarted = (started: boolean) => {
-        this.started = started;
-    };
+        self.setStarted = action((started: boolean) => {
+            self.started = started;
+        });
 
-    startPreview = () => {
-        const {previewStore} = this;
+        self.startPreview = () => {
+            const {previewStore} = self;
 
-        const {
-            formStore,
-        } = this.props;
+            const {
+                formStore,
+            } = self.props;
 
-        previewStore.start();
+            previewStore.start();
 
-        when(
-            () => !formStore.loading
-                && !previewStore.starting
-                && this.iframeRef !== null
-                && (!this.targetGroupsStore || !this.targetGroupsStore.loading),
-            this.initializeFormStoreReactions
-        );
+            when(
+                () => !formStore.loading
+                    && !previewStore.starting
+                    && self.iframeRef !== null
+                    && (!self.targetGroupsStore || !self.targetGroupsStore.loading),
+                self.initializeFormStoreReactions
+            );
 
-        this.setStarted(true);
-    };
+            self.setStarted(true);
+        };
 
-    initializeFormStoreReactions = (): void => {
-        const {previewStore} = this;
+        self.initializeFormStoreReactions = (): void => {
+            const {previewStore} = self;
 
-        const {
-            formStore,
-        } = this.props;
+            const {
+                formStore,
+            } = self.props;
 
-        this.localeDisposer = reaction(
-            () => toJS(formStore.locale),
-            (locale) => {
-                // Update webspace to one that supports the new locale
-                this.previewStore.setWebspace(this.webspaceKey);
-                this.previewStore.restart(locale);
-            }
-        );
-
-        if (previewStore.resourceKey !== formStore.resourceKey) {
-            return;
-        }
-
-        this.dataDisposer = reaction(
-            () => toJS(formStore.data),
-            (data) => {
-                if (this.iframeRef === null && !this.previewWindow) {
-                    return;
+            self.localeDisposer = reaction(
+                () => formStore.locale?.get(),
+                (locale) => {
+                    // Update webspace to one that supports the new locale
+                    self.previewStore.setWebspace(self.webspaceKey);
+                    self.previewStore.restart(locale);
                 }
+            );
 
-                this.updatePreview(data);
+            if (previewStore.resourceKey !== formStore.resourceKey) {
+                return;
             }
-        );
 
-        this.schemaDisposer = reaction(
-            () => toJS(formStore.schema),
-            () => {
-                if (formStore.type) {
-                    previewStore.updateContext(toJS(formStore.type), toJS(formStore.data)).then(this.setContent);
+            self.dataDisposer = reaction(
+                () => toJS(formStore.data),
+                (data) => {
+                    if (self.iframeRef === null && !self.previewWindow) {
+                        return;
+                    }
+
+                    self.updatePreview(data);
                 }
-            }
-        );
-    };
+            );
 
-    updatePreview = debounce((data: Record<string, any>) => {
-        if (this.shouldUpdateFormStore && !!this.previewStore.token) {
-            const {previewStore} = this;
-            previewStore.update(data).then(this.setContent);
-        }
-    }, Preview.debounceDelay);
-
-    setContent = (previewContent: string) => {
-        const previewDocument = this.getPreviewDocument();
-        if (!previewDocument) {
-            return;
-        }
-
-        const preservedScrollPosition = this.getPreviewScrollPosition();
-        previewDocument.open(); // This will lose in Firefox the and safari previewDocument.location
-        previewDocument.write(previewContent);
-        previewDocument.close();
-
-        if (preservedScrollPosition) {
-            setTimeout(() => this.setPreviewScrollPosition(preservedScrollPosition), 0);
-        }
-    };
-
-    componentWillUnmount() {
-        this.disposeFormStoreReactions();
-
-        if (!this.started) {
-            return;
-        }
-
-        this.updatePreview.clear();
-        this.previewStore.stop();
-    }
-
-    disposeFormStoreReactions() {
-        if (this.schemaDisposer) {
-            this.schemaDisposer();
-        }
-
-        if (this.dataDisposer) {
-            this.dataDisposer();
-        }
-
-        if (this.localeDisposer) {
-            this.localeDisposer();
-        }
-    }
-
-    getPreviewDocument = (): Document | null | undefined => {
-        if (this.previewWindow) {
-            return this.previewWindow.document;
-        }
-
-        if (!(this.iframeRef instanceof HTMLIFrameElement)) {
-            return;
-        }
-
-        return this.iframeRef.contentDocument;
-    };
-
-    getPreviewWindow = (): any | null | undefined => {
-        if (this.previewWindow) {
-            return this.previewWindow;
-        }
-
-        if (!(this.iframeRef instanceof HTMLIFrameElement)) {
-            return;
-        }
-
-        return this.iframeRef.contentWindow;
-    };
-
-    getPreviewScrollPosition = (): number | null | undefined => {
-        const previewWindow = this.getPreviewWindow();
-        if (previewWindow) {
-            return previewWindow.document?.documentElement?.scrollTop
-                || previewWindow.pageYOffset
-                || previewWindow.document?.body?.scrollTop;
-        }
-    };
-
-    setPreviewScrollPosition = (pos: number) => {
-        const previewWindow = this.getPreviewWindow();
-        if (previewWindow) {
-            previewWindow.scrollTo({top: pos});
-        }
-    };
-
-    @action setIframe = (iframeRef?: Record<string, any> | null | undefined) => {
-        this.iframeRef = iframeRef;
-    };
-
-    handleToggleSidebarClick = () => {
-        if (sidebarStore.size === 'medium') {
-            return sidebarStore.setSize('large');
-        }
-
-        sidebarStore.setSize('medium');
-    };
-
-    @action handleDeviceSelectChange = (value: string | number) => {
-        this.selectedDeviceOption = value;
-    };
-
-    @action handleDateTimeChange = debounce((value?: Date | null | undefined) => {
-        const {formStore} = this.props;
-
-        this.previewStore.setDateTime(value || new Date());
-        this.updatePreview(toJS(formStore.data));
-    }, Preview.debounceDelay);
-
-    @action handleWebspaceChange = (webspace: string) => {
-        const {formStore} = this.props;
-
-        this.previewStore.setWebspace(webspace);
-        this.updatePreview(toJS(formStore.data));
-    };
-
-    handleTargetGroupChange = (targetGroupId: number) => {
-        const {formStore} = this.props;
-
-        this.previewStore.setTargetGroup(targetGroupId);
-        this.updatePreview(toJS(formStore.data));
-    };
-
-    handleSegmentChange = (segmentKey?: string | null | undefined) => {
-        const {formStore} = this.props;
-
-        this.previewStore.setSegment(segmentKey);
-        this.updatePreview(toJS(formStore.data));
-    };
-
-    @action handleRefreshClick = () => {
-        // We can not reload the iframe here as safari and firefox
-        // resets the location.href to another url on previewDocument.open
-        // so instead of this we rerender the whole iframe.
-        ++this.reloadCounter;
-    };
-
-    handleStartClick = () => {
-        this.startPreview();
-    };
-
-    @action handlePreviewWindowClick = () => {
-        this.previewWindow = window.open(this.previewStore.renderRoute);
-        this.previewWindow.addEventListener('beforeunload', action(() => {
-            this.previewWindow = undefined;
-        }));
-    };
-
-    render() {
-        const {router} = this.props;
-        const {previewWebspaceChooser = true} = router.route.options;
-
-        if (this.previewWindow || (this.targetGroupsStore && this.targetGroupsStore.loading)) {
-            return null;
-        }
-
-        if (Preview.mode !== 'auto' && !this.started) {
-            return <button onClick={this.handleStartClick} type="button">Start</button>;
-        }
-
-        const containerClass = classNames(
-            previewStyles.container,
-            {
-                [previewStyles[this.selectedDeviceOption]]: this.selectedDeviceOption,
-            }
-        );
-
-        return (
-            <div className={containerClass}>
-                {this.previewStore.starting
-                    ? <div className={previewStyles.loaderContainer}>
-                        <Loader />
-                    </div>
-                    : <div className={previewStyles.previewContainer}>
-                        <div className={previewStyles.iframeContainer}>
-                            <iframe
-                                className={previewStyles.iframe}
-                                key={this.reloadCounter}
-                                ref={this.setIframe}
-                                src={this.previewStore.renderRoute}
-                            />
-                        </div>
-                    </div>
+            self.schemaDisposer = reaction(
+                () => toJS(formStore.schema),
+                () => {
+                    if (formStore.type) {
+                        previewStore.updateContext(toJS(formStore.type), toJS(formStore.data)).then(self.setContent);
+                    }
                 }
-                <Toolbar skin="dark">
-                    <Toolbar.Controls grow={true}>
-                        <Toolbar.Button
-                            icon={sidebarStore.size === 'medium' ? 'su-arrow-left' : 'su-arrow-right'}
-                            onClick={this.handleToggleSidebarClick}
-                        />
-                        <Toolbar.Items>
-                            <Toolbar.Select
-                                icon="su-expand"
-                                onChange={this.handleDeviceSelectChange}
-                                options={this.availableDeviceOptions}
-                                value={this.selectedDeviceOption}
-                            />
-                            <Toolbar.Popover
-                                icon="su-calendar"
-                                label={(this.previewStore?.dateTime || new Date()).toLocaleString()}
-                            >
-                                {() => (
-                                    <div className={previewStyles.dateTimeForm}>
-                                        <Form skin="dark">
-                                            <Form.Field
-                                                description={translate('sulu_admin.preview_date_time_description')}
-                                                label={translate('sulu_admin.preview_date_time')}
-                                            >
-                                                <DatePicker
-                                                    onChange={this.handleDateTimeChange}
-                                                    options={{dateFormat: true, timeFormat: true}}
-                                                    value={this.previewStore?.dateTime}
-                                                />
-                                            </Form.Field>
-                                        </Form>
-                                    </div>
-                                )}
-                            </Toolbar.Popover>
-                            {previewWebspaceChooser &&
-                                <Toolbar.Select
-                                    icon="su-webspace"
-                                    onChange={this.handleWebspaceChange}
-                                    options={this.webspaceOptions}
-                                    value={this.previewStore.webspace}
-                                />
-                            }
-                            {!!this.targetGroupsStore &&
-                                <Toolbar.Select
-                                    icon="su-user"
-                                    loading={this.targetGroupsStore.loading}
-                                    onChange={this.handleTargetGroupChange}
-                                    options={
-                                        [
-                                            {label: translate('sulu_audience_targeting.no_target_group'), value: -1},
-                                            ...(this.targetGroupsStore
-                                                ? this.targetGroupsStore.data.map((targetGroup) => ({
-                                                    label: targetGroup.title,
-                                                    value: targetGroup.id,
-                                                }))
-                                                : []
-                                            ),
-                                        ]
-                                    }
-                                    value={this.previewStore && this.previewStore.targetGroup}
-                                />
-                            }
-                            {this.segments.length > 0 &&
-                                <Toolbar.Select
-                                    icon="su-focus"
-                                    onChange={this.handleSegmentChange}
-                                    options={
-                                        this.segments.map(({title, key}) => ({
-                                            label: title,
-                                            value: key,
-                                        }))
-                                    }
-                                    value={this.previewStore && this.previewStore.segment}
-                                />
-                            }
-                            <Toolbar.Button
-                                icon="su-sync"
-                                onClick={this.handleRefreshClick}
-                            >
-                                {translate('sulu_preview.reload')}
-                            </Toolbar.Button>
-                            <Toolbar.Popover
-                                icon="su-share"
-                                label={translate('sulu_preview.preview_link')}
-                            >
-                                {() => (
-                                    <PreviewLinkPopover
-                                        previewStore={this.previewStore}
-                                    />
-                                )}
-                            </Toolbar.Popover>
-                            <Toolbar.Button
-                                icon="su-link"
-                                onClick={this.handlePreviewWindowClick}
-                            >
-                                {translate('sulu_preview.open_in_window')}
-                            </Toolbar.Button>
-                        </Toolbar.Items>
-                    </Toolbar.Controls>
-                </Toolbar>
-            </div>
-        );
-    }
-}
+            );
+        };
+
+        self.updatePreview = debounce((data: Record<string, any>) => {
+            if (self.shouldUpdateFormStore && !!self.previewStore.token) {
+                const {previewStore} = self;
+                previewStore.update(data).then(self.setContent);
+            }
+        }, Preview.debounceDelay);
+
+        self.setContent = (previewContent: string) => {
+            const previewDocument = self.getPreviewDocument();
+            if (!previewDocument) {
+                return;
+            }
+
+            const preservedScrollPosition = self.getPreviewScrollPosition();
+            previewDocument.open(); // This will lose in Firefox the and safari previewDocument.location
+            previewDocument.write(previewContent);
+            previewDocument.close();
+
+            if (preservedScrollPosition) {
+                setTimeout(() => self.setPreviewScrollPosition(preservedScrollPosition), 0);
+            }
+        };
+
+        self.getPreviewDocument = (): Document | null | undefined => {
+            if (self.previewWindow) {
+                return self.previewWindow.document;
+            }
+
+            if (!(self.iframeRef instanceof HTMLIFrameElement)) {
+                return;
+            }
+
+            return self.iframeRef.contentDocument;
+        };
+
+        self.getPreviewWindow = (): any | null | undefined => {
+            if (self.previewWindow) {
+                return self.previewWindow;
+            }
+
+            if (!(self.iframeRef instanceof HTMLIFrameElement)) {
+                return;
+            }
+
+            return self.iframeRef.contentWindow;
+        };
+
+        self.getPreviewScrollPosition = (): number | null | undefined => {
+            const previewWindow = self.getPreviewWindow();
+            if (previewWindow) {
+                return previewWindow.document?.documentElement?.scrollTop
+                    || previewWindow.pageYOffset
+                    || previewWindow.document?.body?.scrollTop;
+            }
+        };
+
+        self.setPreviewScrollPosition = (pos: number) => {
+            const previewWindow = self.getPreviewWindow();
+            if (previewWindow) {
+                previewWindow.scrollTo({top: pos});
+            }
+        };
+
+        self.setIframe = action((iframeRef?: HTMLIFrameElement | null | undefined) => {
+            self.iframeRef = iframeRef;
+        });
+
+        self.handleToggleSidebarClick = () => {
+            if (sidebarStore.size === 'medium') {
+                sidebarStore.setSize('large');
+            } else {
+                sidebarStore.setSize('medium');
+            }
+        };
+
+        self.handleDeviceSelectChange = action((value: string | number) => {
+            self.selectedDeviceOption = value;
+        });
+
+        self.handleDateTimeChange = debounce((value?: Date | null | undefined) => {
+            const {formStore} = self.props;
+
+            self.previewStore.setDateTime(value || new Date());
+            self.updatePreview(toJS(formStore.data));
+        }, Preview.debounceDelay);
+
+        self.handleWebspaceChange = action((webspace: string) => {
+            const {formStore} = self.props;
+
+            self.previewStore.setWebspace(webspace);
+            self.updatePreview(toJS(formStore.data));
+        });
+
+        self.handleTargetGroupChange = (targetGroupId: number) => {
+            const {formStore} = self.props;
+
+            self.previewStore.setTargetGroup(targetGroupId);
+            self.updatePreview(toJS(formStore.data));
+        };
+
+        self.handleSegmentChange = (segmentKey?: string | null | undefined) => {
+            const {formStore} = self.props;
+
+            self.previewStore.setSegment(segmentKey);
+            self.updatePreview(toJS(formStore.data));
+        };
+
+        self.handleRefreshClick = action(() => {
+            // We can not reload the iframe here as safari and firefox
+            // resets the location.href to another url on previewDocument.open
+            // so instead of this we rerender the whole iframe.
+            ++self.reloadCounter;
+        });
+
+        self.handleStartClick = () => {
+            self.startPreview();
+        };
+
+        self.handlePreviewWindowClick = action(() => {
+            self.previewWindow = window.open(self.previewStore.renderRoute);
+            self.previewWindow.addEventListener('beforeunload', action(() => {
+                self.previewWindow = undefined;
+            }));
+        });
+
+        if (Preview.audienceTargeting) {
+            self.targetGroupsStore = new ResourceListStore('target_groups');
+        }
+
+        self.createPreviewStore();
+        if (self.isAutoMode()) {
+            self.startPreview();
+        }
+    },
+    methods: {
+        componentDidUpdate(prevProps: Props) {
+            const {
+                formStore,
+            } = this.props;
+
+            if (this.props.formStore !== prevProps.formStore) {
+                this.disposeFormStoreReactions();
+                this.updatePreview(toJS(formStore.data));
+
+                this.initializeFormStoreReactions();
+            }
+        },
+
+        started: false,
+
+        reloadCounter: 0,
+
+        isAutoMode() {
+            return Preview.mode === 'auto';
+        },
+
+        get webspaceKey(): string {
+            const {
+                formStore: {
+                    data,
+                },
+                router: {
+                    attributes: {
+                        webspace,
+                    },
+                },
+            } = this.props;
+
+            if (webspace !== undefined && typeof webspace !== 'string') {
+                throw new Error('The "webspace" router attribute must be a string if set!');
+            }
+
+            // Priority: router attribute > article mainWebspace > first available webspace
+            const mainWebspace = data?.mainWebspace;
+            if (webspace) {
+                return webspace;
+            }
+
+            // Use mainWebspace if it's valid and supports the current locale
+            if (mainWebspace && this.webspaceOptions.some((option) => option.value === mainWebspace)) {
+                return mainWebspace;
+            }
+
+            return this.webspaceOptions[0]?.value;
+        },
+
+        get webspaceOptions(): Array<{label: string, value: string}> {
+            const {formStore: {locale}} = this.props;
+            const currentLocale = locale?.get();
+
+            const supportsLocale = (localizations) => localizations.some(
+                (localization) => localization.locale === currentLocale
+                    || (localization.children && supportsLocale(localization.children))
+            );
+
+            return webspaceStore.grantedWebspaces
+                .filter((webspace) => {
+                    // Filter webspaces that support the current locale
+                    if (!currentLocale || !webspace.localizations) {
+                        return true;
+                    }
+                    // Localizations are a nested tree (e.g. "de" -> "de_ch"), so the
+                    // check needs to recurse into the child localizations.
+                    return supportsLocale(webspace.localizations);
+                })
+                .map((webspace) => ({
+                    label: webspace.name,
+                    value: webspace.key,
+                }));
+        },
+
+        get segments(): Array<Segment> {
+            if (!this.webspaceKey) {
+                return [];
+            }
+
+            return webspaceStore.getWebspace(this.webspaceKey).segments;
+        },
+
+        get shouldUpdateFormStore(): boolean {
+            return this.props.formStore.resourceKey === this.previewStore.resourceKey;
+        },
+
+        componentWillUnmount() {
+            this.disposeFormStoreReactions();
+
+            if (!this.started) {
+                return;
+            }
+
+            this.updatePreview.clear();
+            this.previewStore.stop();
+        },
+
+        disposeFormStoreReactions() {
+            if (this.schemaDisposer) {
+                this.schemaDisposer();
+            }
+
+            if (this.dataDisposer) {
+                this.dataDisposer();
+            }
+
+            if (this.localeDisposer) {
+                this.localeDisposer();
+            }
+        },
+    },
+    statics: {
+        debounceDelay: 250 as number,
+        mode: 'auto' as PreviewMode,
+        audienceTargeting: false as boolean,
+    },
+});
+
+decorate(Preview, {
+    iframeRef: observable,
+    started: observable,
+    selectedDeviceOption: observable,
+    targetGroupsStore: observable,
+    previewStore: observable,
+    previewWindow: observable,
+    reloadCounter: observable,
+    webspaceKey: computed,
+    webspaceOptions: computed,
+    segments: computed,
+    shouldUpdateFormStore: computed,
+    handleDateTimeChange: action,
+});
 
 export default Preview;

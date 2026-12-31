@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import tabStyles from './tab.scss';
 import type {ReactElement} from 'react';
 import type {Type} from './types';
@@ -15,65 +16,66 @@ type Props = {
     type?: Type,
 };
 
-class Tab extends React.PureComponent<Props> {
-    static defaultProps = {
+interface TabSelf {
+    handleClick: () => void,
+    props: Props,
+    setTabRef: (ref?: HTMLLIElement | null | undefined) => void,
+}
+
+export default extendable(function Tab({
+    badges,
+    children,
+    hidden,
+    type,
+    selected,
+}: Props, self: TabSelf) {
+    const tabClass = classNames(
+        tabStyles.tab,
+        type && tabStyles[type],
+        {
+            [tabStyles.hidden]: hidden,
+            [tabStyles.selected]: selected,
+        }
+    );
+
+    return (
+        <li className={tabClass} ref={self.setTabRef}>
+            <button
+                disabled={selected}
+                onClick={self.handleClick}
+                title={children}
+                type="button"
+            >
+                {children}
+                {!!badges && !!badges.length &&
+                    <div className={tabStyles.badges}>
+                        {badges}
+                    </div>
+                }
+            </button>
+        </li>
+    );
+}, {
+    defaultProps: {
         badges: [],
         hidden: false,
         selected: false,
-    };
+    },
+    setup(self) {
+        self.setTabRef = (ref?: HTMLLIElement | null | undefined) => {
+            const {index, tabRef} = self.props;
 
-    setTabRef = (ref?: HTMLLIElement | null | undefined) => {
-        const {index, tabRef} = this.props;
-
-        if (tabRef) {
-            tabRef(index, ref);
-        }
-    };
-
-    handleClick = () => {
-        const {index, onClick} = this.props;
-
-        if (onClick) {
-            onClick(index);
-        }
-    };
-
-    render() {
-        const {
-            badges,
-            children,
-            hidden,
-            type,
-            selected,
-        } = this.props;
-
-        const tabClass = classNames(
-            tabStyles.tab,
-            tabStyles[type],
-            {
-                [tabStyles.hidden]: hidden,
-                [tabStyles.selected]: selected,
+            if (tabRef) {
+                tabRef(index, ref);
             }
-        );
+        };
 
-        return (
-            <li className={tabClass} ref={this.setTabRef}>
-                <button
-                    disabled={selected}
-                    onClick={this.handleClick}
-                    title={children}
-                    type="button"
-                >
-                    {children}
-                    {!!badges && !!badges.length &&
-                        <div className={tabStyles.badges}>
-                            {badges}
-                        </div>
-                    }
-                </button>
-            </li>
-        );
-    }
-}
+        self.handleClick = () => {
+            const {index, onClick} = self.props;
 
-export default Tab;
+            if (onClick) {
+                onClick(index);
+            }
+        };
+    },
+});

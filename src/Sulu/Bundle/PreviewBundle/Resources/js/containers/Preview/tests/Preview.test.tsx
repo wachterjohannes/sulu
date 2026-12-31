@@ -14,7 +14,7 @@ import {webspaceStore} from 'sulu-page-bundle/stores';
 import PreviewStore from '../stores/PreviewStore';
 import Preview from '../Preview';
 
-let mockPreviewStoreInstances = [];
+let mockPreviewStoreInstances: Array<any> = [];
 
 window.open = jest.fn().mockReturnValue({addEventListener: jest.fn()});
 
@@ -24,8 +24,10 @@ mockResizeObserver();
 const constantDate = new Date(2020, 11, 16, 14, 6, 22);
 
 // eslint-disable-next-line no-global-assign
-Date = class extends Date {
+(Date as any) = class extends Date {
     constructor() {
+        super();
+
         return constantDate;
     }
 };
@@ -105,9 +107,9 @@ beforeEach(() => {
     Preview.mode = 'on_request';
     Preview.audienceTargeting = false;
 
-    webspaceStore.getWebspace.mockReturnValue({segments: []});
-    ResourceRequester.getList.mockReturnValue(Promise.resolve({_embedded: {target_groups: []}}));
-    window.open.mockReturnValue({addEventListener: jest.fn()});
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue({segments: []});
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(Promise.resolve({_embedded: {target_groups: []}}));
+    (window.open as jest.Mock).mockReturnValue({addEventListener: jest.fn()});
     mockPreviewStoreInstances = [];
 });
 
@@ -145,7 +147,7 @@ test('Render correct preview', async() => {
     const formStore = new ResourceFormStore(resourceStore, 'pages');
     const router = createPreviewRouter();
 
-    webspaceStore.getWebspace.mockReturnValue({
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue({
         segments: [
             {key: 's', name: 'Summer', default: false},
             {key: 'w', name: 'Winter', default: true},
@@ -167,7 +169,7 @@ test('Render correct preview use route option for resourceKey', () => {
         previewResourceKey: 'page_contents',
     });
 
-    webspaceStore.getWebspace.mockReturnValue({
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue({
         segments: [
             {key: 's', name: 'Summer', default: false},
             {key: 'w', name: 'Winter', default: true},
@@ -183,7 +185,7 @@ test('Render correct preview use route option for resourceKey', () => {
 test('Render correct preview with target groups', async() => {
     const user = userEvent.setup();
     const targetGroupsPromise = Promise.resolve({_embedded: {target_groups: []}});
-    ResourceRequester.getList.mockReturnValue(targetGroupsPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(targetGroupsPromise);
 
     const resourceStore = new ResourceStore('pages', 1);
     const formStore = new ResourceFormStore(resourceStore, 'pages');
@@ -211,7 +213,7 @@ test('Render button to start preview', () => {
 test('Render nothing if separate window is opened and rerender if it is closed', async() => {
     const user = userEvent.setup();
     const previewWindow = {addEventListener: jest.fn()};
-    window.open.mockReturnValue(previewWindow);
+    (window.open as jest.Mock).mockReturnValue(previewWindow);
 
     const resourceStore = new ResourceStore('pages', 1);
     const formStore = new ResourceFormStore(resourceStore, 'pages');
@@ -286,7 +288,7 @@ test('Change segment in PreviewStore when selection of segment has changed', asy
     const formStore = new ResourceFormStore(resourceStore, 'pages');
     const router = createPreviewRouter();
 
-    webspaceStore.getWebspace.mockReturnValue({
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue({
         segments: [
             {key: 's', name: 'Summer', title: 'Summer', default: false},
             {key: 'w', name: 'Winter', title: 'Winter', default: true},
@@ -349,7 +351,7 @@ test('React and update preview in external window when data is changed', async()
             },
         },
     };
-    window.open.mockReturnValue(previewWindow);
+    (window.open as jest.Mock).mockReturnValue(previewWindow);
 
     // @ts-ignore
     formStore.data = observable.map({title: 'Test'});
@@ -447,6 +449,7 @@ test('React and update-context when schema is changed', async() => {
     formStore.loading = false;
     // @ts-ignore
     formStore.type = observable.box('default');
+    // @ts-ignore
     formStore.schema = observable.box({title: {label: 'Title'}});
 
     const router = createPreviewRouter();
@@ -477,6 +480,7 @@ test('React and restart when locale is changed', async() => {
     formStore.loading = false;
     // @ts-ignore
     formStore.type = observable.box('default');
+    // @ts-ignore
     formStore.schema = observable.box({title: {label: 'Title'}});
     // @ts-ignore
     formStore.locale = observable.box('en');
@@ -509,7 +513,7 @@ test('Change target group in PreviewStore when selection of target group has cha
     const targetGroupsPromise = Promise.resolve({
         _embedded: {target_groups: [{id: 4, title: 'Target Group'}]},
     });
-    ResourceRequester.getList.mockReturnValue(targetGroupsPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(targetGroupsPromise);
 
     render(<Preview formStore={formStore} router={router} />);
     const previewStore = getPreviewStore();
@@ -601,4 +605,18 @@ test('Use mainWebspace when the current locale is a nested localization', () => 
         // @ts-ignore
         webspaceStore.grantedWebspaces = grantedWebspaces;
     }
+});
+
+test('Should call a member overridden by a subclass of Preview', async() => {
+    const user = userEvent.setup();
+    const formStore = new ResourceFormStore(new ResourceStore('pages', 1), 'pages');
+    const spy = jest.fn();
+    class CustomPreview extends Preview {
+        handleStartClick = spy;
+    }
+
+    render(<CustomPreview formStore={formStore} router={createPreviewRouter()} />);
+    await user.click(screen.getByRole('button', {name: 'Start'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

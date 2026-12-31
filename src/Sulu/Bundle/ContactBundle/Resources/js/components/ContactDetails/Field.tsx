@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Form, Icon} from 'sulu-admin-bundle/components';
 import fieldStyles from './field.scss';
 import type {ReactNode} from 'react';
@@ -14,27 +15,32 @@ type Props = {
     types: FormFieldTypes,
 };
 
-export default class Field extends React.Component<Props> {
-    handleRemove = () => {
-        const {index, onRemove} = this.props;
-        onRemove(index);
-    };
-
-    handleTypeChange = (type: number) => {
-        const {index, onTypeChange} = this.props;
-        onTypeChange(index, type);
-    };
-
-    render() {
-        const {children, label, type, types} = this.props;
-
-        return (
-            <Form.Field colSpan={6} label={label} onTypeChange={this.handleTypeChange} type={type} types={types}>
-                <div className={fieldStyles.field}>
-                    {children}
-                    <Icon className={fieldStyles.removeIcon} name="su-trash-alt" onClick={this.handleRemove} />
-                </div>
-            </Form.Field>
-        );
-    }
+interface FieldSelf {
+    handleRemove: () => void,
+    handleTypeChange: (type: number) => void,
 }
+
+export default extendable(function Field(props: Props, self: FieldSelf) {
+    const {children, label, type, types} = props;
+
+    return (
+        <Form.Field colSpan={6} label={label} onTypeChange={self.handleTypeChange} type={type} types={types}>
+            <div className={fieldStyles.field}>
+                {children}
+                <Icon className={fieldStyles.removeIcon} name="su-trash-alt" onClick={self.handleRemove} />
+            </div>
+        </Form.Field>
+    );
+}, {
+    setup(self) {
+        self.handleRemove = () => {
+            const {index, onRemove} = self.props;
+            onRemove(index);
+        };
+
+        self.handleTypeChange = (type: number) => {
+            const {index, onTypeChange} = self.props;
+            onTypeChange(index, type);
+        };
+    },
+});

@@ -23,7 +23,6 @@ exports[`Render Toggler component as heading 1`] = `
       >
         <input
           type="checkbox"
-          value=""
         />
         <span />
       </span>

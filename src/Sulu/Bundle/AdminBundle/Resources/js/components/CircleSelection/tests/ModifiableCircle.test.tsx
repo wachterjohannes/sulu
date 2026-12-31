@@ -37,7 +37,7 @@ test('The component should call the double click callback', async() => {
 });
 
 test('The component should call the change callback on move', () => {
-    const windowListeners = {};
+    const windowListeners: Record<string, any> = {};
     const changeSpy = jest.fn();
     window.addEventListener = jest.fn((event, cb) => windowListeners[event] = cb);
 
@@ -59,7 +59,7 @@ test('The component should call the change callback on move', () => {
 });
 
 test('The component should call the change callback on resize', () => {
-    const windowListeners = {};
+    const windowListeners: Record<string, any> = {};
     const changeSpy = jest.fn();
     window.addEventListener = jest.fn((event, cb) => windowListeners[event] = cb);
 
@@ -89,4 +89,20 @@ test('The component should call the change callback on resize', () => {
     windowListeners.mousemove({clientX: -10, clientY: 10});
 
     expect(changeSpy).toHaveBeenCalledTimes(1);
+});
+
+test('An extension should be able to override a method', () => {
+    const anchorSpy = jest.fn();
+
+    const ExtendedModifiableCircle = class extends (ModifiableCircle as any) {
+        setClickAnchor(event: any) {
+            anchorSpy(event.pageX, event.pageY);
+            super.setClickAnchor(event);
+        }
+    } as unknown as typeof ModifiableCircle;
+
+    render(<ExtendedModifiableCircle label="" radius={100} />);
+    dispatchMouseDown(screen.getByRole('button'), 10, 20);
+
+    expect(anchorSpy).toHaveBeenCalledWith(10, 20);
 });

@@ -1,8 +1,7 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import dividerStyles from './divider.scss';
 
-export default class Divider extends React.PureComponent<{}> {
-    render() {
-        return <li className={dividerStyles.divider} />;
-    }
-}
+export default extendable(function Divider() {
+    return <li className={dividerStyles.divider} />;
+});

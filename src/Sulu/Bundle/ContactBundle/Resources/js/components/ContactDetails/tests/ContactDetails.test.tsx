@@ -7,6 +7,8 @@ import Fax from '../../ContactDetails/Fax';
 import Phone from '../../ContactDetails/Phone';
 import SocialMedia from '../../ContactDetails/SocialMedia';
 import Website from '../../ContactDetails/Website';
+import Field from '../Field';
+import type {ComponentClass, ComponentType} from 'react';
 
 jest.mock('sulu-admin-bundle/utils/Translator');
 
@@ -63,7 +65,7 @@ function getOpenArrowMenu() {
 
 async function clickAddOption(user, option) {
     await user.click(screen.getByRole('button', {name: /sulu_admin\.add/}));
-    await user.click(within(getOpenArrowMenu()).getByRole('button', {name: option}));
+    await user.click(within(getOpenArrowMenu() as HTMLElement).getByRole('button', {name: option}));
 }
 
 async function clickTypeOption(user, fieldLabel, optionLabel) {
@@ -74,10 +76,10 @@ async function clickTypeOption(user, fieldLabel, optionLabel) {
     }
 
     await user.click(typeButton);
-    await user.click(within(getOpenArrowMenu()).getByRole('button', {name: optionLabel}));
+    await user.click(within(getOpenArrowMenu() as HTMLElement).getByRole('button', {name: optionLabel}));
 }
 
-function ControlledContactDetails({onChange, value, ...props}: Record<string, any>) {
+function ControlledContactDetails({onBlur, onChange, value, ...props}: Record<string, any>) {
     const [currentValue, setCurrentValue] = React.useState(value);
     function handleChange(nextValue: Record<string, any>) {
         setCurrentValue({...nextValue});
@@ -87,6 +89,7 @@ function ControlledContactDetails({onChange, value, ...props}: Record<string, an
     return (
         <ContactDetails
             {...props}
+            onBlur={onBlur}
             // eslint-disable-next-line react/jsx-no-bind
             onChange={handleChange}
             value={currentValue}
@@ -225,7 +228,7 @@ test('Remove data should call the onChange and onBlur callbacks', async() => {
 
     render(<ContactDetails onBlur={blurSpy} onChange={changeSpy} value={value} />);
 
-    await user.click(within(getField('sulu_contact.email')).getByRole('button', {name: 'su-trash-alt'}));
+    await user.click(within(getField('sulu_contact.email') as HTMLElement).getByRole('button', {name: 'su-trash-alt'}));
     expect(changeSpy).toHaveBeenLastCalledWith({
         emails: [],
         faxes: [{fax: '20937439', faxType: 1}],
@@ -234,7 +237,7 @@ test('Remove data should call the onChange and onBlur callbacks', async() => {
         websites: [{website: 'http://www.example.org', websiteType: 1}],
     });
 
-    await user.click(within(getField('sulu_contact.fax')).getByRole('button', {name: 'su-trash-alt'}));
+    await user.click(within(getField('sulu_contact.fax') as HTMLElement).getByRole('button', {name: 'su-trash-alt'}));
     expect(changeSpy).toHaveBeenLastCalledWith({
         emails: [{email: 'test@example.org', emailType: 1}],
         faxes: [],
@@ -243,7 +246,7 @@ test('Remove data should call the onChange and onBlur callbacks', async() => {
         websites: [{website: 'http://www.example.org', websiteType: 1}],
     });
 
-    await user.click(within(getField('sulu_contact.phone')).getByRole('button', {name: 'su-trash-alt'}));
+    await user.click(within(getField('sulu_contact.phone') as HTMLElement).getByRole('button', {name: 'su-trash-alt'}));
     expect(changeSpy).toHaveBeenLastCalledWith({
         emails: [{email: 'test@example.org', emailType: 1}],
         faxes: [{fax: '20937439', faxType: 1}],
@@ -252,7 +255,9 @@ test('Remove data should call the onChange and onBlur callbacks', async() => {
         websites: [{website: 'http://www.example.org', websiteType: 1}],
     });
 
-    await user.click(within(getField('sulu_contact.social_media')).getByRole('button', {name: 'su-trash-alt'}));
+    await user.click(
+        within(getField('sulu_contact.social_media') as HTMLElement).getByRole('button', {name: 'su-trash-alt'})
+    );
     expect(changeSpy).toHaveBeenLastCalledWith({
         emails: [{email: 'test@example.org', emailType: 1}],
         faxes: [{fax: '20937439', faxType: 1}],
@@ -261,7 +266,9 @@ test('Remove data should call the onChange and onBlur callbacks', async() => {
         websites: [{website: 'http://www.example.org', websiteType: 1}],
     });
 
-    await user.click(within(getField('sulu_contact.website')).getByRole('button', {name: 'su-trash-alt'}));
+    await user.click(
+        within(getField('sulu_contact.website') as HTMLElement).getByRole('button', {name: 'su-trash-alt'})
+    );
     expect(changeSpy).toHaveBeenLastCalledWith({
         emails: [{email: 'test@example.org', emailType: 1}],
         faxes: [{fax: '20937439', faxType: 1}],
@@ -413,4 +420,62 @@ test('Changing the types should call the onChange and onBlur callbacks', async()
     });
 
     expect(blurSpy).toHaveBeenCalledTimes(5);
+});
+
+test('Call getEmptyEntry of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomContactDetails extends ContactDetails {
+        getEmptyEntry(...args: Parameters<InstanceType<typeof ContactDetails>['getEmptyEntry']>) {
+            overrideSpy();
+
+            return super.getEmptyEntry(...args);
+        }
+    }
+
+    const value = {emails: [], faxes: [], phones: [], socialMedia: [], websites: []};
+    render(<CustomContactDetails onBlur={jest.fn()} onChange={jest.fn()} value={value} />);
+
+    expect(overrideSpy).toHaveBeenCalled();
+});
+
+test.each([
+    ['Email', Email, 'handleEmailChange'],
+    ['Fax', Fax, 'handleFaxChange'],
+    ['Phone', Phone, 'handlePhoneChange'],
+    ['SocialMedia', SocialMedia, 'handleInputChange'],
+    ['Website', Website, 'handleUrlChange'],
+])('Call change handler of a subclass of %s', async(name, Component: ComponentType<any>, member) => {
+    const overrideSpy = jest.fn();
+    class CustomComponent extends (Component as ComponentClass<any>) {
+        constructor(props: Record<string, any>) {
+            super(props);
+            Object.assign(this, {[member]: overrideSpy});
+        }
+    }
+
+    const user = userEvent.setup();
+    render(
+        <CustomComponent index={0} onBlur={jest.fn()} onRemove={jest.fn()} onTypeChange={jest.fn()} type={1} />
+    );
+    await user.type(screen.getByRole('textbox'), 'a');
+    await user.tab();
+
+    expect(overrideSpy).toHaveBeenCalled();
+});
+
+test('Call handleRemove of a subclass of Field', async() => {
+    const overrideSpy = jest.fn();
+    class CustomField extends Field {
+        handleRemove = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    render(
+        <CustomField index={0} label="Field" onRemove={jest.fn()} onTypeChange={jest.fn()} type={1} types={[]}>
+            <input />
+        </CustomField>
+    );
+    await user.click(screen.getByRole('button', {name: 'su-trash-alt'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import collapsedTabStyles from './collapsedTab.scss';
 
 type Props = {
@@ -7,31 +8,34 @@ type Props = {
     onClick: (index: number) => void,
 };
 
-export default class CollapsedTab extends React.PureComponent<Props> {
-    handleClick = () => {
-        const {
-            index,
-            onClick,
-        } = this.props;
-
-        onClick(index);
-    };
-
-    render() {
-        const {
-            children,
-        } = this.props;
-
-        return (
-            <li className={collapsedTabStyles.collapsedTab}>
-                <button
-                    onClick={this.handleClick}
-                    title={children}
-                    type="button"
-                >
-                    {children}
-                </button>
-            </li>
-        );
-    }
+interface CollapsedTabSelf {
+    handleClick: () => void,
+    props: Props,
 }
+
+export default extendable(function CollapsedTab({
+    children,
+}: Props, self: CollapsedTabSelf) {
+    return (
+        <li className={collapsedTabStyles.collapsedTab}>
+            <button
+                onClick={self.handleClick}
+                title={children}
+                type="button"
+            >
+                {children}
+            </button>
+        </li>
+    );
+}, {
+    setup(self) {
+        self.handleClick = () => {
+            const {
+                index,
+                onClick,
+            } = self.props;
+
+            onClick(index);
+        };
+    },
+});

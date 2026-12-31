@@ -51,3 +51,23 @@ test('The component should call onChange handler when checkboxes are clicked', a
     await user.click(checkbox3);
     expect(changeSpy).toHaveBeenLastCalledWith(['value-2']);
 });
+
+test('An extension should be able to override a handler', async() => {
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+
+    class ExtendedCheckboxGroup extends (CheckboxGroup as any) {
+        handleChange = changeSpy;
+    }
+    const ExtendedCheckboxGroupComponent = ExtendedCheckboxGroup as unknown as typeof CheckboxGroup;
+
+    render(
+        <ExtendedCheckboxGroupComponent onChange={jest.fn()} values={[]}>
+            <Checkbox value="value-1">Value 1</Checkbox>
+        </ExtendedCheckboxGroupComponent>
+    );
+
+    await user.click(screen.getByDisplayValue('value-1'));
+
+    expect(changeSpy).toHaveBeenCalledWith(true, 'value-1');
+});

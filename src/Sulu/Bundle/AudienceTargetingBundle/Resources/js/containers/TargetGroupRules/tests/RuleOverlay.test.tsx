@@ -236,3 +236,19 @@ test('Call onClose callback when overlay is closed', async() => {
 
     expect(closeSpy).toHaveBeenCalledWith();
 });
+
+test('Call validate of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomRuleOverlay extends RuleOverlay {
+        validate = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const confirmSpy = jest.fn();
+
+    render(<CustomRuleOverlay onClose={jest.fn()} onConfirm={confirmSpy} open={true} value={undefined} />);
+
+    await user.click(screen.getByRole('button', {name: 'sulu_admin.ok'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

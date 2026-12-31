@@ -77,9 +77,27 @@ for (const key in deep) {
     }
 }
 
+/** MobX 6 deletes and adds an existing property to make it observable, MobX 4 keeps its place (e.g. in saved JSON). */
+const keepOrder = (object: any, callback: () => void) => {
+    const keys = Object.getOwnPropertyNames(object);
+    callback();
+    const changed = Object.getOwnPropertyNames(object);
+    if (keys.some((key, index) => key !== changed[index])) {
+        new Set([...keys, ...changed]).forEach((key) => {
+            const descriptor = getOwnPropertyDescriptor(object, key);
+            if (descriptor && descriptor.configurable) {
+                delete object[key];
+                defineProperty(object, key, descriptor);
+            }
+        });
+    }
+};
+
 const normalize = (options: any): Dict => typeof options === 'string'
     ? {defaultDecorator: deep, name: options}
-    : {defaultDecorator: deep, ...options, deep: options && options.deep === false ? false : undefined};
+    : options && options.deep === false
+        ? {defaultDecorator: base.ref, ...options}
+        : {defaultDecorator: deep, ...options, deep: undefined};
 
 ['array', 'box', 'map', 'set'].forEach((type) => {
     const create = base[type];
@@ -93,11 +111,15 @@ export function extendObservable(target: any, properties: any, decorators?: any,
         annotations[key] = decorators && decorators[key] || (
             getOwnPropertyDescriptor(properties, key)!.get
                 ? baseComputed
-                : normalized.deep === false ? base.ref : normalized.defaultDecorator
+                : normalized.defaultDecorator
         );
     });
 
-    return mobx.extendObservable(target, properties, annotations, isObservable(target) ? undefined : normalized);
+    keepOrder(target, () => {
+        mobx.extendObservable(target, properties, annotations, isObservable(target) ? undefined : normalized);
+    });
+
+    return target;
 }
 
 base.object = (properties: any, decorators: any, options: any) =>
@@ -108,6 +130,31 @@ base.object = (properties: any, decorators: any, options: any) =>
 const members = Symbol();
 const initialized = Symbol();
 
+const define = (instance: any, key: string, {annotation, descriptor = {} as any}: any) => mobx.extendObservable(
+    instance,
+    defineProperty({}, key, {
+        configurable: true,
+        enumerable: true,
+        ...(descriptor.get
+            ? {get: descriptor.get, set: descriptor.set}
+            : {value: descriptor.initializer ? descriptor.initializer.call(instance) : descriptor.value}
+        ),
+    }),
+    {[key]: annotation}
+);
+
+/** A subclass overrides the member without a decorator, its own getter or value must not be hidden by the member. */
+const isOverridden = (instance: any, key: string) => {
+    for (let proto = getPrototypeOf(instance); proto; proto = getPrototypeOf(proto)) {
+        const descriptor = getOwnPropertyDescriptor(proto, key);
+        if (descriptor) {
+            return descriptor.get !== instance[members][key].get;
+        }
+    }
+
+    return false;
+};
+
 const initialize = (instance: any) => {
     if (own(instance, initialized) || own(instance, members)) {
         return;
@@ -115,19 +162,27 @@ const initialize = (instance: any) => {
 
     hidden(instance, initialized, true);
     for (const key in instance[members]) {
-        const {annotation, descriptor = {}} = instance[members][key];
-        mobx.extendObservable(
-            instance,
-            defineProperty({}, key, {
-                configurable: true,
-                enumerable: true,
-                ...(descriptor.get
-                    ? {get: descriptor.get, set: descriptor.set}
-                    : {value: descriptor.initializer ? descriptor.initializer.call(instance) : descriptor.value}
-                ),
-            }),
-            {[key]: annotation}
-        );
+        own(instance, key) || isOverridden(instance, key) || define(instance, key, instance[members][key]);
+    }
+};
+
+/**
+ * @internal used by extendable: Only creates the members of the core component while it is set up. The members of a
+ * subclass follow when they are used, their initial values can depend on other fields of the subclass.
+ */
+export const _setup = (instance: any, proto: any, callback: () => void) => {
+    const base = proto[members] || {};
+    const isRedeclared = (key: string) => base[key] !== instance[members][key];
+    for (const key in base) {
+        // an overriding getter is used from the beginning
+        isOverridden(instance, key)
+            || isRedeclared(key) && (base[key].descriptor || {}).get
+            || define(instance, key, base[key]);
+    }
+    callback();
+    for (const key in base) {
+        // the subclass has another initial value
+        isRedeclared(key) && own(instance, key) && !own(instance, initialized) && mobx.remove(instance, key);
     }
 };
 
@@ -146,17 +201,17 @@ const lazy = (annotation: any): Decorator & Dict => Object.assign((target: any, 
         });
     }
 
-    const member = target[members][key] = {annotation, descriptor: descriptor || undefined};
+    const member: Dict = target[members][key] = {annotation, descriptor: descriptor || undefined};
     const get = descriptor && descriptor.get;
 
     return {
         configurable: true,
         enumerable: !get,
-        get(this: any) {
+        get: member.get = function(this: any) {
             initialize(this);
 
             // "super.value" of an overriding getter
-            return get && this[members][key] !== member ? get.call(this) : this[key];
+            return get && (this[members][key] !== member || isOverridden(this, key)) ? get.call(this) : this[key];
         },
         set(this: any, value: any) {
             initialize(this);
@@ -277,7 +332,41 @@ export function decorate<T>(target: T, decorators: Dict): T {
     return target;
 }
 
+// --- keys, values, entries, has and get only know observable properties, no plainly assigned ones and no computed values
+
+Object.assign(getPrototypeOf((mobx.observable({}) as any)[$mobx]), {
+    has_(this: any, key: string) {
+        this.keys_();
+
+        return this.values_.has(key);
+    },
+    keys_(this: any) {
+        this.keysAtom_.reportObserved();
+
+        return [...this.values_.keys()].filter((key) =>
+            typeof key === 'string' && !mobx.isComputed(this.values_.get(key)));
+    },
+});
+
 // --- functions with another signature
+
+/** A plain property which was assigned before becomes observable, MobX 6 only assigns it. */
+export const set: typeof mobx.set = (object: any, key: any, ...value: any[]) => {
+    if (!mobx.isObservableObject(object)) {
+        return (mobx.set as any)(object, key, ...value);
+    }
+
+    mobx.transaction(() => keepOrder(object, () => {
+        const values = value.length ? {[key]: value[0]} : key;
+        for (const name in values) {
+            const newValue = values[name];
+            if (own(object, name) && !mobx.isObservableProp(object, name)) {
+                delete (object as any)[name];
+            }
+            mobx.set(object, name, newValue);
+        }
+    }));
+};
 
 export const isArrayLike = (value: any): value is any[] => Array.isArray(value) || mobx.isObservableArray(value);
 
@@ -293,29 +382,6 @@ export const reaction = <T>(
         : effect,
     typeof options === 'boolean' ? {fireImmediately: options} : options
 );
-
-/**
- * MobX 4 makes a key observable if it was added to an observable object by a plain assignment before, MobX 6 only assigns
- * the new value to the plain property, so nobody who reads the keys is notified.
- */
-export const set: typeof mobx.set = (target: any, key: any, value?: any): any => {
-    if (!mobx.isObservableObject(target)) {
-        return (mobx.set as any)(target, key, value);
-    }
-
-    mobx.runInAction(() => {
-        const values = isKey(key) || typeof key === 'number' ? {[key]: value} : {...key};
-        Reflect.ownKeys(values).forEach((name: any) => {
-            const descriptor = getOwnPropertyDescriptor(target, name);
-            if (descriptor && 'value' in descriptor && descriptor.configurable && !mobx.isObservableProp(target, name)) {
-                delete (target as any)[name];
-            }
-            (mobx.set as any)(target, name, values[name]);
-        });
-    });
-
-    return target;
-};
 
 export interface ToJSOptions {
     detectCycles?: boolean,

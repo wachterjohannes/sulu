@@ -106,7 +106,7 @@ test('Input should call the callback when the input changes', async() => {
     render(bindValueToOnChange(<Input onBlur={jest.fn()} onChange={onChange} value="My value" />));
 
     const input = screen.queryByDisplayValue('My value');
-    await user.type(input, ' - changed');
+    await user.type(input!, ' - changed');
 
     expect(onChange).toHaveBeenLastCalledWith('My value - changed', expect.anything());
 });
@@ -117,7 +117,7 @@ test('Input should call the callback with undefined if the input value is remove
     render(<Input onBlur={jest.fn()} onChange={onChange} value="My value" />);
 
     const input = screen.queryByDisplayValue('My value');
-    await user.clear(input);
+    await user.clear(input!);
 
     expect(onChange).toHaveBeenCalledWith(undefined, expect.anything());
 });
@@ -129,7 +129,7 @@ test('Input should call the callback when icon was clicked', async() => {
     render(<Input icon="su-pen" onChange={onChange} onIconClick={handleIconClick} value="My value" />);
 
     const icon = screen.queryByLabelText('su-pen');
-    await user.click(icon);
+    await user.click(icon!);
 
     expect(handleIconClick).toHaveBeenCalled();
 });
@@ -143,7 +143,7 @@ test('Input should call the given focus callback', async() => {
     const input = screen.queryByDisplayValue('My value');
 
     expect(onFocusSpy).not.toHaveBeenCalled();
-    await user.click(input);
+    await user.click(input!);
     expect(onFocusSpy).toHaveBeenCalled();
 });
 
@@ -174,7 +174,7 @@ test('Input should should call the callback when clear icon was clicked', async(
     render(<Input onChange={jest.fn()} onClearClick={onClearClick} value="My value" />);
 
     const icon = screen.queryByLabelText('su-times');
-    await user.click(icon);
+    await user.click(icon!);
     expect(onClearClick).toHaveBeenCalled();
 });
 
@@ -195,7 +195,22 @@ test('Input should call onFocus when the Input gets focus', async() => {
     render(bindValueToOnChange(<Input onChange={jest.fn()} onFocus={focusSpy} value="My value" />));
 
     const input = screen.queryByDisplayValue('My value');
-    input.focus();
+    input!.focus();
 
     expect(focusSpy).toHaveBeenCalled();
+});
+
+test('Subclasses can override members', async() => {
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const onChange = jest.fn();
+    class CustomInput extends Input {
+        handleChange = changeSpy;
+    }
+
+    render(<CustomInput onChange={onChange} value="My value" />);
+    await user.type(screen.getByDisplayValue('My value'), 'a');
+
+    expect(changeSpy).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
 });

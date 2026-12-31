@@ -111,7 +111,7 @@ beforeEach(() => {
 });
 
 test('Should render the Login component when initialized is true', () => {
-    const router = new Router();
+    const router = new Router({});
 
     const {asFragment} = render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
 
@@ -119,7 +119,7 @@ test('Should render the Login component when initialized is true', () => {
 });
 
 test('Should render the component with loader', () => {
-    const router = new Router();
+    const router = new Router({});
 
     const {asFragment} = render(<Login initialized={false} onLoginSuccess={jest.fn()} router={router} />);
 
@@ -127,7 +127,7 @@ test('Should render the component with loader', () => {
 });
 
 test('Should render the LoginForm component with error', () => {
-    const router = new Router();
+    const router = new Router({});
 
     mockUserStoreLoading.mockReturnValueOnce(true);
     const {asFragment} = render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
@@ -137,7 +137,7 @@ test('Should render the LoginForm component with error', () => {
 
 test('Should render the Login with forgot password view', async() => {
     const user = userEvent.setup();
-    const router = new Router();
+    const router = new Router({});
 
     const {asFragment} = render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
 
@@ -148,7 +148,7 @@ test('Should render the Login with forgot password view', async() => {
 
 test('Should render the Login with forgot password with success', async() => {
     const user = userEvent.setup();
-    const router = new Router();
+    const router = new Router({});
 
     mockUserStoreForgotPasswordSuccess.mockReturnValueOnce(true);
     const {asFragment} = render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
@@ -159,7 +159,7 @@ test('Should render the Login with forgot password with success', async() => {
 });
 
 test('Should render the Login with reset password view', () => {
-    const router = new Router();
+    const router = new Router({});
     router.attributes.forgotPasswordToken = 'some-uuid';
 
     const {asFragment} = render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
@@ -169,7 +169,7 @@ test('Should render the Login with reset password view', () => {
 
 test('Should call the submit handler of the login view', async() => {
     const user = userEvent.setup();
-    const router = new Router();
+    const router = new Router({});
 
     render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
 
@@ -182,7 +182,7 @@ test('Should call the submit handler of the login view', async() => {
 
 test('Should call the submit handler of the forgot password view', async() => {
     const user = userEvent.setup();
-    const router = new Router();
+    const router = new Router({});
 
     render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
 
@@ -198,7 +198,7 @@ test('Should call the submit handler of the reset password view', async() => {
     const promise = Promise.resolve(true);
     mockUserStoreResetPassword.mockReturnValue(promise);
 
-    const router = new Router();
+    const router = new Router({});
     router.attributes.forgotPasswordToken = 'some-uuid';
     const onLoginSuccess = jest.fn();
 
@@ -222,7 +222,7 @@ test('Should keep the reset password view when the password could not be reset',
     const user = userEvent.setup();
     mockUserStoreResetPassword.mockReturnValue(Promise.resolve());
 
-    const router = new Router();
+    const router = new Router({});
     router.attributes.forgotPasswordToken = 'some-uuid';
     const onLoginSuccess = jest.fn();
 
@@ -243,7 +243,7 @@ test('Should not call the submit handler of the reset password view with an inva
     const promise = Promise.resolve();
     mockUserStoreResetPassword.mockReturnValue(promise);
 
-    const router = new Router();
+    const router = new Router({});
     router.attributes.forgotPasswordToken = 'some-uuid';
 
     render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
@@ -264,7 +264,7 @@ test('Should not call the submit handler of the reset password view with not mat
     const promise = Promise.resolve();
     mockUserStoreResetPassword.mockReturnValue(promise);
 
-    const router = new Router();
+    const router = new Router({});
     router.attributes.forgotPasswordToken = 'some-uuid';
 
     render(<Login initialized={true} onLoginSuccess={jest.fn()} router={router} />);
@@ -281,7 +281,7 @@ test('Should not call the submit handler of the reset password view with not mat
 });
 
 test('Should render the Login with only username/email', () => {
-    const router = new Router();
+    const router = new Router({});
     mockUserStoreHasSingleSignOn.mockReturnValue(true);
     mockUserStoreLoginMethod.mockReturnValueOnce('');
 
@@ -291,7 +291,7 @@ test('Should render the Login with only username/email', () => {
 });
 
 test('Should render the Login with only password', () => {
-    const router = new Router();
+    const router = new Router({});
     mockUserStoreHasSingleSignOn.mockReturnValue(true);
     mockUserStoreLoginMethod.mockReturnValue('json_login');
 
@@ -302,7 +302,7 @@ test('Should render the Login with only password', () => {
 
 test('Should stay on the login form after the username step with single sign on', async() => {
     const user = userEvent.setup();
-    const router = new Router();
+    const router = new Router({});
     const loginSuccessSpy = jest.fn();
     mockUserStoreHasSingleSignOn.mockReturnValue(true);
     mockUserStoreGetTwoFactorMethods.mockReturnValue([]);
@@ -321,7 +321,7 @@ test('Should stay on the login form after the username step with single sign on'
 
 test('Should show the two factor form after the password step with single sign on', async() => {
     const user = userEvent.setup();
-    const router = new Router();
+    const router = new Router({});
     const loginSuccessSpy = jest.fn();
     mockUserStoreHasSingleSignOn.mockReturnValue(true);
     mockUserStoreGetTwoFactorMethods.mockReturnValue(['email']);
@@ -338,7 +338,7 @@ test('Should show the two factor form after the password step with single sign o
 
 test('Should reset the login method when going back to the login form', async() => {
     const user = userEvent.setup();
-    const router = new Router();
+    const router = new Router({});
     mockUserStoreHasSingleSignOn.mockReturnValue(true);
     mockUserStoreGetTwoFactorMethods.mockReturnValue(['email']);
 
@@ -351,4 +351,16 @@ test('Should reset the login method when going back to the login form', async() 
 
     expect(mockUserStoreSetLoginMethod).toHaveBeenCalledWith('');
     expect(screen.getByRole('button', {name: 'sulu_admin.login'})).toBeInTheDocument();
+});
+
+test('Should call "handleChangeToForgotPasswordForm" overridden by a subclass', async() => {
+    const spy = jest.fn();
+    class ExtendedLogin extends Login {
+        handleChangeToForgotPasswordForm = spy;
+    }
+
+    render(<ExtendedLogin initialized={true} onLoginSuccess={jest.fn()} router={new Router({})} />);
+    await userEvent.click(screen.getByRole('button', {name: 'sulu_admin.forgot_password'}));
+
+    expect(spy).toHaveBeenCalled();
 });

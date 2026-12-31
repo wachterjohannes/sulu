@@ -37,7 +37,7 @@ test('The component passes the props correctly to the generic checkbox', () => {
         </Checkbox>
     );
 
-    const input = screen.getByDisplayValue('my-value');
+    const input = screen.getByDisplayValue<HTMLInputElement>('my-value');
 
     expect(input).toBeInTheDocument();
     expect(input).toBeDisabled();

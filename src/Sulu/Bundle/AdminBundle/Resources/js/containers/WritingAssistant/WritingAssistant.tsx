@@ -1,6 +1,6 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {action, observable, computed, toJS} from 'mobx';
+import {action, extendObservable, toJS} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import {Requester} from '../../services';
 import {Overlay} from '../../components';
 import Snackbar from '../../components/Snackbar';
@@ -10,9 +10,10 @@ import writingAssistantStyles from './writingAssistant.scss';
 import Messages from './Messages';
 import PromptInput from './PromptInput';
 import type {ExpertType, MessageType, RequestErrorType} from './types';
+import type {ComponentProps, ComponentType} from 'react';
 
 type Props = {
-    action?: React$ComponentType<Record<string, any>>,
+    action?: ComponentType<any>,
     actionProps?: Record<string, any>,
     configuration: {
         experts: {
@@ -49,362 +50,399 @@ type Props = {
     webspaceKey?: string | null | undefined,
 };
 
+type ExpertsButton = ComponentProps<typeof PromptInput>['experts'];
+
+type PredefinedPrompts = NonNullable<ComponentProps<typeof PromptInput>['predefinedPrompts']>;
+
+type Self = {
+    accountLimit: string | null | undefined,
+    addMessage: (message: MessageType) => void,
+    canIncludeContentContext: boolean,
+    currentValue: string,
+    experts: Array<ExpertType>,
+    expertsButton: ExpertsButton,
+    handleAddMessage: (prompt: string, title?: string | null | undefined) => Promise<void>,
+    handleContactAdminClick: () => void,
+    handleDialogClose: () => void,
+    handleErrorRetry: () => void,
+    handleExpertSelect: (expert: string) => void,
+    handleIncludeContentContextChange: (checked: boolean) => void,
+    handleOnCopy: (text: string) => void,
+    handleOnInsert: (text: string) => void,
+    handleOnMessageClicked: (index: number) => void,
+    handleOnRetry: (prompt: string, title: string) => void,
+    handlePredefinedPromptButtonClick: (action: {name: string, prompt: string}) => void,
+    handlePredefinedPromptSelectClick: (index: number) => void,
+    handleRequestFailure: (
+        error: Record<string, any>,
+        prompt: string,
+        title?: string | null | undefined
+    ) => Promise<undefined>,
+    handleSnackbarCloseClick: () => void,
+    includeContentContext: boolean,
+    lastResponse: Record<string, any> | undefined,
+    loader: {
+        commandTitle: string,
+        expert: string,
+    } | null | undefined,
+    messages: Array<MessageType>,
+    optimizeText: (prompt: string, title?: string | null | undefined) => Promise<{text: string} | undefined>,
+    predefinedPrompts: PredefinedPrompts | undefined,
+    props: Props,
+    requestError: RequestErrorType | null | undefined,
+    selectedExpert: string,
+    snackbarMessage: string | undefined,
+};
+
 /**
  * @internal
  */
-@observer
-export default class WritingAssistant extends React.Component<Props> {
-    @observable messages: Array<MessageType> = [];
-    @observable loader: {
-        commandTitle: string,
-        expert: string,
-    } | null | undefined = undefined;
-    @observable selectedExpert: string;
-    @observable snackbarMessage = undefined;
-    @observable requestError: RequestErrorType | null | undefined = undefined;
-    @observable lastResponse = undefined;
-    @observable currentValue: string;
-    @observable includeContentContext: boolean = false;
+export default extendable(function WritingAssistant(props: Props, self: Self) {
+    const {accountLimit} = self;
+    const {
+        action: Action,
+        locale,
+        contactEmail,
+        messages: {
+            writingAssistant: writingAssistantMessage,
+            addMessage: addMessageMessage,
+            contactAdmin: contactAdminMessage,
+            experts: expertsMessage,
+            includeContentContext: includeContentContextMessage,
+            includeContentContextInfo: includeContentContextInfoMessage,
+            requestFailed: requestFailedMessage,
+            requestFailedDescription: requestFailedDescriptionMessage,
+            send: sendMessage,
+            tryAgain: tryAgainMessage,
+        },
+    } = props;
 
-    constructor(props: Props) {
-        super(props);
+    const actionNode = Action ? (
+        <Action
+            {...(props.actionProps || {})}
+            context={toJS(self.lastResponse)}
+            source="writing_assistant"
+        />
+    ) : null;
 
-        this.selectedExpert = this.experts[0].uuid;
-        this.includeContentContext =
+    return (
+        <Overlay
+            onClose={self.handleDialogClose}
+            onSnackbarCloseClick={self.handleSnackbarCloseClick}
+            open={true}
+            size="small"
+            snackbarMessage={self.snackbarMessage}
+            snackbarType="success"
+            title={writingAssistantMessage}
+        >
+            {actionNode}
+
+            <div className={writingAssistantStyles.content}>
+                <div className={writingAssistantStyles.chat}>
+                    <Messages
+                        error={self.requestError && !self.accountLimit
+                            ? {
+                                actionLabel: tryAgainMessage,
+                                message: requestFailedDescriptionMessage,
+                                title: requestFailedMessage,
+                            }
+                            : undefined
+                        }
+                        isLoading={!!self.loader}
+                        loader={self.loader}
+                        locale={locale}
+                        messages={toJS(self.messages)}
+                        onCopy={self.handleOnCopy}
+                        onErrorActionClick={self.handleErrorRetry}
+                        onInsert={self.handleOnInsert}
+                        onMessageClicked={self.handleOnMessageClicked}
+                        onRetry={self.handleOnRetry}
+                    />
+                    {accountLimit &&
+                        <div className={writingAssistantStyles.accountLimit}>
+                            <Snackbar
+                                actions={contactEmail
+                                    ? [{label: contactAdminMessage, onClick: self.handleContactAdminClick}]
+                                    : undefined
+                                }
+                                message={translate(accountLimit + '_description')}
+                                title={translate(accountLimit)}
+                                type="error"
+                            />
+                        </div>
+                    }
+                    <PromptInput
+                        canIncludeContentContext={self.canIncludeContentContext}
+                        disabled={!!self.accountLimit}
+                        experts={self.expertsButton}
+                        expertsLabel={expertsMessage}
+                        includeContentContext={self.includeContentContext}
+                        includeContentContextInfo={includeContentContextInfoMessage}
+                        includeContentContextLabel={includeContentContextMessage}
+                        isLoading={!!self.loader}
+                        messages={{
+                            addMessage: addMessageMessage,
+                            send: sendMessage,
+                        }}
+                        onAddMessage={self.handleAddMessage}
+                        onIncludeContentContextChange={self.handleIncludeContentContextChange}
+                        predefinedPrompts={self.predefinedPrompts}
+                    />
+                </div>
+            </div>
+        </Overlay>
+    );
+}, {
+    methods: {
+        get accountLimit(): string | null | undefined {
+            const messageKey = this.requestError?.messageKey;
+
+            return messageKey && ACCOUNT_LIMIT_MESSAGE_KEYS.includes(messageKey) ? messageKey : undefined;
+        },
+
+        get canIncludeContentContext(): boolean {
+            return !!this.props.contentData;
+        },
+
+        get experts(): Array<ExpertType> {
+            return Object.values(this.props.configuration.experts);
+        },
+
+        get expertsButton(): ExpertsButton {
+            if (this.experts.length === 1) {
+                return {
+                    name: 'experts',
+                    type: 'text',
+                    text: this.experts[0].name,
+                };
+            }
+
+            return {
+                name: 'experts',
+                type: 'select',
+                selected: this.selectedExpert,
+                options: this.experts.map((expert: ExpertType): { id: string, name: string } => {
+                    return {
+                        id: expert.uuid,
+                        name: expert.name,
+                    };
+                }),
+                handleClick: this.handleExpertSelect,
+            };
+        },
+
+        get predefinedPrompts(): PredefinedPrompts | undefined {
+            const {
+                configuration,
+                messages: {
+                    morePredefinedPrompts: morePredefinedPromptsMessage,
+                    predefinedPrompts: predefinedPromptsMessage,
+                },
+            } = this.props;
+
+            const predefinedPrompts = configuration.experts[this.selectedExpert].options.predefinedPrompts || [];
+
+            return predefinedPrompts.length > 0 ? {
+                label: predefinedPromptsMessage,
+                moreLabel: morePredefinedPromptsMessage,
+                options: predefinedPrompts.map((predefinedPrompt, index) => ({
+                    icon: predefinedPrompt.icon,
+                    id: index,
+                    name: predefinedPrompt.name,
+                })),
+                handleClick: this.handlePredefinedPromptSelectClick,
+            } : undefined;
+        },
+    },
+    setup(self) {
+        extendObservable(self, {
+            messages: [],
+            loader: undefined,
+            selectedExpert: undefined,
+            snackbarMessage: undefined,
+            requestError: undefined,
+            lastResponse: undefined,
+            currentValue: undefined,
+            includeContentContext: false,
+        });
+
+        self.handleAddMessage = action(async(prompt: string, title?: string | null | undefined) => {
+            const {type} = self.props;
+
+            if (self.accountLimit) {
+                return;
+            }
+
+            const result = await self.optimizeText(prompt, title);
+
+            if (!result) {
+                return;
+            }
+
+            self.currentValue = result.text;
+
+            self.addMessage(
+                {
+                    command: prompt,
+                    title: title || prompt,
+                    expert: self.props.configuration.experts[self.selectedExpert].name,
+                    text: result.text,
+                    type,
+                    collapsed: false,
+                    displayActions: true,
+                }
+            );
+        });
+
+        self.addMessage = action((message: MessageType) => {
+            // index 0 is the selected text, which never collapses
+            self.messages.forEach((olderMessage, index) => {
+                if (index > 0) {
+                    olderMessage.collapsed = true;
+                }
+            });
+
+            self.messages = [...self.messages, message];
+        });
+
+        self.optimizeText = action(async(prompt: string, title?: string | null | undefined) => {
+            const {
+                locale,
+                url,
+            } = self.props;
+
+            self.loader = {
+                commandTitle: title ?? prompt,
+                expert: self.props.configuration.experts[self.selectedExpert].name,
+            };
+            self.requestError = undefined;
+
+            const body: Record<string, any> = {
+                text: self.currentValue,
+                message: prompt,
+                expertUuid: self.selectedExpert,
+                locale,
+                resourceId: String(self.props.resourceId ?? ''),
+                resourceKey: self.props.resourceKey ?? '',
+                webspaceKey: self.props.webspaceKey,
+            };
+
+            if (self.includeContentContext && self.props.contentData) {
+                body.data = toJS(self.props.contentData);
+                body.dataPath = self.props.dataPath;
+            }
+
+            return Requester.post(url, body).then(action((data) => {
+                self.loader = undefined;
+                self.lastResponse = data;
+                return data.response;
+            })).catch((error) => self.handleRequestFailure(error, prompt, title));
+        });
+
+        self.handleRequestFailure = (error: Record<string, any>, prompt: string, title?: string | null | undefined) => {
+            return readMessageKey(error).then(action((messageKey?: string | null | undefined) => {
+                self.loader = undefined;
+                self.lastResponse = {error};
+                self.requestError = {messageKey, prompt, title};
+
+                return undefined;
+            }));
+        };
+
+        self.handleErrorRetry = action(() => {
+            const requestError = self.requestError;
+
+            if (!requestError) {
+                return;
+            }
+
+            self.requestError = undefined;
+            void self.handleAddMessage(requestError.prompt, requestError.title);
+        });
+
+        self.handleContactAdminClick = () => {
+            const {contactEmail} = self.props;
+
+            if (contactEmail) {
+                window.location.href = 'mailto:' + contactEmail;
+            }
+        };
+
+        self.handlePredefinedPromptButtonClick = (action: {name: string, prompt: string}) => {
+            void self.handleAddMessage(action.prompt, action.name);
+        };
+
+        self.handlePredefinedPromptSelectClick = (index: number) => {
+            const {configuration} = self.props;
+            const predefinedPrompts = configuration.experts[self.selectedExpert].options.predefinedPrompts || [];
+
+            self.handlePredefinedPromptButtonClick({
+                name: predefinedPrompts[index].name,
+                prompt: predefinedPrompts[index].prompt,
+            });
+        };
+
+        self.handleExpertSelect = action((expert: string) => {
+            self.selectedExpert = expert;
+        });
+
+        self.handleIncludeContentContextChange = action((checked: boolean) => {
+            self.includeContentContext = checked;
+            sessionStorage.setItem('sulu_admin.include_content_context', String(checked));
+        });
+
+        self.handleOnRetry = action((prompt: string, title: string) => {
+            void self.handleAddMessage(prompt, title);
+        });
+
+        self.handleOnMessageClicked = action((index: number) => {
+            self.messages[index].collapsed = !self.messages[index].collapsed;
+        });
+
+        self.handleDialogClose = action(() => {
+            const {onDialogClose} = self.props;
+            onDialogClose();
+        });
+
+        self.handleOnInsert = action((text: string) => {
+            const {
+                onConfirm,
+            } = self.props;
+
+            // We have to stop the propagation of the event to prevent the focus lose of the input / editor field
+            window.event?.stopPropagation();
+            onConfirm(text);
+        });
+
+        self.handleOnCopy = action((text: string) => {
+            const {
+                messages: {
+                    copiedToClipboard: copiedToClipboardMessage,
+                },
+            } = self.props;
+
+            void navigator.clipboard.writeText(text);
+            self.snackbarMessage = copiedToClipboardMessage;
+        });
+
+        self.handleSnackbarCloseClick = action(() => {
+            self.snackbarMessage = undefined;
+        });
+
+        self.selectedExpert = self.experts[0].uuid;
+        self.includeContentContext =
             sessionStorage.getItem('sulu_admin.include_content_context') === 'true';
         // push initial message
-        this.messages.push(
+        self.messages.push(
             {
-                title: this.props.messages.initialMessage,
-                text: props.value || '',
-                type: props.type,
+                title: self.props.messages.initialMessage,
+                text: self.props.value || '',
+                type: self.props.type,
                 collapsed: true,
                 displayActions: false,
             }
         );
 
-        this.currentValue = props.value || '';
-    }
-
-    @action handleAddMessage = async(prompt: string, title?: string | null | undefined) => {
-        const {type} = this.props;
-
-        if (this.accountLimit) {
-            return;
-        }
-
-        const result = await this.optimizeText(prompt, title);
-
-        if (!result) {
-            return;
-        }
-
-        this.currentValue = result.text;
-
-        this.addMessage(
-            {
-                command: prompt,
-                title: title || prompt,
-                expert: this.props.configuration.experts[this.selectedExpert].name,
-                text: result.text,
-                type,
-                collapsed: false,
-                displayActions: true,
-            }
-        );
-    };
-
-    @action addMessage = (message: MessageType) => {
-        // index 0 is the selected text, which never collapses
-        this.messages.forEach((olderMessage, index) => {
-            if (index > 0) {
-                olderMessage.collapsed = true;
-            }
-        });
-
-        this.messages = [...this.messages, message];
-    };
-
-    @action optimizeText = async(prompt: string, title?: string | null | undefined) => {
-        const {
-            locale,
-            url,
-        } = this.props;
-
-        this.loader = {
-            commandTitle: title ?? prompt,
-            expert: this.props.configuration.experts[this.selectedExpert].name,
-        };
-        this.requestError = undefined;
-
-        const body: Record<string, any> = {
-            text: this.currentValue,
-            message: prompt,
-            expertUuid: this.selectedExpert,
-            locale,
-            resourceId: String(this.props.resourceId ?? ''),
-            resourceKey: this.props.resourceKey ?? '',
-            webspaceKey: this.props.webspaceKey,
-        };
-
-        if (this.includeContentContext && this.props.contentData) {
-            body.data = toJS(this.props.contentData);
-            body.dataPath = this.props.dataPath;
-        }
-
-        return Requester.post(url, body).then(action((data) => {
-            this.loader = undefined;
-            this.lastResponse = data;
-            return data.response;
-        })).catch((error) => this.handleRequestFailure(error, prompt, title));
-    };
-
-    handleRequestFailure = (error: Record<string, any>, prompt: string, title?: string | null | undefined) => {
-        return readMessageKey(error).then(action((messageKey?: string | null | undefined) => {
-            this.loader = undefined;
-            this.lastResponse = {error};
-            this.requestError = {messageKey, prompt, title};
-
-            return undefined;
-        }));
-    };
-
-    @computed get accountLimit(): string | null | undefined {
-        const messageKey = this.requestError?.messageKey;
-
-        return messageKey && ACCOUNT_LIMIT_MESSAGE_KEYS.includes(messageKey) ? messageKey : undefined;
-    }
-
-    @action handleErrorRetry = () => {
-        const requestError = this.requestError;
-
-        if (!requestError) {
-            return;
-        }
-
-        this.requestError = undefined;
-        void this.handleAddMessage(requestError.prompt, requestError.title);
-    };
-
-    handleContactAdminClick = () => {
-        const {contactEmail} = this.props;
-
-        if (contactEmail) {
-            window.location.href = 'mailto:' + contactEmail;
-        }
-    };
-
-    handlePredefinedPromptButtonClick = (action: {name: string, prompt: string}) => {
-        void this.handleAddMessage(action.prompt, action.name);
-    };
-
-    handlePredefinedPromptSelectClick = (index: number) => {
-        const {configuration} = this.props;
-        const predefinedPrompts = configuration.experts[this.selectedExpert].options.predefinedPrompts || [];
-
-        this.handlePredefinedPromptButtonClick({
-            name: predefinedPrompts[index].name,
-            prompt: predefinedPrompts[index].prompt,
-        });
-    };
-
-    @action handleExpertSelect = (expert: string) => {
-        this.selectedExpert = expert;
-    };
-
-    @action handleIncludeContentContextChange = (checked: boolean) => {
-        this.includeContentContext = checked;
-        sessionStorage.setItem('sulu_admin.include_content_context', String(checked));
-    };
-
-    @computed get canIncludeContentContext(): boolean {
-        return !!this.props.contentData;
-    }
-
-    @action handleOnRetry = (prompt: string, title: string) => {
-        void this.handleAddMessage(prompt, title);
-    };
-
-    @action handleOnMessageClicked = (index: number) => {
-        this.messages[index].collapsed = !this.messages[index].collapsed;
-    };
-
-    @computed get experts(): Array<ExpertType> {
-        // @ts-ignore
-        return (Object.values(this.props.configuration.experts) as Array<ExpertType>) || [];
-    }
-
-    @computed get expertsButton() {
-        if (this.experts.length === 1) {
-            return {
-                name: 'experts',
-                type: 'text',
-                text: this.experts[0].name,
-            };
-        }
-
-        return {
-            name: 'experts',
-            type: 'select',
-            selected: this.selectedExpert,
-            options: this.experts.map((expert: ExpertType): { id: string, name: string } => {
-                return {
-                    id: expert.uuid,
-                    name: expert.name,
-                };
-            }),
-            handleClick: this.handleExpertSelect,
-        };
-    }
-
-    @computed get predefinedPrompts() {
-        const {
-            configuration,
-            messages: {
-                morePredefinedPrompts: morePredefinedPromptsMessage,
-                predefinedPrompts: predefinedPromptsMessage,
-            },
-        } = this.props;
-
-        const predefinedPrompts = configuration.experts[this.selectedExpert].options.predefinedPrompts || [];
-
-        return predefinedPrompts.length > 0 ? {
-            label: predefinedPromptsMessage,
-            moreLabel: morePredefinedPromptsMessage,
-            options: predefinedPrompts.map((predefinedPrompt, index) => ({
-                icon: predefinedPrompt.icon,
-                id: index,
-                name: predefinedPrompt.name,
-            })),
-            handleClick: this.handlePredefinedPromptSelectClick,
-        } : undefined;
-    }
-
-    @action handleDialogClose = () => {
-        const {onDialogClose} = this.props;
-        onDialogClose();
-    };
-
-    @action handleOnInsert = (text: string) => {
-        const {
-            onConfirm,
-        } = this.props;
-
-        // We have to stop the propagation of the event to prevent the focus lose of the input / editor field
-        // @ts-ignore
-        event.stopPropagation();
-        onConfirm(text);
-    };
-
-    @action handleOnCopy = (text: string) => {
-        const {
-            messages: {
-                copiedToClipboard: copiedToClipboardMessage,
-            },
-        } = this.props;
-
-        void navigator.clipboard.writeText(text);
-        this.snackbarMessage = copiedToClipboardMessage;
-    };
-
-    @action handleSnackbarCloseClick = () => {
-        this.snackbarMessage = undefined;
-    };
-
-    render() {
-        const {accountLimit} = this;
-        const {
-            action: Action,
-            locale,
-            contactEmail,
-            messages: {
-                writingAssistant: writingAssistantMessage,
-                addMessage: addMessageMessage,
-                contactAdmin: contactAdminMessage,
-                experts: expertsMessage,
-                includeContentContext: includeContentContextMessage,
-                includeContentContextInfo: includeContentContextInfoMessage,
-                requestFailed: requestFailedMessage,
-                requestFailedDescription: requestFailedDescriptionMessage,
-                send: sendMessage,
-                tryAgain: tryAgainMessage,
-            },
-        } = this.props;
-
-        const actionNode = Action ? (
-            <Action
-                {...(this.props.actionProps || {})}
-                context={toJS(this.lastResponse)}
-                source="writing_assistant"
-            />
-        ) : <React.Fragment />;
-
-        return (
-            <Overlay
-                onClose={this.handleDialogClose}
-                onSnackbarCloseClick={this.handleSnackbarCloseClick}
-                open={true}
-                size="small"
-                snackbarMessage={this.snackbarMessage}
-                snackbarType="success"
-                title={writingAssistantMessage}
-            >
-                {actionNode}
-
-                <div className={writingAssistantStyles.content}>
-                    <div className={writingAssistantStyles.chat}>
-                        <Messages
-                            error={this.requestError && !this.accountLimit
-                                ? {
-                                    actionLabel: tryAgainMessage,
-                                    message: requestFailedDescriptionMessage,
-                                    title: requestFailedMessage,
-                                }
-                                : undefined
-                            }
-                            isLoading={!!this.loader}
-                            loader={this.loader}
-                            locale={locale}
-                            messages={toJS(this.messages)}
-                            onCopy={this.handleOnCopy}
-                            onErrorActionClick={this.handleErrorRetry}
-                            onInsert={this.handleOnInsert}
-                            onMessageClicked={this.handleOnMessageClicked}
-                            onRetry={this.handleOnRetry}
-                        />
-                        {accountLimit &&
-                            <div className={writingAssistantStyles.accountLimit}>
-                                <Snackbar
-                                    actions={contactEmail
-                                        ? [{label: contactAdminMessage, onClick: this.handleContactAdminClick}]
-                                        : undefined
-                                    }
-                                    message={translate(accountLimit + '_description')}
-                                    title={translate(accountLimit)}
-                                    type="error"
-                                />
-                            </div>
-                        }
-                        <PromptInput
-                            canIncludeContentContext={this.canIncludeContentContext}
-                            disabled={!!this.accountLimit}
-                            experts={this.expertsButton}
-                            expertsLabel={expertsMessage}
-                            includeContentContext={this.includeContentContext}
-                            includeContentContextInfo={includeContentContextInfoMessage}
-                            includeContentContextLabel={includeContentContextMessage}
-                            isLoading={!!this.loader}
-                            messages={{
-                                addMessage: addMessageMessage,
-                                send: sendMessage,
-                            }}
-                            onAddMessage={this.handleAddMessage}
-                            onIncludeContentContextChange={this.handleIncludeContentContextChange}
-                            predefinedPrompts={this.predefinedPrompts}
-                        />
-                    </div>
-                </div>
-            </Overlay>
-        );
-    }
-}
+        self.currentValue = self.props.value || '';
+    },
+});

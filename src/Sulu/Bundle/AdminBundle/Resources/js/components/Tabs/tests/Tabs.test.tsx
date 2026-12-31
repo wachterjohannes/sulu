@@ -6,11 +6,12 @@ import Tabs from '../Tabs';
 
 jest.mock('debounce', () => jest.fn((callback) => callback));
 
-window.ResizeObserver = jest.fn(function(callback) {
+const ResizeObserverMock = jest.fn<any, [ResizeObserverCallback]>(function(this: any, callback) {
     this.observe = jest.fn();
     this.disconnect = jest.fn();
     this.callback = callback;
 });
+window.ResizeObserver = ResizeObserverMock;
 
 Object.defineProperty(window, 'getComputedStyle', {
     value: () => ({
@@ -37,11 +38,11 @@ function applyTabMeasurements(container) {
         Object.defineProperty(tabRef, 'offsetWidth', {value: 10, configurable: true});
     });
 
-    ResizeObserver.mock.instances[0].callback();
+    ResizeObserverMock.mock.instances[0].callback();
 }
 
 function getCollapsedTabList() {
-    const collapsedTabList = document.querySelector('.collapsedTabList');
+    const collapsedTabList = document.querySelector<HTMLElement>('.collapsedTabList');
     if (!collapsedTabList) {
         throw new Error('Expected collapsed tab list');
     }
@@ -115,7 +116,7 @@ test('Clicking on a Tab should call the onSelect handler', async() => {
         </Tabs>
     );
 
-    const tab1 = screen.queryByText('Tab 1');
+    const tab1 = screen.getByText('Tab 1');
     await user.click(tab1);
 
     expect(changeSpy).toHaveBeenCalledWith(selectedTabIndex);
@@ -141,7 +142,7 @@ test('ResizeObserver.disconnect should be called before component unmount', () =
     );
     unmount();
 
-    expect(ResizeObserver.mock.instances[0].disconnect).toHaveBeenCalled();
+    expect(ResizeObserverMock.mock.instances[0].disconnect).toHaveBeenCalled();
 });
 
 test('Clicking on several non- and collapsed tabs', async() => {
@@ -251,4 +252,23 @@ test('Clicking on several non- and collapsed tabs', async() => {
 
     await user.click(screen.getByRole('button', {name: 'Tab 4'}));
     expect(changeSpy).toHaveBeenCalledWith(3);
+});
+
+test('A subclass can override changeTab', async() => {
+    const spy = jest.fn();
+    class ExtendedTabs extends (Tabs as any) {
+        changeTab = spy;
+    }
+    const Component = ExtendedTabs as unknown as typeof Tabs;
+    const user = userEvent.setup();
+    render(
+        <Component onSelect={jest.fn()} selectedIndex={0}>
+            <Tabs.Tab>Tab 1</Tabs.Tab>
+            <Tabs.Tab>Tab 2</Tabs.Tab>
+        </Component>
+    );
+
+    await user.click(screen.getByText('Tab 2'));
+
+    expect(spy).toHaveBeenCalledWith(1);
 });

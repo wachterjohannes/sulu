@@ -3,6 +3,8 @@ import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import webspaceStore from '../../../stores/webspaceStore';
 import SegmentSelect from '../../SegmentSelect';
+import WebspaceSegmentSelect from '../WebspaceSegmentSelect';
+import type {Webspace} from '../../../stores/webspaceStore/types';
 
 jest.mock('sulu-admin-bundle/utils/Translator');
 
@@ -129,7 +131,7 @@ test('Render only one label and SingleSelect if options contain a webspace', () 
             {key: 's', title: 'Summer'},
         ],
     };
-    webspaceStore.getWebspace.mockReturnValue(webspace);
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue(webspace);
 
     render(
         <SegmentSelect
@@ -251,4 +253,102 @@ test('Call onChange if the value is changed', async() => {
         'webspace-1': 's',
         'webspace-3': 'a',
     });
+});
+
+test('Call handleWebspaceSegmentChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomSegmentSelect extends SegmentSelect {
+        handleWebspaceSegmentChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+
+    // @ts-ignore
+    webspaceStore.grantedWebspaces = [
+        {
+            name: 'Webspace One',
+            key: 'webspace-1',
+            segments: [
+                {key: 'w', title: 'Winter'},
+                {key: 's', title: 'Summer'},
+            ],
+        },
+        {
+            name: 'Webspace Two',
+            key: 'webspace-2',
+            segments: [],
+        },
+        {
+            name: 'Webspace Three',
+            key: 'webspace-3',
+            segments: [
+                {key: 'a', title: 'Autumn'},
+                {key: 'p', title: 'Spring'},
+            ],
+        },
+    ];
+
+    render(
+        <CustomSegmentSelect
+            disabled={false}
+            onChange={changeSpy}
+            value={{
+                'webspace-1': 's',
+            }}
+            webspace={undefined}
+        />
+    );
+
+    await user.click(screen.getAllByLabelText('su-angle-down')[1]);
+    await user.click(screen.getByRole('button', {name: 'Autumn'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});
+
+test('Call handleSelectChange of a subclass of WebspaceSegmentSelect', async() => {
+    const overrideSpy = jest.fn();
+    class CustomWebspaceSegmentSelect extends WebspaceSegmentSelect {
+        handleSelectChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const webspace = {
+        key: 'webspace-1',
+        name: 'Webspace One',
+        segments: [{key: 'w', title: 'Winter'}],
+    } as Webspace;
+    render(
+        <CustomWebspaceSegmentSelect
+            disabled={false}
+            onChange={jest.fn()}
+            value={undefined}
+            webspace={webspace}
+            webspaceNameVisible={false}
+        />
+    );
+    await user.click(screen.getByLabelText('su-angle-down'));
+    await user.click(screen.getByRole('button', {name: 'Winter'}));
+
+    expect(overrideSpy).toHaveBeenCalledWith('w');
+});
+
+test('Use computed visibleWebspaces of a subclass', () => {
+    class CustomSegmentSelect extends SegmentSelect {
+        get visibleWebspaces() {
+            return super.visibleWebspaces.filter((webspace) => webspace.key !== 'webspace-1');
+        }
+    }
+
+    webspaceStore.grantedWebspaces = [
+        {key: 'webspace-1', name: 'Webspace One', segments: [{key: 'w', title: 'Winter'}]},
+        {key: 'webspace-2', name: 'Webspace Two', segments: [{key: 's', title: 'Summer'}]},
+        {key: 'webspace-3', name: 'Webspace Three', segments: [{key: 'a', title: 'Autumn'}]},
+    ] as Array<Webspace>;
+
+    render(<CustomSegmentSelect disabled={false} onChange={jest.fn()} value={{}} webspace={undefined} />);
+
+    expect(screen.queryByText(/Webspace One/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Webspace Two/)).toBeInTheDocument();
+    expect(screen.getByText(/Webspace Three/)).toBeInTheDocument();
 });

@@ -8,9 +8,10 @@ import {
 import {translate} from '../../../utils';
 import ResourceStore from '../../../stores/ResourceStore';
 import Router from '../../../services/Router';
-import Form from '../Form';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
 import type {ResourceFormStore} from '../../../containers';
+import type {FormView} from '../Form';
+import type {ToolbarErrorType} from '../../../containers/Toolbar/types';
 
 // conditions the platform reports as temporary, where trying again is the sensible reaction
 const TEMPORARY_MESSAGE_KEYS = ['sulu_ai.ai_request_failed', 'sulu_ai.ai_response_invalid'];
@@ -31,10 +32,10 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
-        options: { [key: string]: unknown },
+        options: {[key: string]: unknown},
         parentResourceStore: ResourceStore
     ) {
         super(
@@ -175,7 +176,7 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
 
     getToolbarItemConfig() {
         return {
-            type: 'button',
+            type: 'button' as const,
             label: this.label,
             icon: this.icon,
             onClick: this.handleClick,
@@ -214,7 +215,7 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
         }
 
         const context = this.getExpressionContext();
-        const metadataOptions = {};
+        const metadataOptions: Record<string, unknown> = {};
 
         for (const expr of formMetadataOptionsExpressions) {
             if (expr.get) {
@@ -235,7 +236,7 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
             data: {id},
         } = this.resourceFormStore;
 
-        return symfonyRouting.generate(this.options.route, {
+        return symfonyRouting.generate(this.options.route as string, {
             id,
             locale: locale?.get(),
             ...(this.resourceFormStore.options?.webspace ? {webspaceKey: this.resourceFormStore.options.webspace} : {}),
@@ -263,7 +264,7 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
         return {};
     }
 
-    retryWarning: Record<string, any> | null | undefined;
+    retryWarning: ToolbarErrorType | null | undefined;
 
     isTemporaryMessageKey(messageKey?: string | null | undefined): boolean {
         return !!messageKey && TEMPORARY_MESSAGE_KEYS.includes(messageKey);

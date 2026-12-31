@@ -78,3 +78,20 @@ test('Call onChange callback if condition changes', async() => {
 
     expect(changeSpy).toHaveBeenCalledWith({condition: {browser: 'firefox'}, type: 'browser'}, 5);
 });
+
+test('Call handleRemove of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomCondition extends Condition {
+        handleRemove = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const removeSpy = jest.fn();
+    const value = {condition: {}, type: undefined};
+
+    render(<CustomCondition index={5} onChange={jest.fn()} onRemove={removeSpy} value={value} />);
+
+    await user.click(screen.getByRole('button', {name: 'su-trash-alt'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

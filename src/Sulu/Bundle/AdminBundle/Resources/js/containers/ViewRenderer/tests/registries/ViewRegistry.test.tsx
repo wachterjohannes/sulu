@@ -31,12 +31,12 @@ test('Get a view which does not exist should throw', () => {
 test('Add view with existing key should throw', () => {
     const component1 = () => (<h1>Test1</h1>);
     viewRegistry.add('test1', component1);
-    expect(() => viewRegistry.add('test1', 'test1 react component')).toThrow(/test1/);
+    expect(() => viewRegistry.add('test1', () => null)).toThrow(/test1/);
 });
 
 test('Add view to ViewRegistry with Config', () => {
-    viewRegistry.add('test1', <h1>Test1</h1>, {disableDefaultSpacing: false});
-    viewRegistry.add('test2', <h1>Test2</h1>, {disableDefaultSpacing: true});
+    viewRegistry.add('test1', () => <h1>Test1</h1>, {disableDefaultSpacing: false});
+    viewRegistry.add('test2', () => <h1>Test2</h1>, {disableDefaultSpacing: true});
 
     expect(viewRegistry.getConfig('test1')?.disableDefaultSpacing).toBe(false);
     expect(viewRegistry.getConfig('test2')?.disableDefaultSpacing).toBe(true);

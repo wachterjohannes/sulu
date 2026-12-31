@@ -30,7 +30,7 @@ test('The component pass the props correctly to the generic checkbox', () => {
         </Radio>
     );
 
-    const checkbox = screen.queryByDisplayValue('my-value');
+    const checkbox = screen.getByDisplayValue<HTMLInputElement>('my-value');
 
     expect(checkbox.value).toEqual('my-value');
     expect(checkbox).toHaveAttribute('name', 'my-name');
@@ -44,7 +44,7 @@ test('The component pass the the value to the change callback', async() => {
     const onChange = jest.fn();
     render(<Radio onChange={onChange} value="my-value">My label</Radio>);
 
-    const checkbox = screen.queryByDisplayValue('my-value');
+    const checkbox = screen.getByDisplayValue('my-value');
     await user.click(checkbox);
 
     expect(onChange).toHaveBeenCalledWith('my-value');

@@ -42,7 +42,7 @@ test('Pass correct props to MultiSelect', async() => {
             {key: 'footer', title: 'Footer Navigation'},
         ],
     };
-    webspaceStore.getWebspace.mockReturnValue(webspace);
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue(webspace);
 
     const {rerender} = render(
         <PageSettingsNavigationSelect
@@ -90,7 +90,7 @@ test('Call onChange and onBlur if the value is changed', async() => {
             {key: 'footer', title: 'Footer Navigation'},
         ],
     };
-    webspaceStore.getWebspace.mockReturnValue(webspace);
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue(webspace);
 
     render(
         <PageSettingsNavigationSelect
@@ -107,4 +107,46 @@ test('Call onChange and onBlur if the value is changed', async() => {
 
     expect(changeSpy).toHaveBeenCalledWith(['footer', 'main']);
     expect(finishSpy).toHaveBeenCalledWith();
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomPageSettingsNavigationSelect extends PageSettingsNavigationSelect {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const finishSpy = jest.fn();
+
+    const formInspector = new FormInspector(
+        new ResourceFormStore(
+            new ResourceStore('test'),
+            'test',
+            {webspace: 'sulu_io'}
+        )
+    );
+
+    const webspace = {
+        navigations: [
+            {key: 'main', title: 'Main Navigation'},
+            {key: 'footer', title: 'Footer Navigation'},
+        ],
+    };
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue(webspace);
+
+    render(
+        <CustomPageSettingsNavigationSelect
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            onChange={changeSpy}
+            onFinish={finishSpy}
+            value={['footer']}
+        />
+    );
+
+    await user.click(screen.getByLabelText('su-angle-down'));
+    await user.click(screen.getByRole('button', {name: 'Main Navigation'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

@@ -11,14 +11,14 @@ jest.mock('../../../utils/Translator');
 class RequestPromise<T> extends Promise<T> {
     abort = jest.fn();
 
-    static resolve<T>(object: Promise<T> | T): RequestPromise<T> {
+    static resolve(object?: any): RequestPromise<any> {
         const promise = (Promise.resolve(object) as any);
         promise.abort = jest.fn();
 
         return promise;
     }
 
-    static reject<T>(object: Promise<T> | T): RequestPromise<T> {
+    static reject(object?: any): RequestPromise<any> {
         const promise = (Promise.reject(object) as any);
         promise.abort = jest.fn();
 
@@ -81,8 +81,8 @@ function createProps(props: Record<string, any> = {}) {
 }
 
 function createDeferredRequestPromise(): DeferredRequestPromise {
-    let rejectPromise = jest.fn();
-    let resolvePromise = jest.fn();
+    let rejectPromise: DeferredRequestPromise['reject'] = jest.fn();
+    let resolvePromise: DeferredRequestPromise['resolve'] = jest.fn();
     const promise = new RequestPromise((resolve, reject) => {
         rejectPromise = reject;
         resolvePromise = resolve;

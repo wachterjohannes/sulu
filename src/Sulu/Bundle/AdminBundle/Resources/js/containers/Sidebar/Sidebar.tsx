@@ -1,6 +1,6 @@
 import React from 'react';
-import {observer} from 'mobx-react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import sidebarStore from './stores/sidebarStore';
 import sidebarRegistry from './registries/sidebarRegistry';
 import sidebarStyles from './sidebar.scss';
@@ -9,29 +9,16 @@ type Props = {
     className?: string,
 };
 
-@observer
-class Sidebar extends React.Component<Props> {
-    render() {
-        if (!sidebarStore.view || sidebarRegistry.isDisabled(sidebarStore.view)) {
-            return null;
-        }
-
-        const Component = sidebarRegistry.get(sidebarStore.view);
-        const {
-            className,
-        } = this.props;
-
-        const sidebarClass = classNames(
-            sidebarStyles.sidebar,
-            className
-        );
-
-        return (
-            <aside className={sidebarClass}>
-                <Component {...sidebarStore.props} />
-            </aside>
-        );
+export default extendable(function Sidebar({className}: Props) {
+    if (!sidebarStore.view || sidebarRegistry.isDisabled(sidebarStore.view)) {
+        return null;
     }
-}
 
-export default Sidebar;
+    const Component = sidebarRegistry.get(sidebarStore.view);
+
+    return (
+        <aside className={classNames(sidebarStyles.sidebar, className)}>
+            <Component {...sidebarStore.props} />
+        </aside>
+    );
+});

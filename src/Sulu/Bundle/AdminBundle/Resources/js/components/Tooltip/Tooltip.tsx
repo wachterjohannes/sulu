@@ -1,7 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Popover from '../Popover';
 import tooltipStyles from './tooltip.scss';
 import type {ReactNode} from 'react';
@@ -11,72 +11,77 @@ type Props = {
     label: string,
 };
 
-@observer
-class Tooltip extends React.Component<Props> {
-    constructor(props: Props) {
-        super(props);
-    }
-
-    @observable tooltipOpen: boolean = false;
-
-    @observable tooltipRef: any | null | undefined;
-
-    @action setTooltipRef = (ref?: any | null | undefined) => {
-        this.tooltipRef = ref;
-    };
-
-    @action handleEnter = () => {
-        this.tooltipOpen = true;
-    };
-
-    @action handleLeave = () => {
-        this.tooltipOpen = false;
-    };
-
-    render() {
-        const {
-            children,
-            label,
-        } = this.props;
-
-        return (
-            // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-            <span
-                className={tooltipStyles.tooltipContainer}
-                onBlur={this.handleLeave}
-                onFocus={this.handleEnter}
-                onMouseEnter={this.handleEnter}
-                onMouseLeave={this.handleLeave}
-                ref={this.setTooltipRef}
-            >
-                {
-                    this.tooltipRef
-                        && <Popover
-                            anchorElement={this.tooltipRef}
-                            backdrop={false}
-                            horizontalAnchorMode="center"
-                            open={this.tooltipOpen}
-                            verticalOffset={10}
-                        >
-                            {
-                                (setPopoverRef, styles, verticalPosition) => (
-                                    <span
-                                        aria-hidden={true}
-                                        className={classNames(tooltipStyles.tooltip, tooltipStyles[verticalPosition])}
-                                        ref={setPopoverRef}
-                                        style={styles}
-                                    >
-                                        {label}
-                                    </span>
-                                )
-                            }
-                        </Popover>
-                }
-
-                {children}
-            </span>
-        );
-    }
+interface TooltipSelf {
+    handleEnter: () => void,
+    handleLeave: () => void,
+    props: Props,
+    setTooltipRef: (ref?: any | null | undefined) => void,
+    tooltipOpen: boolean,
+    tooltipRef: any | null | undefined,
 }
+
+const Tooltip = extendable(function Tooltip({
+    children,
+    label,
+}: Props, self: TooltipSelf) {
+    return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+        <span
+            className={tooltipStyles.tooltipContainer}
+            onBlur={self.handleLeave}
+            onFocus={self.handleEnter}
+            onMouseEnter={self.handleEnter}
+            onMouseLeave={self.handleLeave}
+            ref={self.setTooltipRef}
+        >
+            {
+                self.tooltipRef
+                    && <Popover
+                        anchorElement={self.tooltipRef}
+                        backdrop={false}
+                        horizontalAnchorMode="center"
+                        open={self.tooltipOpen}
+                        verticalOffset={10}
+                    >
+                        {
+                            (setPopoverRef, styles, verticalPosition) => (
+                                <span
+                                    aria-hidden={true}
+                                    className={classNames(tooltipStyles.tooltip, tooltipStyles[verticalPosition])}
+                                    ref={setPopoverRef}
+                                    style={styles}
+                                >
+                                    {label}
+                                </span>
+                            )
+                        }
+                    </Popover>
+            }
+
+            {children}
+        </span>
+    );
+}, {
+    setup(self) {
+        self.tooltipOpen = false;
+
+        self.setTooltipRef = action((ref?: any | null | undefined) => {
+            self.tooltipRef = ref;
+        });
+
+        self.handleEnter = action(() => {
+            self.tooltipOpen = true;
+        });
+
+        self.handleLeave = action(() => {
+            self.tooltipOpen = false;
+        });
+    },
+});
+
+decorate(Tooltip, {
+    tooltipOpen: observable,
+    tooltipRef: observable,
+});
 
 export default Tooltip;

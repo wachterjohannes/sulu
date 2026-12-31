@@ -174,12 +174,11 @@ test('Fetch data on confirm', async() => {
     const action = createReloadFormStoreToolbarAction();
     action.showDialog = true;
     action.resourceFormStore.resourceStore.id = 5;
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
     action.resourceFormStore.resourceStore.load = jest.fn();
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockReturnValue(requestPromise);
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockReturnValue(requestPromise);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));
@@ -201,9 +200,8 @@ test('Handle error on fetch', async() => {
     action.showDialog = true;
 
     const error = new Error('Test Error');
-    // @ts-ignore
-    error.json = jest.fn().mockResolvedValue({messageKey: 'error.message'});
-    Requester.post.mockRejectedValue(error);
+    (error as any).json = jest.fn().mockResolvedValue({messageKey: 'error.message'});
+    (Requester.post as jest.Mock).mockRejectedValue(error);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: 'OK'}));

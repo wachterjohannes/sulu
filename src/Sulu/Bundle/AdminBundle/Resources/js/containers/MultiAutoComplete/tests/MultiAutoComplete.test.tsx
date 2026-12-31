@@ -73,7 +73,7 @@ beforeEach(() => {
 });
 
 function mockSearchStore(searchResults, loading) {
-    (SearchStore as any).mockImplementation(function(resourceKey, searchProperties, options, locale) {
+    (SearchStore as any).mockImplementation(function(this: any, resourceKey, searchProperties, options, locale) {
         this.resourceKey = resourceKey;
         this.searchProperties = searchProperties;
         this.options = options;
@@ -87,7 +87,7 @@ function mockSearchStore(searchResults, loading) {
 }
 
 function renderMultiAutoComplete(props: Record<string, any> = {}) {
-    const selectionStore = props.selectionStore || new MultiSelectionStore('contact', []);
+    const selectionStore = props.selectionStore || new MultiSelectionStore<number>('contact', []);
 
     return {
         selectionStore,
@@ -104,7 +104,7 @@ function renderMultiAutoComplete(props: Record<string, any> = {}) {
 
 test('Render in loading state', () => {
     mockSearchStore([], true);
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
 
     renderMultiAutoComplete({selectionStore});
 
@@ -113,7 +113,7 @@ test('Render in loading state', () => {
 
 test('Should assign input as ref to inputRef', () => {
     const inputRefSpy = jest.fn();
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
 
     renderMultiAutoComplete({
         inputRef: inputRefSpy,
@@ -125,7 +125,7 @@ test('Should assign input as ref to inputRef', () => {
 
 test('Pass loading flag if MultiSelectionStore and SearchStore is loading', () => {
     mockSearchStore([], true);
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
     selectionStore.loading = true;
 
     renderMultiAutoComplete({selectionStore});
@@ -135,7 +135,7 @@ test('Pass loading flag if MultiSelectionStore and SearchStore is loading', () =
 
 test('Pass loading flag if only SearchStore is loading', () => {
     mockSearchStore([], true);
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
 
     renderMultiAutoComplete({selectionStore});
 
@@ -143,7 +143,7 @@ test('Pass loading flag if only SearchStore is loading', () => {
 });
 
 test('Pass loading flag if only MultiSelectionStore is loading', () => {
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
     selectionStore.loading = true;
 
     renderMultiAutoComplete({selectionStore});
@@ -152,7 +152,7 @@ test('Pass loading flag if only MultiSelectionStore is loading', () => {
 });
 
 test('Pass allowAdd and idProperty prop to component', () => {
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
 
     renderMultiAutoComplete({
         allowAdd: true,
@@ -173,7 +173,7 @@ test('Render with loaded suggestions', () => {
     ];
 
     mockSearchStore(suggestions, false);
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
 
     renderMultiAutoComplete({
         searchProperties: ['name', 'number'],
@@ -186,7 +186,7 @@ test('Render with loaded suggestions', () => {
 });
 
 test('Render with given value', () => {
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
 
     renderMultiAutoComplete({selectionStore});
 
@@ -202,7 +202,7 @@ test('Render with given value', () => {
 });
 
 test('Render in disabled state', () => {
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
 
     renderMultiAutoComplete({
         disabled: true,
@@ -222,7 +222,7 @@ test('Render in disabled state', () => {
 
 test('Search using store when new search value is retrieved from MultiAutoComplete component', async() => {
     const user = userEvent.setup();
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
 
     renderMultiAutoComplete({selectionStore});
 
@@ -235,7 +235,7 @@ test(
     'Search using store with excluded-ids when new search value is retrieved from MultiAutoComplete component',
     async() => {
         const user = userEvent.setup();
-        const selectionStore = new MultiSelectionStore('contact', []);
+        const selectionStore = new MultiSelectionStore<number>('contact', []);
         (selectionStore as any).ids = [1, 3];
 
         renderMultiAutoComplete({selectionStore});
@@ -248,7 +248,7 @@ test(
 
 test('Clear search result when chosen option has been selected with idProperty', async() => {
     const user = userEvent.setup();
-    const selectionStore = new MultiSelectionStore('contact', []);
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
     mockChangeValue = {
         id: 7,
         name: 'James Bond',
@@ -270,7 +270,7 @@ test('Clear search result when chosen option has been selected with idProperty',
 
 test('Construct SearchStore with correct parameters on mount', () => {
     const locale = observable.box('de');
-    const selectionStore = new MultiSelectionStore('contact', [], locale);
+    const selectionStore = new MultiSelectionStore<number>('contact', [], locale);
 
     renderMultiAutoComplete({
         allowAdd: true,
@@ -281,4 +281,25 @@ test('Construct SearchStore with correct parameters on mount', () => {
     });
 
     expect(SearchStore).toHaveBeenCalledWith('contact', ['firstName', 'lastName'], {country: 'US'}, locale);
+});
+
+test('Should call the overridden handleSearch of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedMultiAutoComplete extends MultiAutoComplete {
+        handleSearch = overrideSpy;
+    }
+
+    const selectionStore = new MultiSelectionStore<number>('contact', []);
+    render(
+        <ExtendedMultiAutoComplete
+            displayProperty="name"
+            searchProperties={[]}
+            selectionStore={selectionStore}
+        />
+    );
+    await user.click(screen.getByLabelText('search'));
+
+    expect(overrideSpy).toHaveBeenCalledWith('James');
 });

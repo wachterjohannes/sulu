@@ -1,14 +1,12 @@
 import React from 'react';
-import {SortableElement} from 'react-sortable-hoc';
 import log from 'loglevel';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, computed, decorate} from 'mobx';
+import {extendableGeneric} from '../../compat/extendable';
 import Block from '../Block';
 import {translate} from '../../utils';
 import SortableHandle from './SortableHandle';
 import SelectionHandle from './SelectionHandle';
 import type {ActionConfig} from '../Block/types';
-import type {ComponentType} from 'react';
 import type {BlockActionConfig, BlockMode, RenderBlockContentCallback} from './types';
 
 type Props<T extends string, U extends {type: T}> = {
@@ -28,157 +26,158 @@ type Props<T extends string, U extends {type: T}> = {
     renderBlockContent: RenderBlockContentCallback<T, U>,
     selected: boolean,
     sortIndex: number,
-    types?: {[key: T]: string},
+    types?: {[type: string]: string},
     value: Record<string, any>,
 };
 
-@observer
-class SortableBlock<T extends string, U extends {type: T}> extends React.Component<Props<T, U>> {
-    static defaultProps = {
+const SortableBlock = extendableGeneric(function SortableBlock<T extends string, U extends {type: T}>(
+    props: Props<T, U>,
+    ...[self]: Array<any>
+) {
+    const {
+        activeType,
+        expanded,
+        icons,
+        onCollapse,
+        onExpand,
+        onSettingsClick,
+        renderBlockContent,
+        selected,
+        sortIndex,
+        types,
+        value,
+    } = props;
+
+    return (
+        <Block
+            actions={self.actions}
+            activeType={activeType}
+            expanded={expanded}
+            handle={self.renderHandle()}
+            icons={icons}
+            onCollapse={onCollapse ? self.handleCollapse : undefined}
+            onExpand={onExpand ? self.handleExpand : undefined}
+            onSettingsClick={onSettingsClick && self.handleSettingsClick}
+            onTypeChange={self.handleTypeChange}
+            selected={selected}
+            types={types}
+        >
+            {renderBlockContent(value as U, activeType, sortIndex, expanded)}
+        </Block>
+    );
+}, {
+    defaultProps: {
         actions: [],
         mode: 'sortable',
         movable: true,
         selected: false,
-    };
-
-    constructor(props: Props<T, U>) {
-        super(props);
-
-        if (props.movable === false) {
+    },
+    setup(self) {
+        if (self.props.movable === false) {
             log.warn(
                 'The "movable" prop of the "SortableBlock" component is deprecated since 2.5 and will ' +
                 'be removed. Use the "mode" prop with "static" or "sortable" instead.'
             );
         }
-    }
 
-    @computed get actions(): Array<ActionConfig> {
-        const {onRemove, actions, sortIndex} = this.props;
+        self.handleCollapse = () => {
+            const {sortIndex, onCollapse} = self.props;
 
-        const wrappedActions: Array<ActionConfig> = actions.map((action) => {
-            if (action.type !== 'divider') {
-                return {
-                    ...action,
-                    onClick: () => action.onClick(sortIndex),
-                };
+            if (onCollapse) {
+                onCollapse(sortIndex);
+            }
+        };
+
+        self.handleExpand = () => {
+            const {sortIndex, onExpand} = self.props;
+
+            if (onExpand) {
+                onExpand(sortIndex);
+            }
+        };
+
+        self.handleSelectionChanged = () => {
+            const {sortIndex, onSelect, onUnselect, selected} = self.props;
+
+            if (selected && onUnselect) {
+                onUnselect(sortIndex);
             }
 
-            return action;
-        });
+            if (!selected && onSelect) {
+                onSelect(sortIndex);
+            }
+        };
 
-        // @deprecated
-        if (onRemove) {
-            log.warn(
-                'The "onRemove" prop of the "SortableBlock" component is deprecated since 2.5 and will ' +
-                'be removed. Use the "actions" prop with an appropriate callback instead.'
-            );
+        self.handleSettingsClick = () => {
+            const {sortIndex, onSettingsClick} = self.props;
 
-            return [
-                ...wrappedActions,
-                {
-                    type: 'button',
-                    icon: 'su-trash-alt',
-                    label: translate('sulu_admin.delete'),
-                    onClick: () => onRemove(sortIndex),
-                },
-            ];
-        }
+            if (onSettingsClick) {
+                onSettingsClick(sortIndex);
+            }
+        };
 
-        return wrappedActions;
-    }
+        self.handleTypeChange = (type: string) => {
+            const {sortIndex, onTypeChange} = self.props;
 
-    handleCollapse = () => {
-        const {sortIndex, onCollapse} = this.props;
+            if (onTypeChange) {
+                onTypeChange(type, sortIndex);
+            }
+        };
 
-        if (onCollapse) {
-            onCollapse(sortIndex);
-        }
-    };
+        self.renderHandle = () => {
+            const {mode, movable, selected} = self.props;
 
-    handleExpand = () => {
-        const {sortIndex, onExpand} = this.props;
+            if (mode === 'sortable' && movable !== false) {
+                return <SortableHandle />;
+            }
 
-        if (onExpand) {
-            onExpand(sortIndex);
-        }
-    };
+            if (mode === 'selectable') {
+                return <SelectionHandle checked={selected} onChange={self.handleSelectionChanged} />;
+            }
 
-    handleSelectionChanged = () => {
-        const {sortIndex, onSelect, onUnselect, selected} = this.props;
+            return null;
+        };
+    },
+    methods: {
+        get actions(): Array<ActionConfig> {
+            const {onRemove, actions, sortIndex} = this.props;
 
-        if (selected && onUnselect) {
-            onUnselect(sortIndex);
-        }
+            const wrappedActions: Array<ActionConfig> = actions.map((action) => {
+                if (action.type !== 'divider') {
+                    return {
+                        ...action,
+                        onClick: () => action.onClick(sortIndex),
+                    };
+                }
 
-        if (!selected && onSelect) {
-            onSelect(sortIndex);
-        }
-    };
+                return action;
+            });
 
-    handleSettingsClick = () => {
-        const {sortIndex, onSettingsClick} = this.props;
+            // @deprecated
+            if (onRemove) {
+                log.warn(
+                    'The "onRemove" prop of the "SortableBlock" component is deprecated since 2.5 and will ' +
+                    'be removed. Use the "actions" prop with an appropriate callback instead.'
+                );
 
-        if (onSettingsClick) {
-            onSettingsClick(sortIndex);
-        }
-    };
+                return [
+                    ...wrappedActions,
+                    {
+                        type: 'button',
+                        icon: 'su-trash-alt',
+                        label: translate('sulu_admin.delete'),
+                        onClick: () => onRemove(sortIndex),
+                    },
+                ];
+            }
 
-    handleTypeChange: (type: T) => void = (type) => {
-        const {sortIndex, onTypeChange} = this.props;
+            return wrappedActions;
+        },
+    },
+});
 
-        if (onTypeChange) {
-            onTypeChange(type, sortIndex);
-        }
-    };
+decorate(SortableBlock, {
+    actions: computed,
+});
 
-    renderHandle = () => {
-        const {mode, movable, selected} = this.props;
-
-        if (mode === 'sortable' && movable !== false) {
-            return <SortableHandle />;
-        }
-
-        if (mode === 'selectable') {
-            return <SelectionHandle checked={selected} onChange={this.handleSelectionChanged} />;
-        }
-
-        return null;
-    };
-
-    render() {
-        const {
-            activeType,
-            expanded,
-            icons,
-            onCollapse,
-            onExpand,
-            onSettingsClick,
-            renderBlockContent,
-            selected,
-            sortIndex,
-            types,
-            value,
-        } = this.props;
-
-        return (
-            <Block
-                actions={this.actions}
-                activeType={activeType}
-                expanded={expanded}
-                handle={this.renderHandle()}
-                icons={icons}
-                onCollapse={onCollapse ? this.handleCollapse : undefined}
-                onExpand={onExpand ? this.handleExpand : undefined}
-                onSettingsClick={onSettingsClick && this.handleSettingsClick}
-                onTypeChange={this.handleTypeChange}
-                selected={selected}
-                types={types}
-            >
-                {renderBlockContent(value, activeType, sortIndex, expanded)}
-            </Block>
-        );
-    }
-}
-
-const SortableElementBlock: ComponentType<Props<any, any>> = SortableElement(SortableBlock);
-export default SortableElementBlock;
+export default SortableBlock;

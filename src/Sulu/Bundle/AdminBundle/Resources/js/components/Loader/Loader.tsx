@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import loaderStyles from './loader.scss';
 
 type Props = {
@@ -7,30 +8,15 @@ type Props = {
     size: number,
 };
 
-export default class Loader extends React.Component<Props> {
-    static defaultProps = {
+export default extendable(function Loader({className, size}: Props) {
+    return (
+        <div className={classNames(loaderStyles.spinner, className)} style={{width: size, height: size}}>
+            <div className={loaderStyles.doubleBounce1} />
+            <div className={loaderStyles.doubleBounce2} />
+        </div>
+    );
+}, {
+    defaultProps: {
         size: 40,
-    };
-
-    render() {
-        const {
-            size,
-            className,
-        } = this.props;
-        const dimensionStyle = {
-            width: size,
-            height: size,
-        };
-        const loaderClass = classNames(
-            loaderStyles.spinner,
-            className
-        );
-
-        return (
-            <div className={loaderClass} style={dimensionStyle}>
-                <div className={loaderStyles.doubleBounce1} />
-                <div className={loaderStyles.doubleBounce2} />
-            </div>
-        );
-    }
-}
+    },
+});

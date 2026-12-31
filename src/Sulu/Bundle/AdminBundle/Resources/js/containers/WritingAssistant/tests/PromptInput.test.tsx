@@ -19,7 +19,7 @@ describe('PromptInput Component', () => {
         experts: {
             name: 'Expert Name',
             text: 'Expert Text',
-            type: 'text',
+            type: 'text' as const,
         },
         expertsLabel: 'Experts',
         isLoading: false,
@@ -46,7 +46,7 @@ describe('PromptInput Component', () => {
                 {id: '2', name: 'Option 2'},
             ],
             selected: '1',
-            type: 'select',
+            type: 'select' as const,
             handleClick: jest.fn(),
         };
 
@@ -157,7 +157,7 @@ describe('PromptInput Component', () => {
         const user = userEvent.setup();
         render(<PromptInput {...defaultProps} />);
 
-        await user.click(screen.getByRole('button', 'Send'));
+        await user.click(screen.getByRole('button', {name: 'Send'}));
 
         expect(defaultProps.onAddMessage).not.toHaveBeenCalled();
     });
@@ -165,7 +165,7 @@ describe('PromptInput Component', () => {
     test('disables the send button when input is empty', () => {
         render(<PromptInput {...defaultProps} />);
 
-        const button = screen.getByRole('button', 'Send');
+        const button = screen.getByRole('button', {name: 'Send'});
         expect(button).toBeDisabled();
     });
 
@@ -262,5 +262,16 @@ describe('PromptInput Component', () => {
 
         const checkbox = screen.getByRole('checkbox');
         expect(checkbox).toBeChecked();
+    });
+
+    test('Should call "renderExperts" overridden by a subclass', async() => {
+        const spy = jest.fn().mockReturnValue(null);
+        class ExtendedPromptInput extends PromptInput {
+            renderExperts = spy;
+        }
+
+        render(<ExtendedPromptInput {...defaultProps} />);
+
+        expect(spy).toHaveBeenCalled();
     });
 });

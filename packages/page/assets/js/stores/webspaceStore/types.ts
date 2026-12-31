@@ -23,7 +23,7 @@ export type ResourceLocatorStrategy = {
 export type Security = {
     permissionCheck: boolean,
     system: string,
-}
+};
 
 export type Navigation = {
     key: string,

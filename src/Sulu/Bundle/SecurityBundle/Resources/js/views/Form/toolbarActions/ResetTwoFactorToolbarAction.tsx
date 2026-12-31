@@ -5,6 +5,7 @@ import {ResourceRequester} from 'sulu-admin-bundle/services';
 import {translate} from 'sulu-admin-bundle/utils';
 import {Dialog} from 'sulu-admin-bundle/components';
 import type {ReactNode} from 'react';
+import type {ButtonItemConfig} from 'sulu-admin-bundle/containers/Toolbar/types';
 
 export default class ResetTwoFactorToolbarAction extends AbstractFormToolbarAction {
     @observable showDialog: boolean = false;
@@ -28,7 +29,7 @@ export default class ResetTwoFactorToolbarAction extends AbstractFormToolbarActi
         );
     }
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ButtonItemConfig | null {
         if (this.resourceFormStore.loading || !this.resourceFormStore.data.id) {
             return null;
         }

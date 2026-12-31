@@ -4,6 +4,7 @@ import {AbstractListItemAction} from '../../../views';
 import {Dialog} from '../../../components';
 import {translate} from '../../../utils/Translator';
 import {ResourceRequester} from '../../../services';
+import type {ItemActionConfig} from '../../../containers/List/types';
 import type {ReactNode} from 'react';
 
 export default class RestoreVersionItemAction extends AbstractListItemAction {
@@ -43,7 +44,7 @@ export default class RestoreVersionItemAction extends AbstractListItemAction {
             }));
     };
 
-    getItemActionConfig(item?: Record<string, any> | null | undefined) {
+    getItemActionConfig(item?: Record<string, any> | null | undefined): ItemActionConfig {
         return {
             icon: 'su-process',
             onClick: item?.version ? () => this.handleRestoreClick(item.version) : undefined,

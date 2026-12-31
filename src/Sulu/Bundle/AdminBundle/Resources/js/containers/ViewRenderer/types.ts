@@ -1,5 +1,5 @@
 import Router, {Route} from '../../services/Router';
-import type {Component, ReactElement} from 'react';
+import type {ComponentType, ReactElement} from 'react';
 import type {AttributeMap} from '../../services/Router';
 
 export type ViewProps = {
@@ -17,7 +17,7 @@ interface RemountViewOnLoginInterface {
     readonly remountViewOnLogin?: boolean,
 }
 
-export type View = Class<Component<ViewProps & any>> & GetDerivedRouteAttributesInterface & RemountViewOnLoginInterface;
+export type View = ComponentType<any> & GetDerivedRouteAttributesInterface & RemountViewOnLoginInterface;
 
 export type ViewConfig = {
     disableDefaultSpacing?: boolean,

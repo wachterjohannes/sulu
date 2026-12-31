@@ -10,7 +10,7 @@ import ResourceStore from '../../../stores/ResourceStore';
 
 let mockListContainer;
 let mockListContainerProps;
-let mockListStores = [];
+let mockListStores: Array<Record<string, any>> = [];
 
 mockResizeObserver();
 
@@ -229,7 +229,7 @@ beforeEach(() => {
     listAdapterRegistry.has.mockReturnValue(true);
     listAdapterRegistry.get.mockReturnValue(TableAdapter);
 
-    listFieldTransformRegistry.get.mockReturnValue(new StringFieldTransformer());
+    (listFieldTransformRegistry.get as jest.Mock).mockReturnValue(new StringFieldTransformer());
 });
 
 function renderListElement(element) {
@@ -246,7 +246,12 @@ function renderListElement(element) {
 }
 
 function getListStore(userSettingsKey = 'list') {
-    return mockListStores.find((listStore) => listStore.userSettingsKey === userSettingsKey);
+    const listStore = mockListStores.find((listStore) => listStore.userSettingsKey === userSettingsKey);
+    if (!listStore) {
+        throw new Error('The ListStore "' + userSettingsKey + '" was not created.');
+    }
+
+    return listStore;
 }
 
 function getViewToolbar() {
@@ -420,7 +425,7 @@ test('Get ToolbarActions from listToolbarActionRegistry and instantiate them cor
     };
 
     renderListElement(<List resourceStore={resourceStore} router={router} />);
-    const listView = ToolbarActionMock1.mock.calls[0][1];
+    const listView = (ToolbarActionMock1 as jest.Mock).mock.calls[0][1];
 
     expect(ToolbarActionMock1).toHaveBeenCalledWith(
         getListStore(),
@@ -492,7 +497,7 @@ test('Get ListItemActions from listItemActionRegistry and instantiate them corre
     };
 
     renderListElement(<List resourceStore={resourceStore} router={router} />);
-    const listView = ItemActionMock1.mock.calls[0][1];
+    const listView = (ItemActionMock1 as jest.Mock).mock.calls[0][1];
 
     expect(ItemActionMock1).toHaveBeenCalledWith(
         getListStore(),
@@ -1128,7 +1133,7 @@ test('Should show success in the toolbar if an item action calls showSuccessSnac
 
     expect(within(getViewToolbar()).getByRole('button', {name: 'su-angle-left'})).toBeInTheDocument();
 
-    const listView = ItemActionMock.mock.calls[0][1];
+    const listView = (ItemActionMock as jest.Mock).mock.calls[0][1];
     act(() => listView.showSuccessSnackbar());
 
     expect(within(getViewToolbar()).getByRole('button', {name: 'su-check'})).toBeInTheDocument();
@@ -1654,6 +1659,8 @@ test('Should pass resourceStore properties from router to the ListStore', () => 
 });
 
 test('Should pass router attributes array from router to the ListStore', () => {
+    // the modules are reset before every test, mobx 6 does not recognize values of another instance of itself
+    const {observable} = require('mobx');
     const List = require('../List').default;
     const router = {
         bind: jest.fn(),
@@ -1990,7 +1997,7 @@ test('Should move items after move overlay was confirmed', async() => {
         listStore.selectionIds.push(1, 4, 6);
     });
 
-    const moveSelectionRequest = createDeferred();
+    const moveSelectionRequest = createDeferred<void>();
     listStore.moveSelection.mockReturnValue(moveSelectionRequest.promise);
 
     expect(screen.queryByRole('dialog', {name: 'Move items'})).not.toBeInTheDocument();
@@ -2129,6 +2136,35 @@ test('Export method should be called when the export-button is pressed', async()
         'testfile.csv?locale=en&flat=true&delimiter=%3B&escape=%5C&enclosure=%22&newLine=%5Cn'
     );
 
-    fireEvent.transitionEnd(confirmButton.closest('.container'));
+    fireEvent.transitionEnd(confirmButton.closest('.container') as HTMLElement);
     expect(screen.queryByRole('button', {name: 'Export'})).not.toBeInTheDocument();
+});
+
+test('Should call the overridden getItemActionConfigs of a subclass', () => {
+    const overrideSpy = jest.fn();
+    const List = require('../List').default;
+
+    const ExtendedList: any = class extends List {
+        getItemActionConfigs = () => {
+            overrideSpy();
+
+            return [];
+        };
+    };
+
+    const router = {
+        bind: jest.fn(),
+        route: {
+            options: {
+                adapters: ['table'],
+                listKey: 'snippets',
+                resourceKey: 'snippets',
+            },
+        },
+    };
+
+    renderListElement(<ExtendedList router={router} />);
+
+    expect(overrideSpy).toHaveBeenCalled();
+    expect(screen.getByText('Description 1')).toBeInTheDocument();
 });

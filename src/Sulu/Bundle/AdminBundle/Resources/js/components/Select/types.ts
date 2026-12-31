@@ -1,6 +1,3 @@
-import Select from './Select';
-import Action from './Action';
-import Option from './Option';
 import type {ReactElement, ReactNode} from 'react';
 
 export type SelectProps<T> = {

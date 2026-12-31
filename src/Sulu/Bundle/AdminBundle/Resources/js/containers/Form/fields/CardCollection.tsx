@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, observable, toJS} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable, toJS} from 'mobx';
+import {extendable} from '../../../compat/extendable';
 import CardCollectionComponent from '../../../components/CardCollection';
 import Overlay from '../../../components/Overlay';
 import Form, {memoryFormStoreFactory} from '../../../containers/Form';
@@ -10,21 +10,150 @@ import type {FormStoreInterface} from '../../../containers/Form';
 import type {FieldTypeProps} from '../../../types';
 import type {ComponentRef} from 'react';
 
-@observer
-class CardCollection extends React.Component<FieldTypeProps<Array<Record<string, any>>>> {
-    @observable overlayIndex: number | undefined = undefined;
-    @observable formStore: FormStoreInterface | null | undefined = undefined;
-    formRef: ComponentRef<typeof Form> | null | undefined;
+interface CardCollectionSelf {
+    overlayIndex: number | undefined,
+    formStore: FormStoreInterface | null | undefined,
+    formRef: ComponentRef<typeof Form> | null | undefined,
+    setFormRef: (formRef?: ComponentRef<typeof Form> | null | undefined) => void,
+    handleAdd: () => void,
+    handleEdit: (index: number) => void,
+    handleRemove: (index: number) => void,
+    handleCloseOverlay: () => void,
+    handleConfirm: () => void,
+    handleOverlaySubmit: () => void,
+    closeFormStore(): void,
+}
 
-    constructor(props: FieldTypeProps<Array<Record<string, any>>>) {
-        super(props);
+const CardCollection = extendable(function CardCollection(
+    props: FieldTypeProps<Array<Record<string, any>>>,
+    self: CardCollectionSelf
+) {
+    const {
+        fieldTypeOptions: {
+            addOverlayTitle,
+            editOverlayTitle,
+            renderCardContent,
+        },
+        value,
+    } = props;
+
+    return (
+        <Fragment>
+            <CardCollectionComponent onAdd={self.handleAdd} onEdit={self.handleEdit} onRemove={self.handleRemove}>
+                {!!value && value.map((card, index) => (
+                    <CardCollectionComponent.Card key={index}>
+                        {renderCardContent(card)}
+                    </CardCollectionComponent.Card>
+                ))}
+            </CardCollectionComponent>
+            <Overlay
+                confirmDisabled={!!self.formStore && !self.formStore.dirty}
+                confirmText={translate('sulu_admin.ok')}
+                onClose={self.handleCloseOverlay}
+                onConfirm={self.handleConfirm}
+                open={!!self.formStore}
+                size="small"
+                title={self.overlayIndex !== null
+                    ? translate(editOverlayTitle)
+                    : translate(addOverlayTitle)
+                }
+            >
+                <div className={cardCollectionStyles.overlay}>
+                    {!!self.formStore &&
+                        <Form onSubmit={self.handleOverlaySubmit} ref={self.setFormRef} store={self.formStore} />
+                    }
+                </div>
+            </Overlay>
+        </Fragment>
+    );
+}, {
+    setup(self) {
+        self.setFormRef = (formRef?: ComponentRef<typeof Form> | null | undefined) => {
+            self.formRef = formRef;
+        };
+
+        self.handleAdd = action(() => {
+            const {
+                fieldTypeOptions: {
+                    jsonSchema,
+                    schema,
+                },
+            } = self.props;
+
+            self.overlayIndex = undefined;
+            self.formStore = memoryFormStoreFactory.createFromSchema(schema, jsonSchema);
+        });
+
+        self.handleEdit = action((index: number) => {
+            const {
+                fieldTypeOptions: {
+                    jsonSchema,
+                    schema,
+                },
+                value,
+            } = self.props;
+
+            if (!value) {
+                throw new Error('The index to edit does not exists. This should not happen and is likely a bug.');
+            }
+
+            self.overlayIndex = index;
+            self.formStore = memoryFormStoreFactory.createFromSchema(schema, jsonSchema, toJS(value[index]));
+        });
+
+        self.handleRemove = action((index: number) => {
+            const {onChange, value} = self.props;
+
+            if (!value) {
+                throw new Error('The index to remove does not exists. This should not happen and is likely a bug.');
+            }
+
+            onChange(value.filter((element, elementIndex) => elementIndex !== index));
+        });
+
+        self.handleCloseOverlay = action(() => {
+            self.closeFormStore();
+        });
+
+        self.handleConfirm = () => {
+            if (!self.formRef) {
+                throw new Error(
+                    'The reference to the form does not exist, although the overlay was confirmed.'
+                    + ' This should not happen and is likely a bug.'
+                );
+            }
+
+            self.formRef.submit();
+        };
+
+        self.handleOverlaySubmit = action(() => {
+            const {onChange, onFinish, value} = self.props;
+            const {formStore} = self;
+
+            if (!formStore) {
+                throw new Error(
+                    'The formStore does not exist, although it was submitted. This should nto happen and is likely a bug.'
+                );
+            }
+
+            if (value === null || value === undefined) {
+                onChange([formStore.data]);
+            } else if (self.overlayIndex === undefined) {
+                onChange([...value, formStore.data]);
+            } else {
+                onChange(value.map((element, index) => index === self.overlayIndex ? formStore.data : element));
+            }
+
+            onFinish();
+            self.closeFormStore();
+        });
 
         const {
             fieldTypeOptions: {
                 renderCardContent,
                 schema,
             } = {},
-        } = this.props;
+        } = self.props;
 
         if (!renderCardContent) {
             throw new Error('The "renderCardContent" field type option must be a function!');
@@ -33,137 +162,27 @@ class CardCollection extends React.Component<FieldTypeProps<Array<Record<string,
         if (!schema) {
             throw new Error('The "schema" field type option must be a valid schema!');
         }
-    }
+    },
+    methods: {
+        overlayIndex: undefined,
 
-    setFormRef = (formRef?: ComponentRef<typeof Form> | null | undefined) => {
-        this.formRef = formRef;
-    };
+        formStore: undefined,
 
-    @action handleAdd = () => {
-        const {
-            fieldTypeOptions: {
-                jsonSchema,
-                schema,
-            },
-        } = this.props;
+        closeFormStore() {
+            if (!this.formStore){
+                return;
+            }
 
-        this.overlayIndex = undefined;
-        this.formStore = memoryFormStoreFactory.createFromSchema(schema, jsonSchema);
-    };
+            this.formStore.destroy();
+            this.formStore = undefined;
+        },
+    },
+});
 
-    @action handleEdit = (index: number) => {
-        const {
-            fieldTypeOptions: {
-                jsonSchema,
-                schema,
-            },
-            value,
-        } = this.props;
-
-        if (!value) {
-            throw new Error('The index to edit does not exists. This should not happen and is likely a bug.');
-        }
-
-        this.overlayIndex = index;
-        this.formStore = memoryFormStoreFactory.createFromSchema(schema, jsonSchema, toJS(value[index]));
-    };
-
-    @action handleRemove = (index: number) => {
-        const {onChange, value} = this.props;
-
-        if (!value) {
-            throw new Error('The index to remove does not exists. This should not happen and is likely a bug.');
-        }
-
-        onChange(value.filter((element, elementIndex) => elementIndex !== index));
-    };
-
-    @action handleCloseOverlay = () => {
-        this.closeFormStore();
-    };
-
-    handleConfirm = () => {
-        if (!this.formRef) {
-            throw new Error(
-                'The reference to the form does not exist, although the overlay was confirmed.'
-                + ' This should not happen and is likely a bug.'
-            );
-        }
-
-        this.formRef.submit();
-    };
-
-    @action handleOverlaySubmit = () => {
-        const {onChange, onFinish, value} = this.props;
-        const {formStore} = this;
-
-        if (!formStore) {
-            throw new Error(
-                'The formStore does not exist, although it was submitted. This should nto happen and is likely a bug.'
-            );
-        }
-
-        if (value === null || value === undefined) {
-            onChange([formStore.data]);
-        } else if (this.overlayIndex === undefined) {
-            onChange([...value, formStore.data]);
-        } else {
-            onChange(value.map((element, index) => index === this.overlayIndex ? formStore.data : element));
-        }
-
-        onFinish();
-        this.closeFormStore();
-    };
-
-    @action closeFormStore() {
-        if (!this.formStore){
-            return;
-        }
-
-        this.formStore.destroy();
-        this.formStore = undefined;
-    }
-
-    render() {
-        const {
-            fieldTypeOptions: {
-                addOverlayTitle,
-                editOverlayTitle,
-                renderCardContent,
-            },
-            value,
-        } = this.props;
-
-        return (
-            <Fragment>
-                <CardCollectionComponent onAdd={this.handleAdd} onEdit={this.handleEdit} onRemove={this.handleRemove}>
-                    {!!value && value.map((card, index) => (
-                        <CardCollectionComponent.Card key={index}>
-                            {renderCardContent(card)}
-                        </CardCollectionComponent.Card>
-                    ))}
-                </CardCollectionComponent>
-                <Overlay
-                    confirmDisabled={!!this.formStore && !this.formStore.dirty}
-                    confirmText={translate('sulu_admin.ok')}
-                    onClose={this.handleCloseOverlay}
-                    onConfirm={this.handleConfirm}
-                    open={!!this.formStore}
-                    size="small"
-                    title={this.overlayIndex !== null
-                        ? translate(editOverlayTitle)
-                        : translate(addOverlayTitle)
-                    }
-                >
-                    <div className={cardCollectionStyles.overlay}>
-                        {!!this.formStore &&
-                            <Form onSubmit={this.handleOverlaySubmit} ref={this.setFormRef} store={this.formStore} />
-                        }
-                    </div>
-                </Overlay>
-            </Fragment>
-        );
-    }
-}
+decorate(CardCollection, {
+    overlayIndex: observable,
+    formStore: observable,
+    closeFormStore: action,
+});
 
 export default CardCollection;

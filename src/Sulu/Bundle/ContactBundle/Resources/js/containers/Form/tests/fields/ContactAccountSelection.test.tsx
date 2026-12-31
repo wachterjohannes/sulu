@@ -111,9 +111,9 @@ test('Call onChange and onFinish calbacks', async() => {
 
 test('Call onItemClick callback', async() => {
     const user = userEvent.setup();
-    const router = new Router();
+    const router = new Router({});
 
-    (ContactAccountSelectionStore as any).mockImplementationOnce(function() {
+    (ContactAccountSelectionStore as any).mockImplementationOnce(function(this: any) {
         this.loadItems = jest.fn();
 
         mockExtendObservable(this, {
@@ -137,4 +137,34 @@ test('Call onItemClick callback', async() => {
 
     await user.click(screen.getByRole('button', {name: 'Max Mustermann'}));
     expect(router.navigate).toHaveBeenLastCalledWith('sulu_contact.contact_edit_form', {id: '2'});
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomContactAccountSelection extends ContactAccountSelection {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const finishSpy = jest.fn();
+
+    render(
+        <CustomContactAccountSelection
+            {...fieldTypeDefaultProps}
+            onChange={changeSpy}
+            onFinish={finishSpy}
+            value={['a1', 'c2']}
+        />
+    );
+
+    await openOverlay(user, 'sulu_contact.people');
+
+    act(() => {
+        mockMultiListOverlayProps.contacts.onConfirm([
+            {id: 6},
+        ]);
+    });
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

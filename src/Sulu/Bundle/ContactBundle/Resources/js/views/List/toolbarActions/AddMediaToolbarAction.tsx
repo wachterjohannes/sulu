@@ -5,6 +5,7 @@ import {ResourceRequester} from 'sulu-admin-bundle/services';
 import {translate} from 'sulu-admin-bundle/utils';
 import {AbstractListToolbarAction} from 'sulu-admin-bundle/views';
 import {MultiMediaSelectionOverlay} from 'sulu-media-bundle/containers';
+import type {ButtonItemConfig} from 'sulu-admin-bundle/containers/Toolbar/types';
 
 class AddMediaToolbarAction extends AbstractListToolbarAction {
     @observable showOverlay: boolean = false;
@@ -24,7 +25,7 @@ class AddMediaToolbarAction extends AbstractListToolbarAction {
         );
     }
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ButtonItemConfig {
         return {
             icon: 'su-plus-circle',
             label: translate('sulu_admin.add'),

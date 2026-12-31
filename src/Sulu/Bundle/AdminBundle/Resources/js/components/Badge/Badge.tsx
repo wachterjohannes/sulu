@@ -1,18 +1,15 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import badgeStyles from './badge.scss';
 
 type Props = {
     children: string,
 };
 
-export default class Badge extends React.PureComponent<Props> {
-    render() {
-        const {children} = this.props;
-
-        return (
-            <div className={badgeStyles.badge}>
-                {children}
-            </div>
-        );
-    }
-}
+export default extendable(function Badge({children}: Props) {
+    return (
+        <div className={badgeStyles.badge}>
+            {children}
+        </div>
+    );
+});

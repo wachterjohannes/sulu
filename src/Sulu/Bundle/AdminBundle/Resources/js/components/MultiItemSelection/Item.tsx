@@ -1,137 +1,108 @@
 import React from 'react';
 import {SortableHandle} from 'react-sortable-hoc';
 import classNames from 'classnames';
+import {extendableGeneric} from '../../compat/extendable';
 import Icon from '../Icon';
 import itemStyles from './item.scss';
-import type {ReactNode} from 'react';
+import type {ComponentType, ReactNode} from 'react';
+import type {ItemProps} from './types';
 
 const DRAG_ICON = 'su-more';
 
-type Props<T, U> = {
-    allowRemoveWhileDisabled: boolean,
-    children: ReactNode,
-    disabled: boolean,
-    id: T,
-    index: number,
-    onClick?: (id: T, value?: U | null | undefined) => void,
-    onEdit?: (id: T) => void,
-    onRemove?: (id: T) => void,
-    sortable: boolean,
-    value?: U,
+type HandleProps = {
+    children?: ReactNode,
+    className?: string,
 };
 
-export default class Item<T, U> extends React.PureComponent<Props<T, U>> {
-    static defaultProps = {
+const Handle = ({children, className}: HandleProps) => (
+    <span className={className}>{children}</span>
+);
+
+const SortableItemHandle = SortableHandle<HandleProps>(Handle);
+
+interface ItemSelf {
+    createDragHandle: () => ComponentType<HandleProps>,
+    handleClick: () => void,
+    handleEdit: () => void,
+    handleRemove: () => void,
+}
+
+export default extendableGeneric(function Item<T, U>({
+    allowRemoveWhileDisabled,
+    children,
+    disabled,
+    index,
+    onClick,
+    onEdit,
+    onRemove,
+    sortable,
+}: ItemProps<T, U>, ...[self]: Array<ItemSelf>) {
+    const DragHandle = self.createDragHandle();
+
+    const itemClass = classNames(
+        itemStyles.item,
+        {
+            [itemStyles.disabled]: disabled,
+        }
+    );
+
+    const itemContentClass = classNames(
+        itemStyles.content,
+        {
+            [itemStyles.clickable]: onClick,
+        }
+    );
+
+    const dragHandleClass = classNames(
+        itemStyles.dragHandle,
+        {
+            [itemStyles.sortable]: sortable,
+        }
+    );
+
+    return (
+        <div className={itemClass}>
+            <DragHandle className={dragHandleClass}>
+                {sortable && <Icon name={DRAG_ICON} />}
+                <span className={itemStyles.index}>{index}</span>
+            </DragHandle>
+            <div
+                className={itemContentClass}
+                onClick={onClick && self.handleClick}
+                role={onClick && 'button'}
+            >
+                {children}
+            </div>
+            <div className={itemStyles.buttons}>
+                {onEdit && !disabled &&
+                    <button className={itemStyles.button} onClick={self.handleEdit} type="button">
+                        <Icon name="su-pen" />
+                    </button>
+                }
+                {onRemove && (!disabled || allowRemoveWhileDisabled) &&
+                    <button className={itemStyles.button} onClick={self.handleRemove} type="button">
+                        <Icon name="su-trash-alt" />
+                    </button>
+                }
+            </div>
+        </div>
+    );
+}, {
+    defaultProps: {
         allowRemoveWhileDisabled: false,
         disabled: false,
         sortable: true,
-    };
+    },
+    setup(self) {
+        self.handleEdit = () => self.props.onEdit?.(self.props.id);
 
-    createDragHandle() {
-        const {sortable} = this.props;
+        self.handleRemove = () => self.props.onRemove?.(self.props.id);
 
-        const handle = ({className, children}: Record<string, any>) => (
-            <span className={className}>{children}</span>
-        );
-
-        if (!sortable) {
-            return handle;
-        }
-
-        return SortableHandle(handle);
-    }
-
-    handleEdit = () => {
-        const {id, onEdit} = this.props;
-
-        if (onEdit) {
-            onEdit(id);
-        }
-    };
-
-    handleRemove = () => {
-        const {id, onRemove} = this.props;
-
-        if (onRemove) {
-            onRemove(id);
-        }
-    };
-
-    handleClick = () => {
-        const {id, onClick, value} = this.props;
-
-        if (onClick) {
-            onClick(id, value);
-        }
-    };
-
-    render() {
-        const {
-            allowRemoveWhileDisabled,
-            children,
-            disabled,
-            index,
-            onClick,
-            onEdit,
-            onRemove,
-            sortable,
-        } = this.props;
-
-        const DragHandle = this.createDragHandle();
-
-        const itemClass = classNames(
-            itemStyles.item,
-            {
-                [itemStyles.disabled]: disabled,
-            }
-        );
-
-        const itemContentClass = classNames(
-            itemStyles.content,
-            {
-                [itemStyles.clickable]: onClick,
-            }
-        );
-
-        const dragHandleClass = classNames(
-            itemStyles.dragHandle,
-            {
-                [itemStyles.sortable]: sortable,
-            }
-        );
-
-        return (
-            <div className={itemClass}>
-                <DragHandle className={dragHandleClass}>
-                    {sortable && <Icon name={DRAG_ICON} />}
-                    <span className={itemStyles.index}>{index}</span>
-                </DragHandle>
-                {
-                    onClick ?
-                        <div
-                            className={itemContentClass}
-                            onClick={this.handleClick}
-                            role="button"
-                        >
-                            {children}
-                        </div>
-                        : <div className={itemContentClass}>
-                            {children}
-                        </div>
-                }
-                <div className={itemStyles.buttons}>
-                    {onEdit && !disabled &&
-                        <button className={itemStyles.button} onClick={this.handleEdit} type="button">
-                            <Icon name="su-pen" />
-                        </button>
-                    }
-                    {onRemove && (!disabled || allowRemoveWhileDisabled) &&
-                        <button className={itemStyles.button} onClick={this.handleRemove} type="button">
-                            <Icon name="su-trash-alt" />
-                        </button>
-                    }
-                </div>
-            </div>
-        );
-    }
-}
+        self.handleClick = () => self.props.onClick?.(self.props.id, self.props.value);
+    },
+    methods: {
+        createDragHandle() {
+            return this.props.sortable ? SortableItemHandle : Handle;
+        },
+    },
+});

@@ -91,4 +91,16 @@ describe('ActionOverlay', () => {
 
         await waitFor(() => expect(container).not.toHaveClass('isDown'));
     });
+
+    test('Should call "handleOpen" overridden by a subclass', async() => {
+        const spy = jest.fn();
+        class ExtendedActionOverlay extends ActionOverlay {
+            handleOpen = spy;
+        }
+
+        render(<ExtendedActionOverlay {...defaultProps} />);
+        await userEvent.click(screen.getByRole('button'));
+
+        expect(spy).toHaveBeenCalled();
+    });
 });

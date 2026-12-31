@@ -242,3 +242,27 @@ test('Should call the navigation callback, pin callback and router navigate', as
 
     expect(handlePin).toHaveBeenCalled();
 });
+
+test('Should use "isItemActive" overridden by a subclass', () => {
+    const spy = jest.fn((navigationItem: NavigationItem) => navigationItem.id === '222-222');
+    class ExtendedNavigation extends Navigation {
+        isItemActive = spy;
+    }
+
+    render(
+        <ExtendedNavigation
+            appVersion="666"
+            onLogout={jest.fn()}
+            onNavigate={jest.fn()}
+            onPinToggle={jest.fn()}
+            onProfileClick={jest.fn()}
+            pinned={false}
+            router={createRouter()}
+            suluVersion="2.0.0-RC1"
+        />
+    );
+
+    expect(spy).toHaveBeenCalled();
+    expect(getNavigationItemProps('111-111').active).toEqual(false);
+    expect(getNavigationItemProps('222-222').active).toEqual(true);
+});

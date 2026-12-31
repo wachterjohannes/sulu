@@ -68,7 +68,7 @@ test('Click the snackbar should call the onClick callback', async() => {
     const clickSpy = jest.fn();
     render(<Snackbar message="Something went wrong" onClick={clickSpy} type="error" />);
 
-    const snackbar = screen.queryByText('- Something went wrong');
+    const snackbar = screen.getByText('- Something went wrong');
     await user.click(snackbar);
 
     expect(clickSpy).toHaveBeenCalled();
@@ -134,8 +134,20 @@ test('Call onCloseClick callback when close button is clicked', async() => {
     const closeClickSpy = jest.fn();
     render(<Snackbar message="Something went wrong" onCloseClick={closeClickSpy} type="error" />);
 
-    const icon = screen.queryByLabelText('su-times');
+    const icon = screen.getByLabelText('su-times');
     await user.click(icon);
 
     expect(closeClickSpy).toHaveBeenCalledWith();
+});
+
+test('A subclass can override updateMessage', () => {
+    class ExtendedSnackbar extends (Snackbar as any) {
+        updateMessage = () => {
+            this.message = 'Overridden: ' + this.props.message;
+        };
+    }
+    const Component = ExtendedSnackbar as unknown as typeof Snackbar;
+    render(<Component message="Message" type="error" />);
+
+    expect(screen.getByText(/Overridden: Message/)).toBeInTheDocument();
 });

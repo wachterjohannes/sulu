@@ -21,7 +21,7 @@ test('Send a request using the ResourceRequester', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(requestPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(requestPromise);
 
     const resourceListStore = new ResourceListStore('accounts');
     expect(resourceListStore.loading).toEqual(true);
@@ -36,7 +36,7 @@ test('Send a request using the ResourceRequester', () => {
 test('Keep an empty list and show an error when the request fails', () => {
     const requestPromise = Promise.reject({status: 403});
 
-    ResourceRequester.getList.mockReturnValue(requestPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(requestPromise);
     const addSpy = jest.spyOn(snackbarStore, 'add');
 
     const resourceListStore = new ResourceListStore('target_groups');
@@ -65,7 +65,7 @@ test('Send a request with options using the ResourceRequester', () => {
         page: 1,
         limit: 100,
     };
-    ResourceRequester.getList.mockReturnValue(requestPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(requestPromise);
 
     const resourceListStore = new ResourceListStore('accounts', requestParameters);
     expect(resourceListStore.loading).toEqual(true);
@@ -85,7 +85,7 @@ test('Delete items using the ResourceRequester', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(requestPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(requestPromise);
 
     const resourceListStore = new ResourceListStore('contacts');
 
@@ -93,7 +93,7 @@ test('Delete items using the ResourceRequester', () => {
         expect(resourceListStore.data).toEqual(requestResults);
         expect(resourceListStore.loading).toEqual(false);
 
-        ResourceRequester.deleteList.mockReturnValue(Promise.resolve());
+        (ResourceRequester.deleteList as jest.Mock).mockReturnValue(Promise.resolve());
         const deleteListPromise = resourceListStore.deleteList([1, 3]);
         expect(ResourceRequester.deleteList).toHaveBeenCalledWith('contacts', {ids: [1, 3]});
         expect(resourceListStore.loading).toEqual(true);
@@ -113,7 +113,7 @@ test('Delete items using the ResourceRequester with api options', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(requestPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(requestPromise);
 
     const resourceListStore = new ResourceListStore('contacts', {webspace: 'sulu_io'});
 
@@ -121,7 +121,7 @@ test('Delete items using the ResourceRequester with api options', () => {
         expect(resourceListStore.data).toEqual(requestResults);
         expect(resourceListStore.loading).toEqual(false);
 
-        ResourceRequester.deleteList.mockReturnValue(Promise.resolve());
+        (ResourceRequester.deleteList as jest.Mock).mockReturnValue(Promise.resolve());
         const deleteListPromise = resourceListStore.deleteList([1, 3]);
         expect(ResourceRequester.deleteList).toHaveBeenCalledWith('contacts', {ids: [1, 3], webspace: 'sulu_io'});
         expect(resourceListStore.loading).toEqual(true);
@@ -141,7 +141,7 @@ test('Patch items using the ResourceRequester', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(requestPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(requestPromise);
 
     const resourceListStore = new ResourceListStore('accounts');
 
@@ -149,7 +149,7 @@ test('Patch items using the ResourceRequester', () => {
         expect(resourceListStore.data).toEqual(requestResults);
         expect(resourceListStore.loading).toEqual(false);
 
-        ResourceRequester.patchList.mockReturnValue(Promise.resolve([
+        (ResourceRequester.patchList as jest.Mock).mockReturnValue(Promise.resolve([
             {id: 4, name: 'Test4'},
             {id: 2, name: 'Test2 Updated'},
         ]));
@@ -182,15 +182,15 @@ test('Patch and delete items using the ResourceRequester', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(requestPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(requestPromise);
 
     let deletePromiseResolve;
     const deleteListPromise = new Promise((resolve) => deletePromiseResolve = resolve);
-    ResourceRequester.deleteList.mockReturnValue(deleteListPromise);
+    (ResourceRequester.deleteList as jest.Mock).mockReturnValue(deleteListPromise);
 
     let patchPromiseResolve;
     const patchListPromise = new Promise((resolve) => patchPromiseResolve = resolve);
-    ResourceRequester.patchList.mockReturnValue(patchListPromise);
+    (ResourceRequester.patchList as jest.Mock).mockReturnValue(patchListPromise);
 
     const resourceListStore = new ResourceListStore('accounts');
     expect(resourceListStore.loading).toEqual(true);

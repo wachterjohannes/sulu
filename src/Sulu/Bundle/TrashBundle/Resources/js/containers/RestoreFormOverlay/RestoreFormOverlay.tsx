@@ -1,6 +1,6 @@
-import {observable, action, toJS} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable, toJS} from 'mobx';
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import FormOverlay from 'sulu-admin-bundle/containers/FormOverlay';
 import {translate} from 'sulu-admin-bundle/utils/Translator';
 import {ResourceRequester} from 'sulu-admin-bundle/services';
@@ -15,94 +15,102 @@ type Props = {
     onConfirm: (data: {[key: string]: any}) => void,
     open: boolean,
     trashItemId: string | null | undefined | number,
-}
+};
 
-@observer
-class RestoreFormOverlay extends React.Component<Props> {
-    static defaultProps = {
+type Self = {
+    formStore: FormStoreInterface | null | undefined,
+    updateFormStoreInstance(): void,
+    handleConfirm: () => void,
+};
+
+const RestoreFormOverlay = extendable(function RestoreFormOverlay({confirmLoading, onClose, open}: Props, self: Self) {
+    const {formStore} = self;
+
+    if (!formStore) {
+        return null;
+    }
+
+    return (
+        <FormOverlay
+            confirmLoading={confirmLoading}
+            confirmText={translate('sulu_admin.ok')}
+            formStore={formStore}
+            onClose={onClose}
+            onConfirm={self.handleConfirm}
+            open={open}
+            size="small"
+            title={translate('sulu_trash.restore_element')}
+        />
+    );
+}, {
+    defaultProps: {
         confirmLoading: false,
-    };
+    },
+    setup(self) {
+        self.handleConfirm = () => {
+            const {onConfirm} = self.props;
 
-    @observable formStore: FormStoreInterface | null | undefined;
+            onConfirm(toJS(self.formStore!.data));
+        };
+    },
+    methods: {
+        formStore: undefined,
 
-    componentDidMount() {
-        this.updateFormStoreInstance();
-    }
-
-    componentDidUpdate(prevProps: Props) {
-        const {open, formKey, trashItemId} = this.props;
-
-        if (prevProps.formKey !== formKey
-            || prevProps.trashItemId !== trashItemId
-            || prevProps.open === false && open === true
-        ) {
+        componentDidMount() {
             this.updateFormStoreInstance();
-        }
-    }
+        },
 
-    componentWillUnmount() {
-        if (this.formStore) {
-            this.formStore.destroy();
-        }
-    }
+        componentDidUpdate(prevProps: Props) {
+            const {open, formKey, trashItemId} = this.props;
 
-    @action updateFormStoreInstance() {
-        const {formKey, trashItemId} = this.props;
+            if (prevProps.formKey !== formKey
+                || prevProps.trashItemId !== trashItemId
+                || !prevProps.open && open
+            ) {
+                this.updateFormStoreInstance();
+            }
+        },
 
-        if (this.formStore) {
-            this.formStore.destroy();
-            this.formStore = null;
-        }
+        componentWillUnmount() {
+            if (this.formStore) {
+                this.formStore.destroy();
+            }
+        },
 
-        if (!formKey || !trashItemId) {
-            return;
-        }
+        updateFormStoreInstance: action(function(this: Self & {props: Props}) {
+            const {formKey, trashItemId} = this.props;
 
-        const formStore = new SchemaFormStoreDecorator(
-            (schema, jsonSchema) => {
-                const store = new MemoryFormStore({}, schema, jsonSchema);
-                store.loading = true;
+            if (this.formStore) {
+                this.formStore.destroy();
+                this.formStore = null;
+            }
 
-                return store;
-            },
-            formKey
-        );
+            if (!formKey || !trashItemId) {
+                return;
+            }
 
-        ResourceRequester.get('trash_items', {id: trashItemId}).then(action((response) => {
-            formStore.changeMultiple(response.restoreData, {isServerValue: true});
-            formStore.loading = false;
-        }));
+            const formStore = new SchemaFormStoreDecorator(
+                (schema, jsonSchema) => {
+                    const store = new MemoryFormStore({}, schema, jsonSchema);
+                    store.loading = true;
 
-        this.formStore = formStore;
-    }
+                    return store;
+                },
+                formKey
+            );
 
-    handleConfirm = () => {
-        const {onConfirm} = this.props;
+            ResourceRequester.get('trash_items', {id: trashItemId}).then(action((response) => {
+                formStore.changeMultiple(response.restoreData, {isServerValue: true});
+                formStore.loading = false;
+            }));
 
-        onConfirm(toJS(this.formStore?.data));
-    };
+            this.formStore = formStore;
+        }),
+    },
+});
 
-    render() {
-        const {onClose, open, confirmLoading} = this.props;
-        const {formStore} = this;
-
-        if (!formStore) {
-            return null;
-        }
-
-        return (
-            <FormOverlay
-                confirmLoading={confirmLoading}
-                confirmText={translate('sulu_admin.ok')}
-                formStore={formStore}
-                onClose={onClose}
-                onConfirm={this.handleConfirm}
-                open={open}
-                size="small"
-                title={translate('sulu_trash.restore_element')}
-            />
-        );
-    }
-}
+decorate(RestoreFormOverlay, {
+    formStore: observable,
+});
 
 export default RestoreFormOverlay;

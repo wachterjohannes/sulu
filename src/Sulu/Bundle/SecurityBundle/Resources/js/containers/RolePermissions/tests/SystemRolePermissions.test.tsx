@@ -142,13 +142,13 @@ test('Show default values after activating toggler', async() => {
         },
     ];
 
-    securityContextStore.getSecurityContextByResourceKey.mockImplementation((resourceKey) => {
+    (securityContextStore.getSecurityContextByResourceKey as jest.Mock).mockImplementation((resourceKey) => {
         switch (resourceKey) {
             case 'test':
                 return 'sulu.test';
         }
     });
-    securityContextStore.getAvailableActions.mockReturnValue(['view', 'add', 'edit']);
+    (securityContextStore.getAvailableActions as jest.Mock).mockReturnValue(['view', 'add', 'edit']);
 
     render(
         <SystemRolePermissions
@@ -172,4 +172,29 @@ test('Show default values after activating toggler', async() => {
     expect(screen.getAllByTitle('View')[1]).toHaveClass('selected');
     expect(screen.getAllByTitle('Add')[1]).not.toHaveClass('selected');
     expect(screen.getAllByTitle('Edit')[1]).toHaveClass('selected');
+});
+
+test('Call hasValues of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomSystemRolePermissions extends SystemRolePermissions {
+        get hasValues() {
+            overrideSpy();
+
+            return super.hasValues;
+        }
+    }
+
+    render(
+        <CustomSystemRolePermissions
+            actions={[]}
+            disabled={true}
+            onChange={jest.fn()}
+            resourceKey="test"
+            roles={[]}
+            system="Sulu"
+            values={{'2': {view: true, add: false, edit: true}}}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

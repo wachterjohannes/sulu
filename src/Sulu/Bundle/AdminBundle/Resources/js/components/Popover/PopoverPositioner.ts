@@ -15,7 +15,7 @@ const PADDING_TO_WINDOW = 10;
  */
 export default class PopoverPositioner {
     static dimensionsToStyle(dimensions: PopoverDimensions): PopoverStyle {
-        const style = {
+        const style: PopoverStyle = {
             top: dimensions.top + 'px',
             left: dimensions.left + 'px',
             maxHeight: undefined,

@@ -60,7 +60,7 @@ function getLatestSingleSelectionStore() {
 }
 
 function mockSingleSelectionStoreOnce(implementation) {
-    SingleSelectionStoreMock.mockImplementationOnce(function(...args) {
+    SingleSelectionStoreMock.mockImplementationOnce(function(this: any, ...args) {
         implementation.apply(this, args);
         mockSingleSelectionStoreInstances.push(this);
     });
@@ -230,7 +230,7 @@ test('Should call onChange and onFinish if the selection changes', () => {
     );
 
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.loadItem = jest.fn();
         mockExtendObservable(this, {
             item: undefined,
@@ -269,7 +269,7 @@ test('Should call onItemClick if item is clicked', async() => {
     const router = createRouterMock();
 
     // @ts-ignore
-    mockSingleSelectionStoreOnce(function() {
+    mockSingleSelectionStoreOnce(function(this: any) {
         this.item = {id: 6, locale: 'de', mimeType: 'image/jpeg', title: 'Test'};
     });
 
@@ -353,4 +353,29 @@ test('Should throw an error if types schemaOption is given but not an array', ()
             schemaOptions={{types: {name: 'types', value: true}}}
         />
     )).toThrow(/"types"/);
+});
+
+test('Should call a member overridden by a subclass of SingleMediaSelection', () => {
+    const formInspector = new FormInspector(
+        new ResourceFormStore(
+            new ResourceStore('test', undefined, {locale: observable.box('en')}),
+            'test'
+        )
+    );
+    const spy = jest.fn();
+    class CustomSingleMediaSelection extends SingleMediaSelection {
+        handleChange = spy;
+    }
+
+    // @ts-ignore
+    mockSingleSelectionStoreOnce(function(this: any) {
+        this.loadItem = jest.fn();
+        mockExtendObservable(this, {
+            item: undefined,
+        });
+    });
+    render(<CustomSingleMediaSelection {...fieldTypeDefaultProps} formInspector={formInspector} value={undefined} />);
+    getLatestSingleSelectionStore().item = {id: 44, locale: 'en', mimeType: 'application/pdf', title: 'Media 44'};
+
+    expect(spy.mock.lastCall[0]).toEqual({id: 44});
 });

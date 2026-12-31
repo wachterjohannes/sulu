@@ -45,7 +45,7 @@ test('Should call onDelete callback when the times icon is clicked', async() => 
     const value = {name: 'Test'};
     render(<Chip onDelete={deleteSpy} value={value}>Test</Chip>);
 
-    await user.click(screen.queryByLabelText('su-times'));
+    await user.click(screen.getByLabelText('su-times'));
 
     expect(deleteSpy).toHaveBeenCalledWith(value);
 });

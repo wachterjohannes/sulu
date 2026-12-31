@@ -104,8 +104,7 @@ test('Dispose toolbar when a new view is rendered', () => {
         render = jest.fn();
     };
 
-    const config = {};
-    extendObservable(config, {view: 'test1'});
+    const config = extendObservable({}, {view: 'test1'});
     const ComponentWithSidebar = withSidebar(Component, () => ({view: config.view}));
 
     const router = createRouter();
@@ -123,7 +122,7 @@ test('Dispose toolbar when a new view is rendered', () => {
 
 test('Recall sidebar-function when changing observable', () => {
     let componentInstance: any = null;
-    const Component = class Component extends React.Component<any> {
+    class Component extends React.Component<any> {
         @observable sidebarView = 'preview';
 
         componentDidMount() {
@@ -133,7 +132,7 @@ test('Recall sidebar-function when changing observable', () => {
         render() {
             return <h1>Test</h1>;
         }
-    };
+    }
 
     const ComponentWithSidebar = withSidebar(Component, function() {
         return {view: this.sidebarView};

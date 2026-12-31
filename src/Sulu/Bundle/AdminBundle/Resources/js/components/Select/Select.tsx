@@ -1,7 +1,7 @@
 import React from 'react';
-import {action, observable, computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, computed, decorate, observable} from 'mobx';
 import debounce from 'debounce';
+import {extendableGeneric} from '../../compat/extendable';
 import {translate} from '../../utils/Translator';
 import Popover from '../Popover';
 import Menu from '../Menu';
@@ -24,45 +24,51 @@ type Props<T> = Omit<SelectProps<T>, 'closeOnSelect' | 'displayValue' | 'isOptio
     selectedVisualization?: OptionSelectedVisualization,
 };
 
-@observer
-class Select<T> extends React.Component<Props<T>> {
-    static defaultProps = {
-        closeOnSelect: true,
-        disabled: false,
-        skin: 'default',
-    };
+interface SelectSelf<T = any> {
+    appendSearchText: (searchText: string) => void,
+    availableButtonIndices: number[],
+    buttonRefsByIndex: Map<number, HTMLButtonElement>,
+    buttonTextsByIndex: Map<number, string>,
+    clearSearchText: () => void,
+    cloneAction: (originalAction: ReactElement<ComponentProps<typeof Action>>, index: number) => ReactElement<ComponentProps<typeof Action>>,
+    cloneChildren: () => SelectChildren<T>,
+    cloneOption: (originalOption: ReactElement<any>, index: number) => ReactElement<any>,
+    closeOptionList: () => void,
+    debouncedClearSearchText: () => void,
+    displayValueRef: HTMLButtonElement | null | undefined,
+    firstSelectedIndex: number,
+    focusedElementIndex: number,
+    handleDisplayValueClick: () => void,
+    handleKeyDown: (event: React.KeyboardEvent) => void,
+    handleKeyPress: (event: React.KeyboardEvent) => void,
+    handleOptionClick: (value: T) => void,
+    handleOptionListClose: () => void,
+    handleRequestFocus: (elementIndex: number) => () => void,
+    open: boolean,
+    openOptionList: () => void,
+    props: Props<T>,
+    requestFocus: (elementIndex: number) => void,
+    searchText: string,
+    selectedOptionRef: HTMLLIElement | null | undefined,
+    setButtonRef: (index: number) => (ref?: HTMLButtonElement | null | undefined) => void,
+    setDisplayValueRef: (ref?: HTMLButtonElement | null | undefined) => void,
+    setSelectedOptionRef: (ref: HTMLLIElement | null | undefined, selected: boolean) => void,
+}
 
-    static Action = Action;
-
-    static Option = Option;
-
-    static Divider = Menu.Divider;
-
-    @observable displayValueRef: HTMLButtonElement | null | undefined;
-
-    @observable selectedOptionRef: HTMLLIElement | null | undefined;
-
-    @observable buttonRefsByIndex: Map<number, HTMLButtonElement> = new Map();
-
-    @observable searchText: string = '';
-
-    @observable focusedElementIndex: number = -1;
-
-    @observable open: boolean = false;
-
-    @computed get buttonTextsByIndex(): Map<number, string> {
+const methods: ThisType<SelectSelf<any>> & Record<string, any> = {
+    get buttonTextsByIndex(): Map<number, string> {
         return Array.from(this.buttonRefsByIndex.entries())
             .reduce((buttonTextsByIndex, [index, ref]: [number, HTMLButtonElement]) => {
                 buttonTextsByIndex.set(index, ref.textContent);
                 return buttonTextsByIndex;
             }, new Map());
-    }
+    },
 
-    @computed get availableButtonIndices(): number[] {
+    get availableButtonIndices(): number[] {
         return Array.from(this.buttonRefsByIndex.keys());
-    }
+    },
 
-    @computed get firstSelectedIndex() {
+    get firstSelectedIndex() {
         let firstSelectedIndex = -1;
 
         React.Children.forEach(this.props.children, (child: any, index: number) => {
@@ -74,162 +80,7 @@ class Select<T> extends React.Component<Props<T>> {
         });
 
         return firstSelectedIndex;
-    }
-
-    @action setDisplayValueRef = (ref?: HTMLButtonElement | null | undefined) => {
-        if (ref) {
-            this.displayValueRef = ref;
-        }
-    };
-
-    @action setSelectedOptionRef = (ref: HTMLLIElement | null | undefined, selected: boolean) => {
-        if (!this.selectedOptionRef || (ref && selected)) {
-            this.selectedOptionRef = ref;
-        }
-    };
-
-    setButtonRef = (index: number) => action((ref?: HTMLButtonElement | null | undefined) => {
-        if (ref) {
-            this.buttonRefsByIndex.set(index, ref);
-
-            if (index === this.focusedElementIndex) {
-                ref.focus();
-            }
-        } else if (this.buttonRefsByIndex.has(index)) {
-            this.buttonRefsByIndex.delete(index);
-        }
-    });
-
-    @action openOptionList = () => {
-        this.open = true;
-        this.clearSearchText();
-        this.focusedElementIndex = this.firstSelectedIndex;
-    };
-
-    @action closeOptionList = () => {
-        const {onClose} = this.props;
-
-        if (!this.open) {
-            return;
-        }
-
-        if (onClose) {
-            onClose();
-        }
-
-        this.open = false;
-
-        if (this.displayValueRef) {
-            this.displayValueRef.focus();
-        }
-    };
-
-    @action clearSearchText = () => {
-        this.searchText = '';
-    };
-
-    debouncedClearSearchText = debounce(this.clearSearchText, 500);
-
-    @action appendSearchText = (searchText: string) => {
-        this.searchText += searchText;
-
-        const entries = Array.from(this.buttonTextsByIndex.entries());
-        const hit = entries.find(([, text]) => text.toLowerCase().startsWith(this.searchText.toLowerCase()));
-
-        if (hit) {
-            this.requestFocus(hit[0]);
-        }
-
-        this.debouncedClearSearchText();
-    };
-
-    @action requestFocus = (elementIndex: number) => {
-        if (!this.buttonRefsByIndex.has(elementIndex)) {
-            return;
-        }
-
-        this.focusedElementIndex = elementIndex;
-        const ref = this.buttonRefsByIndex.get(elementIndex);
-
-        if (ref) {
-            ref.focus();
-        }
-    };
-
-    handleOptionClick: (value: T) => void = (value) => {
-        this.props.onSelect(value);
-
-        if (this.props.closeOnSelect) {
-            this.closeOptionList();
-        }
-    };
-
-    handleDisplayValueClick = this.openOptionList;
-
-    handleOptionListClose = this.closeOptionList;
-
-    handleRequestFocus = (elementIndex: number) => () => {
-        this.requestFocus(elementIndex);
-    };
-
-    handleKeyDown = (event: KeyboardEvent) => {
-        if (['Enter', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
-            if (!this.open) {
-                event.preventDefault();
-                this.openOptionList();
-
-                return;
-            }
-        }
-
-        if (event.key === 'Escape') {
-            if (this.open) {
-                event.preventDefault();
-                this.closeOptionList();
-
-                return;
-            }
-        }
-
-        if (event.key === 'ArrowUp') {
-            if (this.open) {
-                event.preventDefault();
-
-                this.clearSearchText();
-                this.requestFocus(
-                    Math.max(
-                        ...this.availableButtonIndices.filter((i) => i < this.focusedElementIndex)
-                    )
-                );
-
-                return;
-            }
-        }
-
-        if (event.key === 'ArrowDown') {
-            if (this.open) {
-                event.preventDefault();
-
-                this.clearSearchText();
-                this.requestFocus(
-                    Math.min(
-                        ...this.availableButtonIndices.filter((i) => i > this.focusedElementIndex)
-                    )
-                );
-
-                return;
-            }
-        }
-    };
-
-    handleKeyPress = (event: KeyboardEvent) => {
-        if (!this.open) {
-            return;
-        }
-
-        event.preventDefault();
-        this.appendSearchText(event.key);
-    };
+    },
 
     cloneOption(originalOption: ReactElement<any>, index: number): ReactElement<any> {
         const anchorWidth = this.displayValueRef ? this.displayValueRef.getBoundingClientRect().width : 0;
@@ -243,7 +94,7 @@ class Select<T> extends React.Component<Props<T>> {
             optionRef: this.setSelectedOptionRef,
             buttonRef: this.setButtonRef(index),
         });
-    }
+    },
 
     cloneAction(originalAction: ReactElement<ComponentProps<typeof Action>>, index: number) {
         return React.cloneElement(originalAction, {
@@ -251,9 +102,9 @@ class Select<T> extends React.Component<Props<T>> {
             buttonRef: this.setButtonRef(index),
             requestFocus: this.handleRequestFocus(index),
         });
-    }
+    },
 
-    cloneChildren(): SelectChildren<T> {
+    cloneChildren(): SelectChildren<any> {
         return React.Children.map(this.props.children, (child: any, index: number) => {
             if (!child) {
                 return child;
@@ -268,59 +119,242 @@ class Select<T> extends React.Component<Props<T>> {
                     return child;
             }
         });
-    }
+    },
+};
 
-    render() {
-        const {
-            icon,
-            disabled,
-            displayValue,
-            skin,
-        } = this.props;
-        const clonedChildren = this.cloneChildren();
+const Select = extendableGeneric(function Select<T>({
+    icon,
+    disabled,
+    displayValue,
+    skin,
+}: Props<T>, ...[self]: Array<SelectSelf<T>>) {
+    const clonedChildren = self.cloneChildren();
 
-        return (
-            <div
-                className={selectStyles.select}
-                onKeyDown={this.handleKeyDown}
-                onKeyPress={this.handleKeyPress}
-                role="none"
+    return (
+        <div
+            className={selectStyles.select}
+            onKeyDown={self.handleKeyDown}
+            onKeyPress={self.handleKeyPress}
+            role="none"
+        >
+            <DisplayValue
+                disabled={disabled}
+                displayValueRef={self.setDisplayValueRef}
+                icon={icon}
+                onClick={self.handleDisplayValueClick}
+                skin={skin}
             >
-                <DisplayValue
-                    disabled={disabled}
-                    displayValueRef={this.setDisplayValueRef}
-                    icon={icon}
-                    onClick={this.handleDisplayValueClick}
-                    skin={skin}
-                >
-                    {displayValue}
-                </DisplayValue>
-                <Popover
-                    anchorElement={this.displayValueRef}
-                    centerChildElement={this.selectedOptionRef}
-                    horizontalOffset={HORIZONTAL_OFFSET}
-                    onClose={this.handleOptionListClose}
-                    open={this.open}
-                    verticalOffset={VERTICAL_OFFSET}
-                >
-                    {
-                        (setPopoverElementRef, popoverStyle) => (
-                            <Menu
-                                menuRef={setPopoverElementRef}
-                                style={popoverStyle}
-                            >
-                                {React.Children.count(clonedChildren) > 0 ? clonedChildren : (
-                                    <Option disabled={true} value={null}>
-                                        {translate('sulu_admin.no_options_available')}
-                                    </Option>
-                                )}
-                            </Menu>
+                {displayValue}
+            </DisplayValue>
+            <Popover
+                anchorElement={self.displayValueRef}
+                centerChildElement={self.selectedOptionRef}
+                horizontalOffset={HORIZONTAL_OFFSET}
+                onClose={self.handleOptionListClose}
+                open={self.open}
+                verticalOffset={VERTICAL_OFFSET}
+            >
+                {
+                    (setPopoverElementRef, popoverStyle) => (
+                        <Menu
+                            menuRef={setPopoverElementRef}
+                            style={popoverStyle}
+                        >
+                            {React.Children.count(clonedChildren) > 0 ? clonedChildren : (
+                                <Option disabled={true} value={null}>
+                                    {translate('sulu_admin.no_options_available')}
+                                </Option>
+                            )}
+                        </Menu>
+                    )
+                }
+            </Popover>
+        </div>
+    );
+}, {
+    defaultProps: {
+        closeOnSelect: true,
+        disabled: false,
+        skin: 'default',
+    },
+    methods,
+    setup(self: SelectSelf<any>) {
+        self.buttonRefsByIndex = new Map();
+        self.searchText = '';
+
+        self.focusedElementIndex = -1;
+        self.open = false;
+
+        self.setDisplayValueRef = action((ref?: HTMLButtonElement | null | undefined) => {
+            if (ref) {
+                self.displayValueRef = ref;
+            }
+        });
+
+        self.setSelectedOptionRef = action((ref: HTMLLIElement | null | undefined, selected: boolean) => {
+            if (!self.selectedOptionRef || (ref && selected)) {
+                self.selectedOptionRef = ref;
+            }
+        });
+
+        self.setButtonRef = (index: number) => action((ref?: HTMLButtonElement | null | undefined) => {
+            if (ref) {
+                self.buttonRefsByIndex.set(index, ref);
+
+                if (index === self.focusedElementIndex) {
+                    ref.focus();
+                }
+            } else if (self.buttonRefsByIndex.has(index)) {
+                self.buttonRefsByIndex.delete(index);
+            }
+        });
+
+        self.openOptionList = action(() => {
+            self.open = true;
+            self.clearSearchText();
+            self.focusedElementIndex = self.firstSelectedIndex;
+        });
+
+        self.closeOptionList = action(() => {
+            const {onClose} = self.props;
+
+            if (!self.open) {
+                return;
+            }
+
+            if (onClose) {
+                onClose();
+            }
+
+            self.open = false;
+
+            if (self.displayValueRef) {
+                self.displayValueRef.focus();
+            }
+        });
+
+        self.clearSearchText = action(() => {
+            self.searchText = '';
+        });
+        self.debouncedClearSearchText = debounce(self.clearSearchText, 500);
+
+        self.appendSearchText = action((searchText: string) => {
+            self.searchText += searchText;
+
+            const entries = Array.from(self.buttonTextsByIndex.entries());
+            const hit = entries.find(([, text]) => text.toLowerCase().startsWith(self.searchText.toLowerCase()));
+
+            if (hit) {
+                self.requestFocus(hit[0]);
+            }
+
+            self.debouncedClearSearchText();
+        });
+
+        self.requestFocus = action((elementIndex: number) => {
+            if (!self.buttonRefsByIndex.has(elementIndex)) {
+                return;
+            }
+
+            self.focusedElementIndex = elementIndex;
+            const ref = self.buttonRefsByIndex.get(elementIndex);
+
+            if (ref) {
+                ref.focus();
+            }
+        });
+
+        self.handleOptionClick = (value) => {
+            self.props.onSelect(value);
+
+            if (self.props.closeOnSelect) {
+                self.closeOptionList();
+            }
+        };
+        self.handleDisplayValueClick = self.openOptionList;
+
+        self.handleOptionListClose = self.closeOptionList;
+
+        self.handleRequestFocus = (elementIndex: number) => () => {
+            self.requestFocus(elementIndex);
+        };
+
+        self.handleKeyDown = (event: React.KeyboardEvent) => {
+            if (['Enter', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+                if (!self.open) {
+                    event.preventDefault();
+                    self.openOptionList();
+
+                    return;
+                }
+            }
+
+            if (event.key === 'Escape') {
+                if (self.open) {
+                    event.preventDefault();
+                    self.closeOptionList();
+
+                    return;
+                }
+            }
+
+            if (event.key === 'ArrowUp') {
+                if (self.open) {
+                    event.preventDefault();
+
+                    self.clearSearchText();
+                    self.requestFocus(
+                        Math.max(
+                            ...self.availableButtonIndices.filter((i) => i < self.focusedElementIndex)
                         )
-                    }
-                </Popover>
-            </div>
-        );
-    }
-}
+                    );
+
+                    return;
+                }
+            }
+
+            if (event.key === 'ArrowDown') {
+                if (self.open) {
+                    event.preventDefault();
+
+                    self.clearSearchText();
+                    self.requestFocus(
+                        Math.min(
+                            ...self.availableButtonIndices.filter((i) => i > self.focusedElementIndex)
+                        )
+                    );
+
+                    return;
+                }
+            }
+        };
+
+        self.handleKeyPress = (event: React.KeyboardEvent) => {
+            if (!self.open) {
+                return;
+            }
+
+            event.preventDefault();
+            self.appendSearchText(event.key);
+        };
+    },
+    statics: {
+        Action,
+        Divider: Menu.Divider,
+        Option,
+    },
+});
+
+decorate(Select, {
+    displayValueRef: observable,
+    selectedOptionRef: observable,
+    buttonRefsByIndex: observable,
+    searchText: observable,
+    focusedElementIndex: observable,
+    open: observable,
+    buttonTextsByIndex: computed,
+    availableButtonIndices: computed,
+    firstSelectedIndex: computed,
+});
 
 export default Select;

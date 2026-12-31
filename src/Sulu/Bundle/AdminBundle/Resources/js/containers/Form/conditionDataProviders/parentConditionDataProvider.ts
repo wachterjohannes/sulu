@@ -7,7 +7,7 @@ export default function(data: Record<string, any>, dataPath?: string | null | un
     }
 
     let parentDataPath = dataPath;
-    const conditionData = {};
+    const conditionData: {[key: string]: any} = {};
     let currentConditionData = conditionData;
 
     do {

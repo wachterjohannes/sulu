@@ -169,7 +169,7 @@ test('Changing a value should call onChange ', async() => {
     };
 
     const item = screen.queryAllByLabelText('su-pen')[1].parentElement;
-    await user.click(item);
+    await user.click(item!);
     expect(handleChange).toHaveBeenCalledWith(expectedValues);
 });
 
@@ -224,7 +224,7 @@ test('Deactivate all button should call onChange', async() => {
     };
 
     const disableRowButton = screen.queryAllByText('Deactivate all')[0];
-    await user.click(disableRowButton);
+    await user.click(disableRowButton!);
     expect(handleChange).toHaveBeenCalledWith(expectedValues);
 });
 
@@ -279,7 +279,7 @@ test('Activate all button should call onChange', async() => {
     };
 
     const activateRowButton = screen.queryAllByText('Activate all')[0];
-    await user.click(activateRowButton);
+    await user.click(activateRowButton!);
     expect(handleChange).toHaveBeenCalledWith(expectedValues);
 });
 
@@ -330,6 +330,30 @@ test('Activate all button should call onChange with all values, even when the va
     };
 
     const activateRowButton = screen.queryAllByText('Activate all')[1];
-    await user.click(activateRowButton);
+    await user.click(activateRowButton!);
     expect(handleChange).toHaveBeenCalledWith(expectedValues);
+});
+
+test('Subclasses can override members', async() => {
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    class CustomMatrix extends Matrix {
+        handleChange = changeSpy;
+    }
+    class CustomRow extends Matrix.Row {
+        get allItemsDeactivated() {
+            return true;
+        }
+    }
+
+    render(
+        <CustomMatrix onChange={jest.fn()} values={{row: {view: true}}}>
+            <CustomRow name="row">
+                <Matrix.Item icon="su-pen" name="view" />
+            </CustomRow>
+        </CustomMatrix>
+    );
+    await user.click(screen.getByText('Activate all'));
+
+    expect(changeSpy).toHaveBeenCalledWith('row', {view: true});
 });

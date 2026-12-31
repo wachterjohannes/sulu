@@ -199,3 +199,26 @@ test('InfiniteScroller should call page-change callback when the next page shoul
 
     await waitFor(() => expect(pageChangeSpy).toHaveBeenCalledWith(3));
 });
+
+test('Should call a member overridden by a subclass of MediaCardAdapter', () => {
+    const spy = jest.fn();
+    class CustomMediaCardAdapter extends MediaCardAdapter {
+        getDownloadDropdownProps(item) {
+            spy(item.id);
+
+            return super.getDownloadDropdownProps(item);
+        }
+    }
+
+    render(
+        <CustomMediaCardAdapter
+            {...listAdapterDefaultProps}
+            data={[{id: 5, mimeType: 'image/jpeg', size: 12, title: 'Title', url: '/5'}]}
+            icon="su-pen"
+            page={1}
+            pageCount={1}
+        />
+    );
+
+    expect(spy).toHaveBeenCalledWith(5);
+});

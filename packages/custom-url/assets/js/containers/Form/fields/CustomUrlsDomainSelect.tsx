@@ -1,41 +1,42 @@
 import React from 'react';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {SingleSelect} from 'sulu-admin-bundle/components';
 import {webspaceStore} from 'sulu-page-bundle/stores';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
+import type {Webspace} from 'sulu-page-bundle/stores/webspaceStore/types';
 
-@observer
-class CustomUrlsDomainSelect extends React.Component<FieldTypeProps<string>> {
-    @computed get webspace() {
-        const {formInspector} = this.props;
-        return webspaceStore.getWebspace(formInspector.options.webspace);
-    }
+type Self = {
+    get webspace(): Webspace,
+    handleChange: (value: string) => void,
+};
 
-    handleChange = (value: string) => {
-        const {onChange, onFinish} = this.props;
+export default extendable(function CustomUrlsDomainSelect({disabled, value}: FieldTypeProps<string>, self: Self) {
+    return (
+        <SingleSelect
+            disabled={!!disabled}
+            onChange={self.handleChange}
+            value={value}
+        >
+            {self.webspace.customUrls.map(({url}) => (
+                <SingleSelect.Option key={url} value={url}>
+                    {url}
+                </SingleSelect.Option>
+            ))}
+        </SingleSelect>
+    );
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
 
-        onChange(value);
-        onFinish();
-    };
-
-    render() {
-        const {disabled, value} = this.props;
-
-        return (
-            <SingleSelect
-                disabled={!!disabled}
-                onChange={this.handleChange}
-                value={value}
-            >
-                {this.webspace.customUrls.map(({url}) => (
-                    <SingleSelect.Option key={url} value={url}>
-                        {url}
-                    </SingleSelect.Option>
-                ))}
-            </SingleSelect>
-        );
-    }
-}
-
-export default CustomUrlsDomainSelect;
+            onChange(value);
+            onFinish();
+        };
+    },
+    methods: {
+        get webspace(): Webspace {
+            const {formInspector} = this.props;
+            return webspaceStore.getWebspace(formInspector.options.webspace);
+        },
+    },
+});

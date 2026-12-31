@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Button from './Button';
 import Controls from './Controls';
 import Dropdown from './Dropdown';
@@ -10,58 +11,38 @@ import Toggler from './Toggler';
 import Select from './Select';
 import toolbarStyles from './toolbar.scss';
 import type {Skin} from './types';
-import type {ReactNode} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 
 type Props = {
     children: ReactNode,
     skin?: Skin,
 };
 
-export default class Toolbar extends React.PureComponent<Props> {
-    static defaultProps = {
+const createChildren = (children: ReactNode, skin?: Skin) => (
+    React.Children.map(children as ReactElement<{skin?: Skin}>[], (child) => (
+        child ? React.cloneElement(child, {...child.props, skin}) : null
+    ))
+);
+
+export default extendable(function Toolbar({children, skin}: Props) {
+    return (
+        <nav className={classNames(toolbarStyles.toolbar, skin && toolbarStyles[skin])}>
+            {createChildren(children, skin)}
+        </nav>
+    );
+}, {
+    defaultProps: {
         skin: 'light',
-    };
-
-    static Button = Button;
-    static Controls = Controls;
-    static Dropdown = Dropdown;
-    static Icons = Icons;
-    static Items = Items;
-    static Popover = Popover;
-    static Select = Select;
-    static Toggler = Toggler;
-
-    static createChildren(children: ReactNode, skin?: Skin) {
-        return React.Children.map(children, (child) => {
-            if (!child) {
-                return null;
-            }
-
-            return React.cloneElement(
-                child,
-                {
-                    ...child.props,
-                    skin,
-                }
-            );
-        });
-    }
-
-    render() {
-        const {
-            children,
-            skin,
-        } = this.props;
-
-        const toolbarClass = classNames(
-            toolbarStyles.toolbar,
-            toolbarStyles[skin]
-        );
-
-        return (
-            <nav className={toolbarClass}>
-                {Toolbar.createChildren(children, skin)}
-            </nav>
-        );
-    }
-}
+    },
+    statics: {
+        Button,
+        Controls,
+        Dropdown,
+        Icons,
+        Items,
+        Popover,
+        Select,
+        Toggler,
+        createChildren,
+    },
+});

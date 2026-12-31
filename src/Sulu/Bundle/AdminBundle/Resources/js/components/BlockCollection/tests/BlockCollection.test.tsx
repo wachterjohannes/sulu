@@ -1826,3 +1826,27 @@ test('Should not generate IDs when generateBlockIds is not provided', async() =>
     // Should not try to generate IDs or call onChange since generateBlockIds is not provided
     expect(changeSpy).not.toHaveBeenCalled();
 });
+
+test('An extension should be able to override a method which is used by other members', () => {
+    const removeSpy = jest.fn();
+
+    class ExtendedBlockCollection extends (BlockCollection as any) {
+        removeBlocks = removeSpy;
+    }
+    const ExtendedBlockCollectionComponent = ExtendedBlockCollection as unknown as typeof BlockCollection;
+
+    const ref: any = React.createRef();
+    render(
+        <ExtendedBlockCollectionComponent
+            defaultType="editor"
+            onChange={jest.fn()}
+            ref={ref}
+            renderBlockContent={jest.fn()}
+            value={[{type: 'editor'}, {type: 'editor'}]}
+        />
+    );
+
+    act(() => ref.current.handleRemoveBlock(1));
+
+    expect(removeSpy).toHaveBeenCalledWith([1]);
+});

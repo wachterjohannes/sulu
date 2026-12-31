@@ -19,7 +19,6 @@ jest.mock('../../../../services/ResourceRequester', () => ({}));
 jest.mock('../../../../utils/Translator');
 
 beforeEach(() => {
-    // @ts-ignore
     ResourceRequester.get = jest.fn();
     (translate as any).mockClear();
 });
@@ -27,7 +26,7 @@ beforeEach(() => {
 test('Render loader if changer and creator are not loaded yet', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
 
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/creator':
                 return 1;
@@ -36,7 +35,7 @@ test('Render loader if changer and creator are not loaded yet', () => {
         }
     });
 
-    ResourceRequester.get.mockReturnValue(new Promise(() => {}));
+    (ResourceRequester.get as jest.Mock).mockReturnValue(new Promise(() => {}));
 
     const {container} = render(<ChangelogLine {...fieldTypeDefaultProps} formInspector={formInspector} />);
 
@@ -46,7 +45,7 @@ test('Render loader if changer and creator are not loaded yet', () => {
 test('Render with loaded changer and creator', async() => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
 
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/creator':
                 return 1;
@@ -67,7 +66,7 @@ test('Render with loaded changer and creator', async() => {
         fullName: 'Erika Mustermann',
     });
 
-    ResourceRequester.get.mockImplementation((resourceKey, {id}) => {
+    (ResourceRequester.get as jest.Mock).mockImplementation((resourceKey, {id}) => {
         switch (id) {
             case 1:
                 return creatorPromise;
@@ -101,7 +100,7 @@ test('Render with loaded changer and creator', async() => {
 test('Render with no changer and creator', async() => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
 
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/created':
                 return '2018-09-27T08:22:00';
@@ -133,7 +132,7 @@ test('Render with no changer and creator', async() => {
 test('Render with deleted changer and existing creator', async() => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
 
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/creator':
                 return 1;
@@ -154,7 +153,7 @@ test('Render with deleted changer and existing creator', async() => {
         fullName: 'Erika Mustermann',
     });
 
-    ResourceRequester.get.mockImplementation((resourceKey, {id}) => {
+    (ResourceRequester.get as jest.Mock).mockImplementation((resourceKey, {id}) => {
         switch (id) {
             case 1:
                 return creatorPromise;
@@ -188,7 +187,7 @@ test('Render with deleted changer and existing creator', async() => {
 test('Render with existing changer and deleted creator', async() => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
 
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/creator':
                 return 1;
@@ -209,7 +208,7 @@ test('Render with existing changer and deleted creator', async() => {
         status: 404,
     });
 
-    ResourceRequester.get.mockImplementation((resourceKey, {id}) => {
+    (ResourceRequester.get as jest.Mock).mockImplementation((resourceKey, {id}) => {
         switch (id) {
             case 1:
                 return creatorPromise;

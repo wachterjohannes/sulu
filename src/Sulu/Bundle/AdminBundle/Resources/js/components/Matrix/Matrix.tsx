@@ -1,10 +1,11 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Row from './Row';
 import Item from './Item';
 import matrixStyles from './matrix.scss';
-import type {MatrixValues} from './types';
-import type {ReactNode} from 'react';
+import type {MatrixRowValue, MatrixValues} from './types';
+import type {ComponentProps, ReactElement, ReactNode} from 'react';
 
 type Props = {
     children: ReactNode,
@@ -14,63 +15,52 @@ type Props = {
     values: MatrixValues,
 };
 
-export default class Matrix extends React.PureComponent<Props> {
-    static defaultProps = {
+interface MatrixSelf {
+    cloneRows: (originalRows: ReactNode) => ReactNode,
+    handleChange: (rowName: string, rowValues: MatrixRowValue) => void,
+}
+
+export default extendable(function Matrix({children, className, disabled}: Props, self: MatrixSelf) {
+    const matrixClass = classNames(
+        matrixStyles.matrix,
+        className,
+        {
+            [matrixStyles.disabled]: disabled,
+        }
+    );
+
+    return (
+        <table className={matrixClass}>
+            <tbody>
+                {self.cloneRows(children)}
+            </tbody>
+        </table>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         values: {},
-    };
+    },
+    setup(self) {
+        self.handleChange = (rowName, rowValues) => {
+            const {onChange, values} = self.props;
 
-    static Row = Row;
+            onChange({...values, [rowName]: rowValues});
+        };
+    },
+    methods: {
+        cloneRows(originalRows: ReactNode) {
+            const {disabled, values} = this.props;
 
-    static Item = Item;
-
-    handleChange = (rowName: string, rowValues: {[key: string]: boolean}) => {
-        const {
-            onChange,
-            values,
-        } = this.props;
-
-        const newValues = {...values};
-        newValues[rowName] = rowValues;
-
-        onChange(newValues);
-    };
-
-    cloneRows = (originalRows: ReactNode) => {
-        const {disabled, values} = this.props;
-        return React.Children.map(originalRows, (row, index) => React.cloneElement(
-            row,
-            {
-                ...row.props,
-                disabled,
-                key: `matrix-row-${index}`,
-                onChange: this.handleChange,
-                values: values.hasOwnProperty(row.props.name) ? values[row.props.name] : {},
-            }
-        ));
-    };
-
-    render() {
-        const {
-            children,
-            className,
-            disabled,
-        } = this.props;
-
-        const matrixClass = classNames(
-            matrixStyles.matrix,
-            className,
-            {
-                [matrixStyles.disabled]: disabled,
-            }
-        );
-
-        return (
-            <table className={matrixClass}>
-                <tbody>
-                    {this.cloneRows(children)}
-                </tbody>
-            </table>
-        );
-    }
-}
+            return React.Children.map(originalRows as ReactElement<ComponentProps<typeof Row>>[], (row, index) => (
+                React.cloneElement(row, {
+                    disabled,
+                    key: `matrix-row-${index}`,
+                    onChange: this.handleChange,
+                    values: values.hasOwnProperty(row.props.name) ? values[row.props.name] : {},
+                })
+            ));
+        },
+    },
+    statics: {Item, Row},
+});

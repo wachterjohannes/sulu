@@ -86,3 +86,18 @@ test('The component should clear the current value if Input calls onClearClick',
     expect(getInputContainer()).toHaveClass('collapsed');
     expect(onSearch).toHaveBeenCalledWith(undefined);
 });
+
+test('Should call the overridden handleBlur of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedSearch extends Search {
+        handleBlur = overrideSpy;
+    }
+
+    render(<ExtendedSearch onSearch={jest.fn()} value="search-string" />);
+    await user.click(getInput());
+    await user.tab();
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

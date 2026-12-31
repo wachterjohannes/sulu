@@ -3,15 +3,16 @@ import log from 'loglevel';
 import {translate} from '../../../utils/Translator';
 import {ResourceFormStore} from '../../../containers/Form';
 import ResourceStore from '../../../stores/ResourceStore';
-import Form from '../Form';
 import Router from '../../../services/Router';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
+import type {FormView} from '../Form';
+import type {DropdownOption} from '../../../components/Toolbar/types';
 
 export default class SaveWithPublishingToolbarAction extends AbstractFormToolbarAction {
     // @deprecated
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
         options: {[key: string]: unknown},
@@ -70,7 +71,7 @@ export default class SaveWithPublishingToolbarAction extends AbstractFormToolbar
         const saveVisibleConditionFulfilled = !saveVisibleCondition
             || jexl.evalSync(saveVisibleCondition, this.conditionData);
 
-        const options = [];
+        const options: Array<DropdownOption> = [];
 
         if (saveVisibleConditionFulfilled) {
             options.push({
@@ -108,7 +109,7 @@ export default class SaveWithPublishingToolbarAction extends AbstractFormToolbar
         }
 
         return {
-            type: 'dropdown',
+            type: 'dropdown' as const,
             label: translate('sulu_admin.save'),
             icon: 'su-save',
             loading: saving,

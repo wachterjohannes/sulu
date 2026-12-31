@@ -1,8 +1,8 @@
 import React, {Fragment} from 'react';
 import classNames from 'classnames';
-import {action, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, extendObservable} from 'mobx';
 import symfonyRouting from 'fos-jsrouting/router';
+import {extendable} from '../../compat/extendable';
 import Button from '../../components/Button';
 import Loader from '../../components/Loader';
 import {withToolbar} from '../../containers/Toolbar';
@@ -11,6 +11,7 @@ import {translate} from '../../utils/Translator';
 import {getSubscriptionConfig} from './subscriptionConfig';
 import subscriptionStyles from './subscription.scss';
 import type {ViewProps} from '../../containers/ViewRenderer';
+import type {ReactNode} from 'react';
 
 type Plan = {
     bundle: string | null | undefined,
@@ -44,7 +45,7 @@ function capitalize(value: string): string {
         .join(' ');
 }
 
-const DATE_FORMAT_OPTIONS = {day: '2-digit', month: '2-digit', year: 'numeric'};
+const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {day: '2-digit', month: '2-digit', year: 'numeric'};
 
 function formatDate(value: string): string {
     return new Date(value).toLocaleDateString(undefined, DATE_FORMAT_OPTIONS);
@@ -74,233 +75,249 @@ function formatPlan(plan: Plan): string {
     return parts.join(' + ');
 }
 
-@observer
-class Subscription extends React.Component<ViewProps> {
-    @observable data: SubscriptionData | null | undefined;
-    @observable error: boolean = false;
-    @observable loading: boolean = true;
+type Self = {
+    data: SubscriptionData | null | undefined,
+    error: boolean,
+    handleTryAgainClick: () => void,
+    load: () => void,
+    loading: boolean,
+    props: ViewProps,
+    renderContactBox: () => ReactNode,
+    renderCreditsCard: () => ReactNode,
+    renderError: () => ReactNode,
+    renderSubscriptionCard: () => ReactNode,
+    status: {date: string | null | undefined, label: string, skin: string} | null | undefined,
+};
 
-    componentDidMount() {
-        this.load();
-    }
+const Subscription = extendable(function Subscription(props: ViewProps, self: Self) {
+    return (
+        <div className={subscriptionStyles.subscription}>
+            <h1 className={subscriptionStyles.title}>
+                {translate('sulu_ai_platform.subscription')}
+            </h1>
+            <p className={subscriptionStyles.description}>
+                {translate('sulu_ai_platform.subscription_description')}
+            </p>
+            {self.loading && <Loader />}
+            {!self.loading && self.error && self.renderError()}
+            {!self.loading && !self.error &&
+                <Fragment>
+                    {self.renderSubscriptionCard()}
+                    {self.renderCreditsCard()}
+                </Fragment>
+            }
+            {!self.loading && self.renderContactBox()}
+        </div>
+    );
+}, {
+    methods: {
+        componentDidMount() {
+            this.load();
+        },
 
-    @action handleTryAgainClick = () => {
-        this.load();
-    };
+        get status(): {date: string | null | undefined, label: string, skin: string} | null | undefined {
+            const subscription = this.data?.subscription;
 
-    @action load = () => {
-        const config = getSubscriptionConfig();
+            if (!subscription) {
+                return undefined;
+            }
 
-        if (!config) {
-            this.error = true;
-            this.loading = false;
+            if (!subscription.isActive) {
+                return {
+                    date: subscription.scheduledCancellationAt,
+                    label: translate('sulu_ai_platform.subscription_status_canceled'),
+                    skin: 'canceled',
+                };
+            }
 
-            return;
-        }
+            if (subscription.scheduledCancellationAt) {
+                return {
+                    date: subscription.scheduledCancellationAt,
+                    label: translate('sulu_ai_platform.subscription_status_will_be_canceled'),
+                    skin: 'willBeCanceled',
+                };
+            }
 
-        this.loading = true;
-        this.error = false;
-
-        Requester.get(symfonyRouting.generate(config.route))
-            .then(action((data) => {
-                this.data = data;
-                this.loading = false;
-            }))
-            .catch(action(() => {
-                this.error = true;
-                this.loading = false;
-            }));
-    };
-
-    @computed get status(): {date: string | null | undefined, label: string, skin: string} | null | undefined {
-        const subscription = this.data?.subscription;
-
-        if (!subscription) {
-            return undefined;
-        }
-
-        if (!subscription.isActive) {
             return {
-                date: subscription.scheduledCancellationAt,
-                label: translate('sulu_ai_platform.subscription_status_canceled'),
-                skin: 'canceled',
+                date: undefined,
+                label: translate('sulu_ai_platform.subscription_status_active'),
+                skin: 'active',
             };
-        }
+        },
 
-        if (subscription.scheduledCancellationAt) {
-            return {
-                date: subscription.scheduledCancellationAt,
-                label: translate('sulu_ai_platform.subscription_status_will_be_canceled'),
-                skin: 'willBeCanceled',
-            };
-        }
+        renderSubscriptionCard() {
+            const data = this.data;
+            const status = this.status;
 
-        return {
-            date: undefined,
-            label: translate('sulu_ai_platform.subscription_status_active'),
-            skin: 'active',
-        };
-    }
+            if (!data || !status) {
+                return null;
+            }
 
-    renderSubscriptionCard() {
-        const data = this.data;
-        const status = this.status;
+            const {nextSubscription, subscription} = data;
 
-        if (!data || !status) {
-            return null;
-        }
+            return (
+                <section className={subscriptionStyles.card}>
+                    <div className={subscriptionStyles.cardHeader}>
+                        <h2>{translate('sulu_ai_platform.subscription_your_subscription')}</h2>
+                    </div>
+                    <div className={subscriptionStyles.facts}>
+                        <div className={subscriptionStyles.fact}>
+                            <span className={subscriptionStyles.factLabel}>
+                                {translate('sulu_ai_platform.subscription_plan')}
+                            </span>
+                            <span className={subscriptionStyles.factValue}>
+                                {formatPlan(subscription)}
+                                {subscription.isTrial &&
+                                    ' (' + translate('sulu_ai_platform.subscription_trial') + ')'
+                                }
+                            </span>
+                        </div>
+                        <div className={subscriptionStyles.fact}>
+                            <span className={subscriptionStyles.factLabel}>
+                                {translate('sulu_ai_platform.subscription_status')}
+                            </span>
+                            <span className={classNames(subscriptionStyles.status, subscriptionStyles[status.skin])}>
+                                {status.label}
+                                {status.date && ' · ' + formatDate(status.date)}
+                            </span>
+                        </div>
+                        <div className={subscriptionStyles.fact}>
+                            <span className={subscriptionStyles.factLabel}>
+                                {translate('sulu_ai_platform.subscription_started_on')}
+                            </span>
+                            <span className={subscriptionStyles.factValue}>
+                                {formatDate(subscription.startedAt)}
+                            </span>
+                        </div>
+                    </div>
+                    {nextSubscription &&
+                        <p className={subscriptionStyles.note}>
+                            {translate('sulu_ai_platform.subscription_switches_to', {
+                                date: formatDate(nextSubscription.startedAt),
+                                plan: formatPlan(nextSubscription),
+                            })}
+                        </p>
+                    }
+                </section>
+            );
+        },
 
-        const {nextSubscription, subscription} = data;
+        renderCreditsCard() {
+            const data = this.data;
 
-        return (
-            <section className={subscriptionStyles.card}>
-                <div className={subscriptionStyles.cardHeader}>
-                    <h2>{translate('sulu_ai_platform.subscription_your_subscription')}</h2>
-                </div>
-                <div className={subscriptionStyles.facts}>
-                    <div className={subscriptionStyles.fact}>
-                        <span className={subscriptionStyles.factLabel}>
-                            {translate('sulu_ai_platform.subscription_plan')}
+            if (!data) {
+                return null;
+            }
+
+            const {credits, subscription} = data;
+            const usedPercentage = credits.included > 0
+                ? Math.min(100, (credits.used / credits.included) * 100)
+                : 100;
+
+            return (
+                <section className={subscriptionStyles.card}>
+                    <div className={subscriptionStyles.cardHeader}>
+                        <h2>{translate('sulu_ai_platform.subscription_credits_title')}</h2>
+                    </div>
+                    <div className={subscriptionStyles.creditsLeft}>
+                        <span className={subscriptionStyles.creditsLeftNumber}>
+                            {credits.remainingIncluded.toLocaleString()}
                         </span>
-                        <span className={subscriptionStyles.factValue}>
-                            {formatPlan(subscription)}
-                            {subscription.isTrial &&
-                                ' (' + translate('sulu_ai_platform.subscription_trial') + ')'
-                            }
+                        <span className={subscriptionStyles.creditsLeftText}>
+                            {translate('sulu_ai_platform.subscription_credits_left', {
+                                included: credits.included.toLocaleString(),
+                            })}
                         </span>
                     </div>
-                    <div className={subscriptionStyles.fact}>
-                        <span className={subscriptionStyles.factLabel}>
-                            {translate('sulu_ai_platform.subscription_status')}
-                        </span>
-                        <span className={classNames(subscriptionStyles.status, subscriptionStyles[status.skin])}>
-                            {status.label}
-                            {status.date && ' · ' + formatDate(status.date)}
-                        </span>
+                    <div className={subscriptionStyles.progressBar}>
+                        <div className={subscriptionStyles.progressBarFill} style={{width: usedPercentage + '%'}} />
                     </div>
-                    <div className={subscriptionStyles.fact}>
-                        <span className={subscriptionStyles.factLabel}>
-                            {translate('sulu_ai_platform.subscription_started_on')}
-                        </span>
-                        <span className={subscriptionStyles.factValue}>
-                            {formatDate(subscription.startedAt)}
-                        </span>
-                    </div>
-                </div>
-                {nextSubscription &&
-                    <p className={subscriptionStyles.note}>
-                        {translate('sulu_ai_platform.subscription_switches_to', {
-                            date: formatDate(nextSubscription.startedAt),
-                            plan: formatPlan(nextSubscription),
-                        })}
-                    </p>
-                }
-            </section>
-        );
-    }
-
-    renderCreditsCard() {
-        const data = this.data;
-
-        if (!data) {
-            return null;
-        }
-
-        const {credits, subscription} = data;
-        const usedPercentage = credits.included > 0
-            ? Math.min(100, (credits.used / credits.included) * 100)
-            : 100;
-
-        return (
-            <section className={subscriptionStyles.card}>
-                <div className={subscriptionStyles.cardHeader}>
-                    <h2>{translate('sulu_ai_platform.subscription_credits_title')}</h2>
-                </div>
-                <div className={subscriptionStyles.creditsLeft}>
-                    <span className={subscriptionStyles.creditsLeftNumber}>
-                        {credits.remainingIncluded.toLocaleString()}
-                    </span>
-                    <span className={subscriptionStyles.creditsLeftText}>
-                        {translate('sulu_ai_platform.subscription_credits_left', {
-                            included: credits.included.toLocaleString(),
-                        })}
-                    </span>
-                </div>
-                <div className={subscriptionStyles.progressBar}>
-                    <div className={subscriptionStyles.progressBarFill} style={{width: usedPercentage + '%'}} />
-                </div>
-                <div className={subscriptionStyles.progressLegend}>
-                    <span>
-                        {translate('sulu_ai_platform.subscription_credits_used', {
-                            used: credits.used.toLocaleString(),
-                        })}
-                    </span>
-                    {subscription.isActive && !subscription.scheduledCancellationAt &&
+                    <div className={subscriptionStyles.progressLegend}>
                         <span>
-                            {translate('sulu_ai_platform.subscription_renews_on') + ' ' + formatFirstOfNextMonth()}
+                            {translate('sulu_ai_platform.subscription_credits_used', {
+                                used: credits.used.toLocaleString(),
+                            })}
                         </span>
-                    }
+                        {subscription.isActive && !subscription.scheduledCancellationAt &&
+                            <span>
+                                {translate('sulu_ai_platform.subscription_renews_on') + ' ' + formatFirstOfNextMonth()}
+                            </span>
+                        }
+                    </div>
+                    <p className={subscriptionStyles.note}>
+                        {subscription.payAsYouGo
+                            ? translate('sulu_ai_platform.subscription_credits_note_pay_as_you_go')
+                            : translate('sulu_ai_platform.subscription_credits_note_included_only')
+                        }
+                    </p>
+                </section>
+            );
+        },
+
+        renderContactBox() {
+            const contactEmail = getSubscriptionConfig()?.contactEmail;
+
+            if (!contactEmail) {
+                return null;
+            }
+
+            return (
+                <section className={subscriptionStyles.contact}>
+                    <p>{translate('sulu_ai_platform.subscription_contact_text')}</p>
+                    <a className={subscriptionStyles.contactLink} href={'mailto:' + contactEmail}>
+                        {contactEmail}
+                    </a>
+                </section>
+            );
+        },
+
+        renderError() {
+            return (
+                <div className={subscriptionStyles.error}>
+                    <p>{translate('sulu_ai_platform.subscription_unavailable')}</p>
+                    <Button onClick={this.handleTryAgainClick} skin="secondary">
+                        {translate('sulu_admin.try_again')}
+                    </Button>
                 </div>
-                <p className={subscriptionStyles.note}>
-                    {subscription.payAsYouGo
-                        ? translate('sulu_ai_platform.subscription_credits_note_pay_as_you_go')
-                        : translate('sulu_ai_platform.subscription_credits_note_included_only')
-                    }
-                </p>
-            </section>
-        );
-    }
+            );
+        },
+    },
+    setup(self) {
+        extendObservable(self, {
+            data: undefined,
+            error: false,
+            loading: true,
+        });
 
-    renderContactBox() {
-        const contactEmail = getSubscriptionConfig()?.contactEmail;
+        self.handleTryAgainClick = action(() => {
+            self.load();
+        });
 
-        if (!contactEmail) {
-            return null;
-        }
+        self.load = action(() => {
+            const config = getSubscriptionConfig();
 
-        return (
-            <section className={subscriptionStyles.contact}>
-                <p>{translate('sulu_ai_platform.subscription_contact_text')}</p>
-                <a className={subscriptionStyles.contactLink} href={'mailto:' + contactEmail}>
-                    {contactEmail}
-                </a>
-            </section>
-        );
-    }
+            if (!config) {
+                self.error = true;
+                self.loading = false;
 
-    renderError() {
-        return (
-            <div className={subscriptionStyles.error}>
-                <p>{translate('sulu_ai_platform.subscription_unavailable')}</p>
-                <Button onClick={this.handleTryAgainClick} skin="secondary">
-                    {translate('sulu_admin.try_again')}
-                </Button>
-            </div>
-        );
-    }
+                return;
+            }
 
-    render() {
-        return (
-            <div className={subscriptionStyles.subscription}>
-                <h1 className={subscriptionStyles.title}>
-                    {translate('sulu_ai_platform.subscription')}
-                </h1>
-                <p className={subscriptionStyles.description}>
-                    {translate('sulu_ai_platform.subscription_description')}
-                </p>
-                {this.loading && <Loader />}
-                {!this.loading && this.error && this.renderError()}
-                {!this.loading && !this.error &&
-                    <Fragment>
-                        {this.renderSubscriptionCard()}
-                        {this.renderCreditsCard()}
-                    </Fragment>
-                }
-                {!this.loading && this.renderContactBox()}
-            </div>
-        );
-    }
-}
+            self.loading = true;
+            self.error = false;
+
+            Requester.get(symfonyRouting.generate(config.route))
+                .then(action((data) => {
+                    self.data = data;
+                    self.loading = false;
+                }))
+                .catch(action(() => {
+                    self.error = true;
+                    self.loading = false;
+                }));
+        });
+    },
+});
 
 export default withToolbar(Subscription, function() {
     return {};

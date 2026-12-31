@@ -12,8 +12,7 @@ jest.mock('sulu-admin-bundle/services', () => ({
 const MEDIA_URL = '/admin/media/redirect/media/:id';
 
 const mockFetch = (status: number) => {
-    // eslint-disable-next-line no-undef
-    global.fetch = jest.fn(() =>
+    (global.fetch as jest.Mock) = jest.fn(() =>
         Promise.resolve({
             status,
             json: () => Promise.resolve(),
@@ -22,7 +21,7 @@ const mockFetch = (status: number) => {
 };
 
 beforeEach(() => {
-    ResourceRequester.get.mockReset();
+    (ResourceRequester.get as jest.Mock).mockReset();
 });
 
 test('Render a single image if an id is given', () => {
@@ -52,7 +51,7 @@ test('Render nothing if a wrong type of value is given', () => {
 test('Render MimeTypeIndicator if image isn\'t available', async() => {
     const mediaSelectionBlockPreviewTransformer = new MediaSelectionBlockPreviewTransformer(MEDIA_URL);
     mockFetch(404);
-    ResourceRequester.get.mockImplementation((resourceKey, options) => {
+    (ResourceRequester.get as jest.Mock).mockImplementation((resourceKey, options) => {
         return Promise.resolve({id: options.id, mimeType: 'application/vnd.ms-excel'});
     });
 

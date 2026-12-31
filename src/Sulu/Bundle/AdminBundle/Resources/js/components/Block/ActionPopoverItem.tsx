@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import actionPopoverItemStyles from './actionPopoverItem.scss';
 
@@ -9,35 +10,35 @@ type Props = {
     onClick: (index: number) => void,
 };
 
-export default class ActionPopoverItem extends React.PureComponent<Props> {
-    handleClick = () => {
-        const {index, onClick} = this.props;
+export default extendable(function ActionPopoverItem(props: Props, self) {
+    const {
+        icon,
+        index,
+        label,
+    } = props;
 
-        onClick(index);
-    };
+    return (
+        <li key={index}>
+            <button
+                className={actionPopoverItemStyles.action}
+                onClick={self.handleClick}
+                type="button"
+            >
+                <Icon
+                    className={actionPopoverItemStyles.icon}
+                    name={icon}
+                />
+                {label}
+            </button>
+        </li>
 
-    render() {
-        const {
-            icon,
-            index,
-            label,
-        } = this.props;
+    );
+}, {
+    setup(self) {
+        self.handleClick = () => {
+            const {index, onClick} = self.props;
 
-        return (
-            <li key={index}>
-                <button
-                    className={actionPopoverItemStyles.action}
-                    onClick={this.handleClick}
-                    type="button"
-                >
-                    <Icon
-                        className={actionPopoverItemStyles.icon}
-                        name={icon}
-                    />
-                    {label}
-                </button>
-            </li>
-
-        );
-    }
-}
+            onClick(index);
+        };
+    },
+});

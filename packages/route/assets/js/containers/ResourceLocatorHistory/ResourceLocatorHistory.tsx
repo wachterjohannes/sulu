@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {translate} from 'sulu-admin-bundle/utils/Translator';
 import Button from 'sulu-admin-bundle/components/Button';
 import Dialog from 'sulu-admin-bundle/components/Dialog';
@@ -16,107 +16,122 @@ type Props = {
     resourceKey: string,
 };
 
-@observer
-class ResourceLocatorHistory extends React.Component<Props> {
-    resourceListStore: ResourceListStore | null | undefined;
-    @observable open = false;
-    @observable showDeleteWarning = false;
-    deleteId: string | null | undefined | number;
+type Self = {
+    resourceListStore: ResourceListStore | null | undefined,
+    open: boolean,
+    showDeleteWarning: boolean,
+    deleteId: string | null | undefined | number,
+    handleButtonClick: () => void,
+    handleOverlayConfirm: () => void,
+    handleOverlayClose: () => void,
+    handleDeleteClick: (id: string | number) => void,
+    handleDeleteCancel: () => void,
+    handleDeleteConfirm: () => void,
+};
 
-    @action handleButtonClick = () => {
-        const {options, resourceKey} = this.props;
-        this.resourceListStore = new ResourceListStore(resourceKey, {...options});
-        this.open = true;
-    };
+const ResourceLocatorHistory = extendable(function ResourceLocatorHistory({disabled}: Props, self: Self) {
+    const {resourceListStore} = self;
 
-    @action handleOverlayConfirm = () => {
-        this.open = false;
-    };
+    const historyRoutes = resourceListStore ? resourceListStore.data : [];
 
-    @action handleOverlayClose = () => {
-        this.open = false;
-    };
+    return (
+        <Fragment>
+            <Button disabled={disabled} icon="su-process" onClick={self.handleButtonClick} skin="link">
+                {translate('sulu_admin.show_history')}
+            </Button>
+            <Overlay
+                confirmText={translate('sulu_admin.ok')}
+                onClose={self.handleOverlayClose}
+                onConfirm={self.handleOverlayConfirm}
+                open={self.open}
+                size="small"
+                title={translate('sulu_admin.history')}
+            >
+                {!self.resourceListStore || self.resourceListStore.loading
+                    ? <div className={resourceLocatorHistoryStyles.loader}>
+                        <Loader />
+                    </div>
+                    : <div className={resourceLocatorHistoryStyles.resourceLocatorHistoryOverlay}>
+                        <Table buttons={[{icon: 'su-trash-alt', onClick: self.handleDeleteClick}]}>
+                            <Table.Header>
+                                <Table.HeaderCell>{translate('sulu_admin.url')}</Table.HeaderCell>
+                            </Table.Header>
+                            <Table.Body>
+                                {historyRoutes.map((historyRoute) => (
+                                    <Table.Row id={historyRoute.id} key={historyRoute.id}>
+                                        <Table.Cell>{historyRoute.slug}</Table.Cell>
+                                    </Table.Row>
+                                ))}
+                            </Table.Body>
+                        </Table>
+                    </div>
+                }
+            </Overlay>
+            <Dialog
+                cancelText={translate('sulu_admin.cancel')}
+                confirmLoading={resourceListStore ? resourceListStore.deleting : false}
+                confirmText={translate('sulu_admin.ok')}
+                onCancel={self.handleDeleteCancel}
+                onConfirm={self.handleDeleteConfirm}
+                open={self.showDeleteWarning}
+                title={translate('sulu_admin.delete')}
+            >
+                {translate('sulu_admin.resource_locator_history_delete_warning')}
+            </Dialog>
+        </Fragment>
+    );
+}, {
+    setup(self) {
+        self.handleButtonClick = action(() => {
+            const {options, resourceKey} = self.props;
+            self.resourceListStore = new ResourceListStore(resourceKey, {...options});
+            self.open = true;
+        });
 
-    @action handleDeleteClick = (id: string | number) => {
-        this.showDeleteWarning = true;
-        this.deleteId = id;
-    };
+        self.handleOverlayConfirm = action(() => {
+            self.open = false;
+        });
 
-    @action handleDeleteCancel = () => {
-        this.showDeleteWarning = false;
-        this.deleteId = undefined;
-    };
+        self.handleOverlayClose = action(() => {
+            self.open = false;
+        });
 
-    @action handleDeleteConfirm = () => {
-        if (!this.deleteId) {
-            throw new Error('The "deleteId" has not been set! This should not happen and is likely a bug!');
-        }
+        self.handleDeleteClick = action((id) => {
+            self.showDeleteWarning = true;
+            self.deleteId = id;
+        });
 
-        if (!this.resourceListStore) {
-            throw new Error(
-                'The ResourceListStore has not been initialized yet! This should not happen and is likely a bug.'
-            );
-        }
+        self.handleDeleteCancel = action(() => {
+            self.showDeleteWarning = false;
+            self.deleteId = undefined;
+        });
 
-        this.resourceListStore.deleteList([this.deleteId]).then(action(() => {
-            this.showDeleteWarning = false;
-            this.deleteId = undefined;
-        }));
-    };
+        self.handleDeleteConfirm = action(() => {
+            if (!self.deleteId) {
+                throw new Error('The "deleteId" has not been set! This should not happen and is likely a bug!');
+            }
 
-    render() {
-        const {resourceListStore, props} = this;
-        const {disabled} = props;
+            if (!self.resourceListStore) {
+                throw new Error(
+                    'The ResourceListStore has not been initialized yet! This should not happen and is likely a bug.'
+                );
+            }
 
-        const historyRoutes = resourceListStore ? resourceListStore.data : [];
+            self.resourceListStore.deleteList([self.deleteId]).then(action(() => {
+                self.showDeleteWarning = false;
+                self.deleteId = undefined;
+            }));
+        });
+    },
+    methods: {
+        open: false,
+        showDeleteWarning: false,
+    },
+});
 
-        return (
-            <Fragment>
-                <Button disabled={disabled} icon="su-process" onClick={this.handleButtonClick} skin="link">
-                    {translate('sulu_admin.show_history')}
-                </Button>
-                <Overlay
-                    confirmText={translate('sulu_admin.ok')}
-                    onClose={this.handleOverlayClose}
-                    onConfirm={this.handleOverlayConfirm}
-                    open={this.open}
-                    size="small"
-                    title={translate('sulu_admin.history')}
-                >
-                    {!this.resourceListStore || this.resourceListStore.loading
-                        ? <div className={resourceLocatorHistoryStyles.loader}>
-                            <Loader />
-                        </div>
-                        : <div className={resourceLocatorHistoryStyles.resourceLocatorHistoryOverlay}>
-                            <Table buttons={[{icon: 'su-trash-alt', onClick: this.handleDeleteClick}]}>
-                                <Table.Header>
-                                    <Table.HeaderCell>{translate('sulu_admin.url')}</Table.HeaderCell>
-                                </Table.Header>
-                                <Table.Body>
-                                    {historyRoutes.map((historyRoute) => (
-                                        <Table.Row id={historyRoute.id} key={historyRoute.id}>
-                                            <Table.Cell>{historyRoute.slug}</Table.Cell>
-                                        </Table.Row>
-                                    ))}
-                                </Table.Body>
-                            </Table>
-                        </div>
-                    }
-                </Overlay>
-                <Dialog
-                    cancelText={translate('sulu_admin.cancel')}
-                    confirmLoading={resourceListStore ? resourceListStore.deleting : false}
-                    confirmText={translate('sulu_admin.ok')}
-                    onCancel={this.handleDeleteCancel}
-                    onConfirm={this.handleDeleteConfirm}
-                    open={this.showDeleteWarning}
-                    title={translate('sulu_admin.delete')}
-                >
-                    {translate('sulu_admin.resource_locator_history_delete_warning')}
-                </Dialog>
-            </Fragment>
-        );
-    }
-}
+decorate(ResourceLocatorHistory, {
+    open: observable,
+    showDeleteWarning: observable,
+});
 
 export default ResourceLocatorHistory;

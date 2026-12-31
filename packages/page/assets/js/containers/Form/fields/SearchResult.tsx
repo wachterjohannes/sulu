@@ -1,66 +1,67 @@
 import React from 'react';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import SearchResultComponent from '../../../components/SearchResult';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 
-@observer
-class SearchResult extends React.Component<FieldTypeProps<undefined>> {
-    extractUrl(url?: any): string {
-        if (typeof url === 'string') {
-            return url;
-        }
+type Self = {
+    extractUrl(url?: any): string,
+    extractUrlFromPageTreeRoute(url: Record<string, any>): string,
+};
 
-        if (url === undefined) {
-            return '';
-        }
+export default extendable(function SearchResult({formInspector}: FieldTypeProps<undefined>, self: Self) {
+    const locale = formInspector.locale ? formInspector.locale.get() : undefined;
 
-        if (typeof url === 'object') {
-            return this.extractUrlFromPageTreeRoute(url);
-        }
+    const description = formInspector.getValueByPath('/seo/description');
+    const title = formInspector.getValueByPath('/seo/title');
+    const url = self.extractUrl(formInspector.getValueByPath('/url'));
 
-        throw new Error('If "url" is defined it must be a string or a object following page tree structure!');
+    if (title !== undefined && typeof title !== 'string') {
+        throw new Error('If "title" is defined it must be a string!');
     }
 
-    extractUrlFromPageTreeRoute(url: Record<string, any>): string {
-        let urlPath = '';
-
-        if (typeof url.page === 'object'
-            && typeof url.page.path === 'string'
-        ) {
-            urlPath += url.page.path;
-        }
-
-        if (typeof url.suffix === 'string') {
-            urlPath += url.suffix;
-        }
-
-        return urlPath;
+    if (description !== undefined && typeof description !== 'string') {
+        throw new Error('If description is defined it must be a string!');
     }
 
-    render() {
-        const {formInspector} = this.props;
-        const locale = formInspector.locale ? formInspector.locale.get() : undefined;
+    return (
+        <SearchResultComponent
+            description={description}
+            title={title}
+            url={'www.example.org' + (locale ? '/' + locale : '') + (url ? url : '')}
+        />
+    );
+}, {
+    methods: {
+        extractUrl(url?: any): string {
+            if (typeof url === 'string') {
+                return url;
+            }
 
-        const description = formInspector.getValueByPath('/seo/description');
-        const title = formInspector.getValueByPath('/seo/title');
-        const url = this.extractUrl(formInspector.getValueByPath('/url'));
+            if (url === undefined) {
+                return '';
+            }
 
-        if (title !== undefined && typeof title !== 'string') {
-            throw new Error('If "title" is defined it must be a string!');
-        }
+            if (typeof url === 'object') {
+                return this.extractUrlFromPageTreeRoute(url);
+            }
 
-        if (description !== undefined && typeof description !== 'string') {
-            throw new Error('If description is defined it must be a string!');
-        }
+            throw new Error('If "url" is defined it must be a string or a object following page tree structure!');
+        },
 
-        return (
-            <SearchResultComponent
-                description={description}
-                title={title}
-                url={'www.example.org' + (locale ? '/' + locale : '') + (url ? url : '')}
-            />
-        );
-    }
-}
+        extractUrlFromPageTreeRoute(url: Record<string, any>): string {
+            let urlPath = '';
 
-export default SearchResult;
+            if (typeof url.page === 'object'
+                && typeof url.page.path === 'string'
+            ) {
+                urlPath += url.page.path;
+            }
+
+            if (typeof url.suffix === 'string') {
+                urlPath += url.suffix;
+            }
+
+            return urlPath;
+        },
+    },
+});

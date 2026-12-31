@@ -1,6 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
-import {extendable} from '../../compat/extendable';
+import {extendableGeneric} from '../../compat/extendable';
 import Switch from '../Switch';
 import checkboxStyles from './checkbox.scss';
 import type {SwitchProps} from '../Switch';
@@ -15,7 +15,7 @@ type Props<T> = Omit<SwitchProps<T>, 'className' | 'onChange' | 'size' | 'skin' 
 
 const CHECKED_ICON = 'su-check';
 
-export default extendable(function Checkbox<T extends string | number>({
+export default extendableGeneric(function Checkbox<T extends string | number>({
     size,
     skin,
     name,

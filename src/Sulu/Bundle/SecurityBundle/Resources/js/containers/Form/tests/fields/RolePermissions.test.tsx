@@ -81,7 +81,7 @@ test('Pass system prop correctly to component', () => {
         )
     );
 
-    webspaceStore.getWebspace.mockImplementation((webspaceKey) => {
+    (webspaceStore.getWebspace as jest.Mock).mockImplementation((webspaceKey) => {
         if (webspaceKey === 'test') {
             return {
                 key: 'test',
@@ -93,7 +93,7 @@ test('Pass system prop correctly to component', () => {
         }
     });
 
-    webspaceStore.hasWebspace.mockImplementation((webspaceKey) => {
+    (webspaceStore.hasWebspace as jest.Mock).mockImplementation((webspaceKey) => {
         if (webspaceKey === 'test') {
             return true;
         }
@@ -136,4 +136,20 @@ test('Pass onChange and onFinish props correctly to component', () => {
 
     expect(changeSpy).toHaveBeenCalledWith({});
     expect(finishSpy).toHaveBeenCalledWith();
+});
+
+test('Call handleChange of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomRolePermissions extends RolePermissions {
+        handleChange = overrideSpy;
+    }
+
+    const formInspector = new FormInspector(
+        new ResourceFormStore(new ResourceStore('test'), 'snippets', {resourceKey: 'snippets'})
+    );
+
+    render(<CustomRolePermissions {...fieldTypeDefaultProps} formInspector={formInspector} />);
+    RolePermissionsContainerMock.mock.calls[0][0].onChange({});
+
+    expect(overrideSpy).toHaveBeenCalledWith({});
 });

@@ -5,6 +5,8 @@ import SingleSelect from '../../../components/SingleSelect';
 import AbstractFieldFilterType from './AbstractFieldFilterType';
 import numberFieldFilterTypeStyles from './numberFieldFilterType.scss';
 
+// the input returns the number as string
+type NumberFilterValue = {[key: string]: number | string | null | undefined};
 
 const operatorMapping = {
     lt: '<',
@@ -12,7 +14,7 @@ const operatorMapping = {
     gt: '>',
 };
 
-function getOperatorFromValue(value?: {[key: string]: number | null | undefined} | null | undefined) {
+function getOperatorFromValue(value?: NumberFilterValue | null | undefined) {
     const valueKeys = value ? Object.keys(value) : [];
 
     if (valueKeys.length > 1) {
@@ -22,7 +24,7 @@ function getOperatorFromValue(value?: {[key: string]: number | null | undefined}
     return valueKeys[0];
 }
 
-function getNumberFromValue(value?: {[key: string]: number | null | undefined} | null | undefined) {
+function getNumberFromValue(value?: NumberFilterValue | null | undefined) {
     if (!value) {
         return undefined;
     }
@@ -30,11 +32,11 @@ function getNumberFromValue(value?: {[key: string]: number | null | undefined} |
     return value[getOperatorFromValue(value)];
 }
 
-class NumberFieldFilterType extends AbstractFieldFilterType<{[key: string]: number | null | undefined} | null | undefined> {
+class NumberFieldFilterType extends AbstractFieldFilterType<NumberFilterValue | null | undefined> {
     constructor(
-        onChange: (value?: {[key: string]: number | null | undefined} | null | undefined) => void,
+        onChange: (value?: NumberFilterValue | null | undefined) => void,
         parameters?: {[key: string]: unknown} | null | undefined,
-        value?: {[key: string]: number | null | undefined} | null | undefined
+        value?: NumberFilterValue | null | undefined
     ) {
         super(onChange, parameters, value);
 
@@ -89,7 +91,7 @@ class NumberFieldFilterType extends AbstractFieldFilterType<{[key: string]: numb
         );
     }
 
-    getValueNode(value?: {[key: string]: number | null | undefined} | null | undefined) {
+    getValueNode(value?: NumberFilterValue | null | undefined) {
         return Promise.resolve(
             (operatorMapping[getOperatorFromValue(value)] || '') + ' ' + (getNumberFromValue(value) || '')
         );

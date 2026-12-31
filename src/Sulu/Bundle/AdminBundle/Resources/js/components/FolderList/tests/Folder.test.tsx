@@ -44,7 +44,7 @@ test('Call clickhandler when clicking on the folder', async() => {
     );
 
     const folder = screen.queryByText('This is a folder');
-    await user.click(folder);
+    await user.click(folder!);
 
     expect(clickSpy).toHaveBeenCalledWith(folderId);
 });

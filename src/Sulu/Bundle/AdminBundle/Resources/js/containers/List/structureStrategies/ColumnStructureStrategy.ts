@@ -119,7 +119,7 @@ export default class ColumnStructureStrategy implements StructureStrategyInterfa
             this.rawData.set(parentId, column);
         }
 
-        column.push(item);
+        column.push(item as ColumnItem);
 
         if (!item._embedded) {
             return;
@@ -130,7 +130,6 @@ export default class ColumnStructureStrategy implements StructureStrategyInterfa
 
         if (isArrayLike(childItems) && !this.rawData.has(item.id)) {
             this.rawData.set(item.id, []);
-            // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
             childItems.forEach((childItem) => {
                 this.addItem(childItem, item.id);
             });

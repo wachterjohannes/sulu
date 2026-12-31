@@ -218,3 +218,28 @@ test('Remove query when clear icon is clicked', async() => {
     expect(searchSpy).toHaveBeenCalledWith();
     expect(queryChangeSpy).toHaveBeenCalledWith(undefined);
 });
+
+test('Call handleQueryChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomSearchField extends SearchField {
+        handleQueryChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const searchSpy = jest.fn();
+
+    render(
+        <CustomSearchField
+            onQueryChange={jest.fn()}
+            onSearch={searchSpy}
+            onSearchResourceChange={jest.fn()}
+            query="Test"
+            resourceKey={undefined}
+            searchResources={undefined}
+        />
+    );
+
+    await user.type(screen.getByRole('textbox'), 'a');
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

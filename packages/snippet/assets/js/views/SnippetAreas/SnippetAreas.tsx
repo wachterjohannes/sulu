@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Button, Dialog, Loader, Table} from 'sulu-admin-bundle/components';
 import {SingleListOverlay, withToolbar} from 'sulu-admin-bundle/containers';
 import {translate} from 'sulu-admin-bundle/utils';
@@ -10,17 +10,163 @@ import SnippetAreaStore from './stores/SnippetAreaStore';
 import snippetAreasStyles from './snippetAreas.scss';
 import type {ViewProps} from 'sulu-admin-bundle/containers';
 
-@observer
-class SnippetAreas extends React.Component<ViewProps> {
-    @observable openedAreaKey: string | null | undefined = undefined;
-    snippetAreaStore: SnippetAreaStore;
-    @observable deleteAreaKey: string | null | undefined = undefined;
-    cacheClearToolbarAction: CacheClearToolbarAction;
+type Self = {
+    openedAreaKey: string | null | undefined,
+    snippetAreaStore: SnippetAreaStore,
+    deleteAreaKey: string | null | undefined,
+    cacheClearToolbarAction: CacheClearToolbarAction,
+    handleSnippetClick: (snippetUuid: string) => void,
+    handleAddClick: (areaKey: string) => void,
+    handleListOverlayClose: () => void,
+    handleListOverlayConfirm: (snippet: Record<string, any>) => void,
+    handleDeleteClick: (areaKey: string) => void,
+    handleDeleteDialogConfirm: () => void,
+    handleDeleteDialogCancel: () => void,
+};
 
-    constructor(props: ViewProps) {
-        super(props);
+const SnippetAreas = extendable(function SnippetAreas(props: ViewProps, self: Self) {
+    if (self.snippetAreaStore.loading) {
+        return <Loader />;
+    }
 
-        const {router} = this.props;
+    if (self.snippetAreaStore.forbidden) {
+        return <Hint icon="su-lock" title={translate('sulu_admin.no_permissions')} />;
+    }
+
+    if (self.snippetAreaStore.unexpectedError) {
+        return <Hint icon="su-exclamation-triangle" title={translate('sulu_admin.unexpected_error')} />;
+    }
+
+    const {
+        attributes: {
+            locale,
+        },
+    } = props.router;
+
+    return (
+        <Fragment>
+            <Table skin="light">
+                <Table.Header>
+                    <Table.HeaderCell>{translate('sulu_snippet.snippet_area')}</Table.HeaderCell>
+                    <Table.HeaderCell>{translate('sulu_snippet.snippet')}</Table.HeaderCell>
+                </Table.Header>
+                <Table.Body>
+                    {Object.keys(self.snippetAreaStore.snippetAreas).map((areaKey) => {
+                        const {snippetTitle, snippetUuid, key, title} = self.snippetAreaStore.snippetAreas[areaKey];
+
+                        return (
+                            <Table.Row key={key}>
+                                <Table.Cell>
+                                    {title}
+                                </Table.Cell>
+                                <Table.Cell>
+                                    {snippetUuid
+                                        ? <Fragment>
+                                            <Button
+                                                className={snippetAreasStyles.titleButton}
+                                                onClick={self.handleSnippetClick}
+                                                skin="text"
+                                                value={snippetUuid}
+                                            >
+                                                {snippetTitle}
+                                            </Button>
+                                            <Button
+                                                className={snippetAreasStyles.deleteButton}
+                                                icon="su-trash-alt"
+                                                onClick={self.handleDeleteClick}
+                                                skin="link"
+                                                value={key}
+                                            />
+                                        </Fragment>
+                                        : <Button
+                                            className={snippetAreasStyles.addButton}
+                                            icon="su-plus-circle"
+                                            onClick={self.handleAddClick}
+                                            skin="link"
+                                            value={key}
+                                        />
+                                    }
+                                </Table.Cell>
+                            </Table.Row>
+                        );
+                    })}
+                </Table.Body>
+            </Table>
+            <SingleListOverlay
+                adapter="table"
+                confirmLoading={self.snippetAreaStore.saving}
+                key={self.openedAreaKey}
+                listKey="snippets"
+                locale={observable.box(locale as string)}
+                onClose={self.handleListOverlayClose}
+                onConfirm={self.handleListOverlayConfirm}
+                open={!!self.openedAreaKey}
+                options={{areas: self.openedAreaKey}}
+                resourceKey="snippets"
+                title={translate('sulu_snippet.selection_overlay_title')}
+            />
+            <Dialog
+                cancelText={translate('sulu_admin.cancel')}
+                confirmLoading={self.snippetAreaStore.deleting}
+                confirmText={translate('sulu_admin.ok')}
+                onCancel={self.handleDeleteDialogCancel}
+                onConfirm={self.handleDeleteDialogConfirm}
+                open={!!self.deleteAreaKey}
+                title={translate('sulu_admin.delete_warning_title')}
+            >
+                {translate('sulu_admin.delete_warning_text')}
+            </Dialog>
+            {self.cacheClearToolbarAction.getNode()}
+        </Fragment>
+    );
+}, {
+    setup(self) {
+        self.handleSnippetClick = action((snippetUuid) => {
+            const {router, route} = self.props;
+            const {snippetEditView} = route.options;
+
+            router.navigate(snippetEditView, {id: snippetUuid});
+        });
+
+        self.handleAddClick = action((areaKey) => {
+            self.openedAreaKey = areaKey;
+        });
+
+        self.handleListOverlayClose = action(() => {
+            self.openedAreaKey = undefined;
+        });
+
+        self.handleListOverlayConfirm = action((snippet) => {
+            if (!self.openedAreaKey) {
+                throw new Error(
+                    'The snippet area for saving has not been defined! This should not happen and is likely a bug.'
+                );
+            }
+
+            self.snippetAreaStore.save(self.openedAreaKey, snippet.id).then(action(() => {
+                self.openedAreaKey = undefined;
+            }));
+        });
+
+        self.handleDeleteClick = action((areaKey) => {
+            self.deleteAreaKey = areaKey;
+        });
+
+        self.handleDeleteDialogConfirm = () => {
+            if (!self.deleteAreaKey) {
+                throw new Error('The area to delete has not been set! This should not happen and is likely a bug.');
+            }
+
+            self.snippetAreaStore.delete(self.deleteAreaKey).then(action(() => {
+                self.deleteAreaKey = undefined;
+            }));
+        };
+
+        self.handleDeleteDialogCancel = action(() => {
+            self.deleteAreaKey = undefined;
+        });
+
+        const {router} = self.props;
         const {
             attributes: {
                 webspace,
@@ -31,154 +177,21 @@ class SnippetAreas extends React.Component<ViewProps> {
             throw new Error('The "webspace" router attribute must be a string!');
         }
 
-        this.snippetAreaStore = new SnippetAreaStore(webspace);
-        this.cacheClearToolbarAction = new CacheClearToolbarAction(webspace);
-    }
+        self.snippetAreaStore = new SnippetAreaStore(webspace);
+        self.cacheClearToolbarAction = new CacheClearToolbarAction(webspace);
+    },
+    methods: {
+        openedAreaKey: undefined,
+        deleteAreaKey: undefined,
+    },
+});
 
-    @action handleSnippetClick = (snippetUuid: string) => {
-        const {router, route} = this.props;
-        const {snippetEditView} = route.options;
+decorate(SnippetAreas, {
+    openedAreaKey: observable,
+    deleteAreaKey: observable,
+});
 
-        router.navigate(snippetEditView, {id: snippetUuid});
-    };
-
-    @action handleAddClick = (areaKey: string) => {
-        this.openedAreaKey = areaKey;
-    };
-
-    @action handleListOverlayClose = () => {
-        this.openedAreaKey = undefined;
-    };
-
-    @action handleListOverlayConfirm = (snippet: Record<string, any>) => {
-        if (!this.openedAreaKey) {
-            throw new Error(
-                'The snippet area for saving has not been defined! This should not happen and is likely a bug.'
-            );
-        }
-
-        this.snippetAreaStore.save(this.openedAreaKey, snippet.id).then(action(() => {
-            this.openedAreaKey = undefined;
-        }));
-    };
-
-    @action handleDeleteClick = (areaKey: string) => {
-        this.deleteAreaKey = areaKey;
-    };
-
-    handleDeleteDialogConfirm = () => {
-        if (!this.deleteAreaKey) {
-            throw new Error('The area to delete has not been set! This should not happen and is likely a bug.');
-        }
-
-        this.snippetAreaStore.delete(this.deleteAreaKey).then(action(() => {
-            this.deleteAreaKey = undefined;
-        }));
-    };
-
-    @action handleDeleteDialogCancel = () => {
-        this.deleteAreaKey = undefined;
-    };
-
-    render() {
-        if (this.snippetAreaStore.loading) {
-            return <Loader />;
-        }
-
-        if (this.snippetAreaStore.forbidden) {
-            return <Hint icon="su-lock" title={translate('sulu_admin.no_permissions')} />;
-        }
-
-        if (this.snippetAreaStore.unexpectedError) {
-            return <Hint icon="su-exclamation-triangle" title={translate('sulu_admin.unexpected_error')} />;
-        }
-
-        const {
-            attributes: {
-                locale,
-            },
-        } = this.props.router;
-
-        return (
-            <Fragment>
-                <Table skin="light">
-                    <Table.Header>
-                        <Table.HeaderCell>{translate('sulu_snippet.snippet_area')}</Table.HeaderCell>
-                        <Table.HeaderCell>{translate('sulu_snippet.snippet')}</Table.HeaderCell>
-                    </Table.Header>
-                    <Table.Body>
-                        {Object.keys(this.snippetAreaStore.snippetAreas).map((areaKey) => {
-                            const {snippetTitle, snippetUuid, key, title} = this.snippetAreaStore.snippetAreas[areaKey];
-
-                            return (
-                                <Table.Row key={key}>
-                                    <Table.Cell>
-                                        {title}
-                                    </Table.Cell>
-                                    <Table.Cell>
-                                        {snippetUuid
-                                            ? <Fragment>
-                                                <Button
-                                                    className={snippetAreasStyles.titleButton}
-                                                    onClick={this.handleSnippetClick}
-                                                    skin="text"
-                                                    value={snippetUuid}
-                                                >
-                                                    {snippetTitle}
-                                                </Button>
-                                                <Button
-                                                    className={snippetAreasStyles.deleteButton}
-                                                    icon="su-trash-alt"
-                                                    onClick={this.handleDeleteClick}
-                                                    skin="link"
-                                                    value={key}
-                                                />
-                                            </Fragment>
-                                            : <Button
-                                                className={snippetAreasStyles.addButton}
-                                                icon="su-plus-circle"
-                                                onClick={this.handleAddClick}
-                                                skin="link"
-                                                value={key}
-                                            />
-                                        }
-                                    </Table.Cell>
-                                </Table.Row>
-                            );
-                        })}
-                    </Table.Body>
-                </Table>
-                <SingleListOverlay
-                    adapter="table"
-                    confirmLoading={this.snippetAreaStore.saving}
-                    key={this.openedAreaKey}
-                    listKey="snippets"
-                    locale={observable.box(locale)}
-                    onClose={this.handleListOverlayClose}
-                    onConfirm={this.handleListOverlayConfirm}
-                    open={!!this.openedAreaKey}
-                    options={{areas: this.openedAreaKey}}
-                    resourceKey="snippets"
-                    title={translate('sulu_snippet.selection_overlay_title')}
-                />
-                <Dialog
-                    cancelText={translate('sulu_admin.cancel')}
-                    confirmLoading={this.snippetAreaStore.deleting}
-                    confirmText={translate('sulu_admin.ok')}
-                    onCancel={this.handleDeleteDialogCancel}
-                    onConfirm={this.handleDeleteDialogConfirm}
-                    open={!!this.deleteAreaKey}
-                    title={translate('sulu_admin.delete_warning_title')}
-                >
-                    {translate('sulu_admin.delete_warning_text')}
-                </Dialog>
-                {this.cacheClearToolbarAction.getNode()}
-            </Fragment>
-        );
-    }
-}
-
-export default withToolbar(SnippetAreas, function() {
+export default withToolbar(SnippetAreas, function(this: Self & {props: ViewProps}) {
     return {
         items: [
             this.cacheClearToolbarAction.getToolbarItemConfig(),

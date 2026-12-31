@@ -1,7 +1,7 @@
 import AbstractListToolbarAction from '../toolbarActions/AbstractListToolbarAction';
 
 class ListToolbarActionRegistry {
-    toolbarActions: {[name: string]: Class<AbstractListToolbarAction>} = {};
+    toolbarActions: {[name: string]: typeof AbstractListToolbarAction} = {};
 
     constructor() {
         this.clear();
@@ -11,7 +11,7 @@ class ListToolbarActionRegistry {
         this.toolbarActions = {};
     }
 
-    add(name: string, item: Class<AbstractListToolbarAction>) {
+    add(name: string, item: typeof AbstractListToolbarAction) {
         if (name in this.toolbarActions) {
             throw new Error('The key "' + name + '" has already been used for another ToolbarAction!');
         }

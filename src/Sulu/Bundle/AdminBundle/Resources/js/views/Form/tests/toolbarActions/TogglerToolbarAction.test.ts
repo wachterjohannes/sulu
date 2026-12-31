@@ -135,14 +135,13 @@ test.each([
     'Call ResourceRequester with correct parameters when resource is not activated and toggler is clicked',
     (action, property, resourceKey) => {
         const promise = Promise.resolve({[property]: true});
-        ResourceRequester.post.mockReturnValue(promise);
+        (ResourceRequester.post as jest.Mock).mockReturnValue(promise);
 
         const toolbarAction = createTogglerToolbarAction(resourceKey, {label: 'Test', property, activate: action});
         toolbarAction.resourceFormStore.resourceStore.loading = false;
         toolbarAction.resourceFormStore.resourceStore.data.id = 1234;
         toolbarAction.resourceFormStore.resourceStore.data[property] = false;
-        // @ts-ignore
-        toolbarAction.resourceFormStore.resourceStore.locale = 'de';
+        (toolbarAction.resourceFormStore.resourceStore as any).locale = 'de';
 
         const toolbarItemConfig = toolbarAction.getToolbarItemConfig();
         if (!toolbarItemConfig) {
@@ -170,14 +169,13 @@ test.each([
     'Call ResourceRequester with correct parameters when resource is already activated and toggler is clicked',
     (action, property, resourceKey) => {
         const promise = Promise.resolve({[property]: false});
-        ResourceRequester.post.mockReturnValue(promise);
+        (ResourceRequester.post as jest.Mock).mockReturnValue(promise);
 
         const toolbarAction = createTogglerToolbarAction(resourceKey, {label: 'Test', property, deactivate: action});
         toolbarAction.resourceFormStore.resourceStore.loading = false;
         toolbarAction.resourceFormStore.resourceStore.data.id = 1234;
         toolbarAction.resourceFormStore.resourceStore.data[property] = true;
-        // @ts-ignore
-        toolbarAction.resourceFormStore.resourceStore.locale = 'de';
+        (toolbarAction.resourceFormStore.resourceStore as any).locale = 'de';
 
         const toolbarItemConfig = toolbarAction.getToolbarItemConfig();
         if (!toolbarItemConfig) {
@@ -200,7 +198,7 @@ test.each([
 
 test('Return item config with loading toggler during request', () => {
     const publishPromise = Promise.resolve({published: true});
-    ResourceRequester.post.mockReturnValue(publishPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(publishPromise);
 
     const toolbarAction = createTogglerToolbarAction(
         'test',
@@ -233,7 +231,7 @@ test('Return item config with loading toggler during request', () => {
 
 test('Push error to form view on failed request', (done) => {
     const publishPromise = Promise.reject();
-    ResourceRequester.post.mockReturnValue(publishPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(publishPromise);
 
     const toolbarAction = createTogglerToolbarAction(
         'test',

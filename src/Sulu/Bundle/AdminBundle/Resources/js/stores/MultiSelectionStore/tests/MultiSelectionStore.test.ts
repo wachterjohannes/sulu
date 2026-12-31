@@ -15,7 +15,7 @@ test('Should load items with correct paramters when being constructed', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore(
         'snippets',
@@ -44,7 +44,7 @@ test('Should load items with correct paramters when being constructed', () => {
 });
 
 test('Should not load items but replace current selection with empty array when no itemIds are given', () => {
-    const selectionStore = new MultiSelectionStore('snippets', [], observable.box('en'));
+    const selectionStore = new MultiSelectionStore<number>('snippets', [], observable.box('en'));
     selectionStore.items = [{id: 1}];
 
     selectionStore.loadItems(undefined);
@@ -55,14 +55,14 @@ test('Should not load items but replace current selection with empty array when 
 });
 
 test('Should return item ids', () => {
-    const selectionStore = new MultiSelectionStore('snippets', [], observable.box('en'));
+    const selectionStore = new MultiSelectionStore<number>('snippets', [], observable.box('en'));
     selectionStore.items = [{id: 1}, {id: 4}];
 
     expect(toJS(selectionStore.ids)).toEqual([1, 4]);
 });
 
 test('Should return the item with the given ID', () => {
-    const selectionStore = new MultiSelectionStore('snippets', [], observable.box('en'));
+    const selectionStore = new MultiSelectionStore<number>('snippets', [], observable.box('en'));
     const item1 = {id: 1};
     const item2 = {id: 4};
     selectionStore.items = [item1, item2];
@@ -71,7 +71,7 @@ test('Should return the item with the given ID', () => {
 });
 
 test('Should return undefined if the given ID does not exist', () => {
-    const selectionStore = new MultiSelectionStore('snippets', [], observable.box('en'));
+    const selectionStore = new MultiSelectionStore<number>('snippets', [], observable.box('en'));
     const item1 = {id: 1};
     const item2 = {id: 4};
     selectionStore.items = [item1, item2];
@@ -90,7 +90,7 @@ test('Should sort items to match order of given ids after loading items when bei
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore(
         'snippets',
@@ -127,7 +127,7 @@ test('Should load items with different filterParameter when being constructed', 
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore('snippets', [1, 3, 4], observable.box('en'), 'names');
 
@@ -157,7 +157,7 @@ test('Should load items when being constructed in the given locale', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore('snippets', [1, 3, 4], observable.box('de'));
 
@@ -187,7 +187,7 @@ test('Should load items when being constructed without a locale', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore('snippets', [1, 3, 4]);
 
@@ -217,7 +217,7 @@ test('Should load items with requestParameters that are set via setRequestParame
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore(
         'snippets',
@@ -269,7 +269,7 @@ test('Should remove an item from the store', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore('snippets', [1, 3], observable.box('en'));
 
@@ -305,7 +305,7 @@ test('Should move the items in a store', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore('snippets', [1, 2], observable.box('en'));
 
@@ -341,7 +341,7 @@ test('Should set all items on the store', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const selectionStore = new MultiSelectionStore('snippets', [1, 2], observable.box('en'));
 

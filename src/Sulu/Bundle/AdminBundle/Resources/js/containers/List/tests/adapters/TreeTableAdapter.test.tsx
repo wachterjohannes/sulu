@@ -173,7 +173,7 @@ function getCheckboxByValue(value: string): HTMLInputElement {
 
 beforeEach(() => {
     jest.clearAllMocks();
-    listFieldTransformerRegistry.get.mockReturnValue(new StringFieldTransformer());
+    (listFieldTransformerRegistry.get as jest.Mock).mockReturnValue(new StringFieldTransformer());
 });
 
 test('Render data with schema', () => {
@@ -919,4 +919,27 @@ test('Next page should call onItemActiveate with undefined', async() => {
 
     expect(onPageChangeSpy).toHaveBeenCalledWith(2);
     expect(onItemActivateSpy).toHaveBeenCalledWith(undefined);
+});
+
+test('Should call the overridden renderCells of a subclass', () => {
+    const overrideSpy = jest.fn();
+
+    class ExtendedTreeTableAdapter extends TreeTableAdapter {
+        renderCells(item: Record<string, any>) {
+            overrideSpy(item);
+
+            return super.renderCells(item);
+        }
+    }
+
+    render(
+        <ExtendedTreeTableAdapter
+            {...listAdapterDefaultProps}
+            data={TREE_DATA}
+            schema={TITLE_SCHEMA as any}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalledWith({id: 2, title: 'Test1'});
+    expect(screen.getByText('Test1')).toBeInTheDocument();
 });

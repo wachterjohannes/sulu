@@ -37,6 +37,7 @@ test('Pass props correctly to SingleIconSelect', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
     const schemaOptions = observable({
         icon_set: {
+            name: 'icon_set',
             value: 'website',
         },
     });

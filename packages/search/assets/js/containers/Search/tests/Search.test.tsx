@@ -37,7 +37,7 @@ beforeEach(() => {
     searchStore.query = undefined;
     searchStore.resourceKey = undefined;
     searchStore.result = [];
-    searchStore.search.mockClear();
+    (searchStore.search as jest.Mock).mockClear();
 });
 
 async function resolveSearchResources(searchResourcesPromise: Promise<Record<string, any>>) {
@@ -61,7 +61,7 @@ test('Render loader while loading searchResources and show SearchField afterward
     };
 
     const searchResourcesPromise = Promise.resolve(searchResources);
-    searchResourcesStore.loadSearchResources.mockReturnValue(searchResourcesPromise);
+    (searchResourcesStore.loadSearchResources as jest.Mock).mockReturnValue(searchResourcesPromise);
 
     const {asFragment} = render(<Search router={router} />);
 
@@ -87,7 +87,7 @@ test('Render loader while loading search results', async() => {
     };
 
     const searchResourcesPromise = Promise.resolve(searchResources);
-    searchResourcesStore.loadSearchResources.mockReturnValue(searchResourcesPromise);
+    (searchResourcesStore.loadSearchResources as jest.Mock).mockReturnValue(searchResourcesPromise);
 
     searchStore.loading = true;
 
@@ -113,7 +113,7 @@ test('Render hint that nothing was found', async() => {
     };
 
     const searchResourcesPromise = Promise.resolve(searchResources);
-    searchResourcesStore.loadSearchResources.mockReturnValue(searchResourcesPromise);
+    (searchResourcesStore.loadSearchResources as jest.Mock).mockReturnValue(searchResourcesPromise);
 
     searchStore.loading = false;
     searchStore.result = [];
@@ -151,7 +151,7 @@ test('Render search results', async() => {
     };
 
     const searchResourcesPromise = Promise.resolve(searchResources);
-    searchResourcesStore.loadSearchResources.mockReturnValue(searchResourcesPromise);
+    (searchResourcesStore.loadSearchResources as jest.Mock).mockReturnValue(searchResourcesPromise);
 
     searchStore.loading = false;
     searchStore.result = [
@@ -205,7 +205,7 @@ test('Set the query and searchResource from the SearchStore as start value', asy
     };
 
     const searchResourcesPromise = Promise.resolve(searchResources);
-    searchResourcesStore.loadSearchResources.mockReturnValue(searchResourcesPromise);
+    (searchResourcesStore.loadSearchResources as jest.Mock).mockReturnValue(searchResourcesPromise);
 
     render(<Search router={router} />);
 
@@ -239,7 +239,7 @@ test('Search when the search button is clicked', async() => {
     };
 
     const searchResourcesPromise = Promise.resolve(searchResources);
-    searchResourcesStore.loadSearchResources.mockReturnValue(searchResourcesPromise);
+    (searchResourcesStore.loadSearchResources as jest.Mock).mockReturnValue(searchResourcesPromise);
 
     render(<Search router={router} />);
 
@@ -296,7 +296,7 @@ test('Navigate to route for search result item', async() => {
     };
 
     const searchResourcesPromise = Promise.resolve(searchResources);
-    searchResourcesStore.loadSearchResources.mockReturnValue(searchResourcesPromise);
+    (searchResourcesStore.loadSearchResources as jest.Mock).mockReturnValue(searchResourcesPromise);
 
     searchStore.loading = false;
     searchStore.result = [
@@ -362,4 +362,45 @@ test('Navigate to route for search result item', async() => {
         'sulu_page.edit_form',
         {id: 'f0a1f99e-3c28-4db9-bc5d-94ed43d8a50f', locale: 'de', webspace: 'example'}
     );
+});
+
+test('Call handleSearch of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomSearch extends Search {
+        handleSearch = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const router = new Router({});
+
+    const searchResources = {
+        page: {
+            resourceKey: 'page',
+            name: 'Page',
+            route: {
+                name: 'sulu_page.edit_form',
+                resultToRoute: {},
+            },
+        },
+        contact: {
+            resourceKey: 'contact',
+            name: 'Contact',
+            route: {
+                name: 'sulu_contact.edit_form',
+                resultToRoute: {},
+            },
+        },
+    };
+
+    const searchResourcesPromise = Promise.resolve(searchResources);
+    (searchResourcesStore.loadSearchResources as jest.Mock).mockReturnValue(searchResourcesPromise);
+
+    render(<CustomSearch router={router} />);
+
+    await resolveSearchResources(searchResourcesPromise);
+
+    await user.type(screen.getByRole('textbox'), 'Test');
+    await user.click(screen.getByRole('button', {name: 'su-search'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

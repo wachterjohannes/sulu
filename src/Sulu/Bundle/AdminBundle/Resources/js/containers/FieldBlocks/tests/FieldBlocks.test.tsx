@@ -238,8 +238,8 @@ function getDefaultTypes(form: Record<string, any> = {}) {
 }
 
 function mockTransformer(key: string, label: string = key) {
-    blockPreviewTransformerRegistry.has.mockImplementation((transformerKey) => transformerKey === key);
-    blockPreviewTransformerRegistry.get.mockImplementation((transformerKey) => {
+    (blockPreviewTransformerRegistry.has as jest.Mock).mockImplementation((transformerKey) => transformerKey === key);
+    (blockPreviewTransformerRegistry.get as jest.Mock).mockImplementation((transformerKey) => {
         if (transformerKey === key) {
             return {
                 transform: (value) => <p>{label === key ? value : label}</p>,
@@ -249,10 +249,9 @@ function mockTransformer(key: string, label: string = key) {
 }
 
 beforeEach(() => {
-    blockPreviewTransformerRegistry.has.mockClear();
-    blockPreviewTransformerRegistry.get.mockClear();
-    // @ts-ignore
-    blockPreviewTransformerRegistry.blockPreviewTransformerKeysByPriority = [];
+    (blockPreviewTransformerRegistry.has as jest.Mock).mockClear();
+    (blockPreviewTransformerRegistry.get as jest.Mock).mockClear();
+    (blockPreviewTransformerRegistry as any).blockPreviewTransformerKeysByPriority = [];
     conditionDataProviderRegistry.clear();
 });
 
@@ -264,7 +263,7 @@ test('Render collapsed blocks with block previews', async() => {
         something: {label: 'Something', tags: [{name: 'sulu.block_preview'}], type: 'text_area'},
         nothing: {label: 'Nothing', type: 'text_line'},
     });
-    formInspector.getSchemaEntryByPath.mockReturnValue({types});
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({types});
     const schemaPromise = Promise.resolve({
         setting: {
             tags: [{attributes: {icon: 'su-eye'}, name: 'sulu.block_setting_icon'}],
@@ -272,8 +271,8 @@ test('Render collapsed blocks with block previews', async() => {
         },
     });
     const jsonSchemaPromise = Promise.resolve({});
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     mockTransformer('text_line');
 
@@ -309,9 +308,9 @@ test('Render collapsed blocks with block previews and sections', () => {
             },
         },
     });
-    formInspector.getSchemaEntryByPath.mockReturnValue({types});
-    blockPreviewTransformerRegistry.has.mockReturnValue(true);
-    blockPreviewTransformerRegistry.get.mockReturnValue({transform: (value) => <p>{value}</p>});
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({types});
+    (blockPreviewTransformerRegistry.has as jest.Mock).mockReturnValue(true);
+    (blockPreviewTransformerRegistry.get as jest.Mock).mockReturnValue({transform: (value) => <p>{value}</p>});
 
     renderFieldBlocks({
         defaultType: 'editor',
@@ -343,11 +342,10 @@ test('Render collapsed blocks with block previews without tags and with sections
             },
         },
     });
-    formInspector.getSchemaEntryByPath.mockReturnValue({types});
-    blockPreviewTransformerRegistry.has.mockReturnValue(true);
-    blockPreviewTransformerRegistry.get.mockImplementation((key) => ({transform: () => <p>{key}</p>}));
-    // @ts-ignore
-    blockPreviewTransformerRegistry.blockPreviewTransformerKeysByPriority = [
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({types});
+    (blockPreviewTransformerRegistry.has as jest.Mock).mockReturnValue(true);
+    (blockPreviewTransformerRegistry.get as jest.Mock).mockImplementation((key) => ({transform: () => <p>{key}</p>}));
+    (blockPreviewTransformerRegistry as any).blockPreviewTransformerKeysByPriority = [
         'media_selection',
         'text_line',
         'text_editor',
@@ -374,11 +372,10 @@ test('Render collapsed blocks with block previews without tags', () => {
         text2: {label: 'Text 2', type: 'media_selection'},
         something: {label: 'Text 3', type: 'text_editor'},
     });
-    formInspector.getSchemaEntryByPath.mockReturnValue({types});
-    blockPreviewTransformerRegistry.has.mockReturnValue(true);
-    blockPreviewTransformerRegistry.get.mockImplementation((key) => ({transform: () => <p>{key}</p>}));
-    // @ts-ignore
-    blockPreviewTransformerRegistry.blockPreviewTransformerKeysByPriority = [
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({types});
+    (blockPreviewTransformerRegistry.has as jest.Mock).mockReturnValue(true);
+    (blockPreviewTransformerRegistry.get as jest.Mock).mockImplementation((key) => ({transform: () => <p>{key}</p>}));
+    (blockPreviewTransformerRegistry as any).blockPreviewTransformerKeysByPriority = [
         'media_selection',
         'text_line',
         'text_editor',
@@ -403,7 +400,7 @@ test('Render collapsed blocks with prioritized block previews', () => {
         text2: {label: 'Text 2', tags: [{name: 'sulu.block_preview'}], type: 'text_line'},
         something: {label: 'Text 3', tags: [{name: 'sulu.block_preview', priority: 100}], type: 'text_line'},
     });
-    formInspector.getSchemaEntryByPath.mockReturnValue({types});
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({types});
     mockTransformer('text_line');
 
     renderFieldBlocks({
@@ -424,7 +421,7 @@ test('Render block with schema', async() => {
         text1: {label: 'Text 1', type: 'text_line'},
         text2: {label: 'Text 2', type: 'text_line'},
     });
-    formInspector.getSchemaEntryByPath.mockReturnValue({types});
+    (formInspector.getSchemaEntryByPath as jest.Mock).mockReturnValue({types});
 
     renderFieldBlocks({
         defaultType: 'editor',
@@ -533,7 +530,7 @@ test('Render block with schema and error on fields already being modified', asyn
     const user = userEvent.setup();
     const formInspector = createFormInspector();
     const types = getDefaultTypes({text: {label: 'Text', type: 'text_line'}});
-    formInspector.isFieldModified.mockImplementation((dataPath) => {
+    (formInspector.isFieldModified as jest.Mock).mockImplementation((dataPath) => {
         return dataPath === '/block/0/text' || dataPath === '/block/1/text';
     });
 
@@ -686,7 +683,7 @@ test('Should pass new value to the BlockCollection if value prop is updated', ()
 test('Should pass correct data and value and router to FieldRenderer', async() => {
     const user = userEvent.setup();
     const formInspector = createFormInspector();
-    const router = new Router();
+    const router = new Router({} as any);
     const types = getDefaultTypes({text: {type: 'text_line'}});
     const data = {title: 'Test'};
     const value = [{title: 'Test 1', type: 'default'}, {title: 'Test 2', type: 'default'}];
@@ -706,7 +703,7 @@ test('Should pass correct data and value and router to FieldRenderer', async() =
 test('Should pass correct schemaPath and router to FieldRenderer', async() => {
     const user = userEvent.setup();
     const formInspector = createFormInspector();
-    const router = new Router();
+    const router = new Router({} as any);
     const types = getDefaultTypes({text: {type: 'text_line'}});
 
     renderFieldBlocks({
@@ -847,8 +844,8 @@ test('Should open and close block settings overlay when confirm button is clicke
     const types = getDefaultTypes({text: {label: 'Text', type: 'text_line'}});
     const schemaPromise = Promise.resolve({setting: {tags: [], type: 'checkbox'}});
     const jsonSchemaPromise = Promise.resolve({});
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     renderFieldBlocks({
         defaultType: 'editor',
@@ -884,7 +881,7 @@ test('Should pass the owning block without its settings as "__block" to the bloc
         dirty: false,
         schema: {},
         destroy: jest.fn(),
-    });
+    } as any);
     const formInspector = createFormInspector();
 
     const value = [{type: 'image', url: 'logo.png', settings: {hidden: false}}];
@@ -919,7 +916,7 @@ test('Should pass the enclosing blocks of a nested block as "__parent" of "__blo
         dirty: false,
         schema: {},
         destroy: jest.fn(),
-    });
+    } as any);
     const formInspector = createFormInspector();
     const value = [{type: 'image', url: 'logo.png', settings: {hidden: false}}];
     const data = {
@@ -965,7 +962,7 @@ test('Should continue with the owning block of a settings form as parent of "__b
         dirty: false,
         schema: {},
         destroy: jest.fn(),
-    });
+    } as any);
     const owningBlock = {type: 'text', __parent: {type: 'container'}};
     const formInspector: Record<string, any> = createFormInspector();
     formInspector.options = {__block: owningBlock};
@@ -996,7 +993,7 @@ test('Should append the owning block of a settings form to the parents of a nest
         dirty: false,
         schema: {},
         destroy: jest.fn(),
-    });
+    } as any);
     const owningBlock = {type: 'text'};
     const formInspector: Record<string, any> = createFormInspector();
     formInspector.options = {__block: owningBlock};
@@ -1061,8 +1058,8 @@ test('Should not close block settings overlay when confirm button is clicked wit
         setting: {mandatory: true, tags: [], type: 'checkbox'},
     });
     const jsonSchemaPromise = Promise.resolve({type: 'object', required: ['setting']});
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     renderFieldBlocks({
         defaultType: 'editor',
@@ -1094,8 +1091,8 @@ test('Should display and update correct icons based on block settings data and s
         },
     });
     const jsonSchemaPromise = Promise.resolve({});
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     renderFieldBlocks({
         defaultType: 'editor',
@@ -1131,8 +1128,8 @@ test('Should display correct icons based on visibleCondition', async() => {
         },
     });
     const jsonSchemaPromise = Promise.resolve({});
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const {rerender} = renderFieldBlocks({
         defaultType: 'editor',
@@ -1178,8 +1175,8 @@ test('Should recalculate visibleCondition only of changed blocks', async() => {
         },
     });
     const jsonSchemaPromise = Promise.resolve({});
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const {rerender} = renderFieldBlocks({
         defaultType: 'editor',
@@ -1217,7 +1214,7 @@ test('Should destroy the block settings form-store on unmount', () => {
         dirty: false,
         schema: {},
         destroy: destroySpy,
-    });
+    } as any);
     const formInspector = createFormInspector();
 
     const {unmount} = renderFieldBlocks({

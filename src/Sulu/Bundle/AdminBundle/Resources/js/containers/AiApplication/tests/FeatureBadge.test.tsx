@@ -10,7 +10,7 @@ describe('FeatureBadge', () => {
             translate: 'Translate',
             writingAssistant: 'Writing Assistant',
         },
-        skin: 'white',
+        skin: 'white' as const,
     };
 
     it('renders without crashing', () => {
@@ -20,12 +20,12 @@ describe('FeatureBadge', () => {
 
     it('renders with white skin class', () => {
         const {container} = render(<FeatureBadge {...defaultProps} />);
-        expect(container.firstChild.firstChild).toHaveClass('contentWhite');
+        expect(container.firstChild?.firstChild).toHaveClass('contentWhite');
     });
 
     it('renders with gray skin class', () => {
         const {container} = render(<FeatureBadge {...defaultProps} skin="gray" />);
-        expect(container.firstChild.firstChild).toHaveClass('contentGray');
+        expect(container.firstChild?.firstChild).toHaveClass('contentGray');
     });
 
     it('calls onWritingAssistantClick when WritingAssistantIcon is clicked', async() => {
@@ -56,5 +56,17 @@ describe('FeatureBadge', () => {
     it('does not render TranslateIcon if onTranslateClick is not provided', () => {
         render(<FeatureBadge {...defaultProps} />);
         expect(screen.queryByTitle('Translate')).not.toBeInTheDocument();
+    });
+
+    test('Should call "handleTranslateClick" overridden by a subclass', async() => {
+        const spy = jest.fn();
+        class ExtendedFeatureBadge extends FeatureBadge {
+            handleTranslateClick = spy;
+        }
+
+        render(<ExtendedFeatureBadge {...defaultProps} onTranslateClick={jest.fn()} />);
+        await userEvent.click(screen.getByTitle('Translate'));
+
+        expect(spy).toHaveBeenCalled();
     });
 });

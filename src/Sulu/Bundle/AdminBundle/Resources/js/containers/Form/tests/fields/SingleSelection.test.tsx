@@ -27,10 +27,10 @@ jest.mock('../../../../services/Router', () => jest.fn(function() {
     this.navigate = jest.fn();
 }));
 
-jest.mock('../../../../stores/ResourceStore', () => jest.fn(function(resourceKey, id, locale) {
+jest.mock('../../../../stores/ResourceStore', () => jest.fn(function(resourceKey, id, observableOptions = {}) {
     this.resourceKey = resourceKey;
     this.id = id;
-    this.locale = locale;
+    this.locale = observableOptions.locale;
 }));
 
 jest.mock('../../../../stores/SingleSelectionStore', () => jest.fn(function(resourceKey, selectedItemId, locale) {
@@ -85,8 +85,7 @@ beforeEach(() => {
     mockSingleAutoCompleteProps = {};
     mockResourceSingleSelectProps = {};
     mockSingleSelectionProps = {};
-    // @ts-ignore
-    userStore.contentLocale = undefined;
+    (userStore as any).contentLocale = undefined;
 });
 
 function expectSingleSelectionToThrow(props, error) {
@@ -102,7 +101,7 @@ test('Pass correct props and SingleSelectionStore to SingleAutoComplete containe
     const locale = observable.box('en');
     const formInspector = new FormInspector(
         new ResourceFormStore(
-            new ResourceStore('test', undefined, locale),
+            new ResourceStore('test', undefined, {locale}),
             'test'
         )
     );
@@ -162,7 +161,7 @@ test('Pass correct options to SingleAutoComplete with deprecated data_path_to_au
         },
     };
 
-    formInspector.getValueByPath.mockReturnValue(5);
+    (formInspector.getValueByPath as jest.Mock).mockReturnValue(5);
 
     render(
         <SingleSelection
@@ -194,8 +193,7 @@ test('Use locale from userStore and pass correct props with schema-options type 
         )
     );
 
-    // @ts-ignore
-    userStore.contentLocale = 'en';
+    (userStore as any).contentLocale = 'en';
 
     const fieldTypeOptions = {
         default_type: 'list_overlay',
@@ -741,7 +739,7 @@ test('Pass correct props with schema-options type to SingleItemSelection', () =>
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test', options));
 
     const formInspectorValues = {'/otherPropertyName': 'value-returned-by-form-inspector'};
-    formInspector.getValueByPath.mockImplementation((path) => formInspectorValues[path]);
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
     render(
         <SingleSelection
@@ -783,7 +781,6 @@ test('Pass correct props with schema-options type to SingleItemSelection', () =>
     }));
 });
 
-// eslint-disable-next-line max-len
 test('Should update props of SingleItemSelection when value of "resource_store_properties_to_request" property is changed', async() => {
     const value = 3;
 
@@ -816,7 +813,7 @@ test('Should update props of SingleItemSelection when value of "resource_store_p
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test', {}));
 
     const formInspectorValues = {'/otherPropertyName': 'first-value'};
-    formInspector.getValueByPath.mockImplementation((path) => formInspectorValues[path]);
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
     render(
         <SingleSelection
@@ -838,7 +835,7 @@ test('Should update props of SingleItemSelection when value of "resource_store_p
     });
 
     formInspectorValues['/otherPropertyName'] = 'second-value';
-    const finishFieldHandler = formInspector.addFinishFieldHandler.mock.calls[0][0];
+    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
     finishFieldHandler('/otherPropertyName');
 
     await waitFor(() => expect(mockSingleSelectionProps.detailOptions).toEqual({
@@ -900,8 +897,7 @@ test('Throw an error if "default_type" field-type-option is not a string', () =>
 test('Pass content locale from user to SingleItemSelection if form has no locale', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('accounts', 5), 'test'));
 
-    // @ts-ignore
-    userStore.contentLocale = 'en';
+    (userStore as any).contentLocale = 'en';
 
     const value = 3;
 
@@ -933,7 +929,7 @@ test('Pass content locale from user to SingleItemSelection if form has no locale
 
 test('Pass correct locale and disabledIds to SingleItemSelection', () => {
     const locale = observable.box('en');
-    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('accounts', 5, locale), 'test'));
+    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('accounts', 5, {locale}), 'test'));
     const value = 3;
 
     const fieldTypeOptions = {
@@ -1005,7 +1001,7 @@ test('Call onChange and onFinish when SingleSelection changes', () => {
 
 test('Should not pass an onItemClick callback to SingleSelection without configured view', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    const router = new Router();
+    const router = new Router({} as any);
     const fieldTypeOptions = {
         default_type: 'list_overlay',
         resource_key: 'accounts',
@@ -1035,7 +1031,7 @@ test('Should not pass an onItemClick callback to SingleSelection without configu
 
 test('Navigate when SingleItemSelection item is clicked with configured view', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    const router = new Router();
+    const router = new Router({} as any);
     const fieldTypeOptions = {
         default_type: 'list_overlay',
         resource_key: 'accounts',
@@ -1168,7 +1164,7 @@ test('Should pass request_parameters and dataPathToAutoComplete to auto_complete
         },
     };
 
-    formInspector.getValueByPath.mockReturnValue(5);
+    (formInspector.getValueByPath as jest.Mock).mockReturnValue(5);
 
     render(
         <SingleSelection
@@ -1217,7 +1213,7 @@ test('Should pass same request_parameters and dataPathToAutoComplete options to 
         },
     };
 
-    formInspector.getValueByPath.mockReturnValue(5);
+    (formInspector.getValueByPath as jest.Mock).mockReturnValue(5);
 
     render(
         <SingleSelection

@@ -69,7 +69,7 @@ const formats = [
 
 beforeEach(() => {
     jest.clearAllMocks();
-    formatStore.loadFormats.mockReturnValue(Promise.resolve(formats));
+    (formatStore.loadFormats as jest.Mock).mockReturnValue(Promise.resolve(formats));
     mockSelection = {};
     mockMediaFormatStoreInstances = [];
 });
@@ -208,7 +208,7 @@ test('Save changes of formats', async() => {
     })[formatKey]);
 
     let resolveUpdate: () => void = () => {};
-    const updatePromise = new Promise((resolve) => {
+    const updatePromise = new Promise<void>((resolve) => {
         resolveUpdate = resolve;
     });
     mediaFormatStore.updateFormatOptions.mockReturnValue(updatePromise);
@@ -251,4 +251,26 @@ test('Show which formats have already been cropped', async() => {
     expect(screen.getByRole('button', {name: /Test 2 \(sulu_media\.cropped\)$/})).toBeInTheDocument();
     expect(screen.getByRole('button', {name: 'Test 3'})).toBeInTheDocument();
     expect(screen.getByRole('button', {name: 'Test 4'})).toBeInTheDocument();
+});
+
+test('Should call a member overridden by a subclass of CropOverlay', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomCropOverlay extends CropOverlay {
+        handleClose = spy;
+    }
+
+    render(
+        <CustomCropOverlay
+            id={7}
+            image="test.jpg"
+            locale="en"
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+        />
+    );
+    await user.click(await screen.findByRole('button', {name: 'su-times'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

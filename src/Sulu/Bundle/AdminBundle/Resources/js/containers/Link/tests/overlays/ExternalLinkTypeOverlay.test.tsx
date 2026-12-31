@@ -290,3 +290,23 @@ test('Rel value should be transformed correctly', async() => {
     await user.click(screen.getByRole('checkbox'));
     expect(relChangeSpy).toHaveBeenCalledWith('noopener noreferrer');
 });
+
+test('Should call "updateUrl" overridden by a subclass', () => {
+    const spy = jest.fn();
+    class ExtendedExternalLinkTypeOverlay extends ExternalLinkTypeOverlay {
+        updateUrl = spy;
+    }
+
+    const props = {
+        href: undefined,
+        onCancel: jest.fn(),
+        onConfirm: jest.fn(),
+        onHrefChange: jest.fn(),
+        options: undefined,
+    };
+    const {rerender} = render(<ExtendedExternalLinkTypeOverlay {...props} open={false} />);
+    spy.mockClear();
+    rerender(<ExtendedExternalLinkTypeOverlay {...props} open={true} />);
+
+    expect(spy).toHaveBeenCalledTimes(1);
+});

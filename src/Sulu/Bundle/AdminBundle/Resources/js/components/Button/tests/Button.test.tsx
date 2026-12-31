@@ -73,7 +73,7 @@ test('Should call the callback on click', async() => {
     const onClick = jest.fn();
     render(<Button onClick={onClick} skin="primary" />);
 
-    const button = screen.queryByRole('button');
+    const button = screen.getByRole('button');
     await user.click(button);
     expect(onClick).toHaveBeenCalled();
 });

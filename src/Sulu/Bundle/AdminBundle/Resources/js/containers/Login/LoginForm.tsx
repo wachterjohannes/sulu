@@ -1,7 +1,7 @@
 import React, {Fragment} from 'react';
-import {action, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, extendObservable} from 'mobx';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import {translate} from '../../utils/index';
 import Button from '../../components/Button/index';
 import Input from '../../components/Input/index';
@@ -18,141 +18,151 @@ type Props = {
     onSubmit: (data: LoginFormData) => void,
 };
 
-@observer
-class LoginForm extends React.Component<Props> {
-    static defaultProps = {
+type Self = {
+    handlePasswordChange: (password?: string | null | undefined) => void,
+    handleSubmit: (event: React.SyntheticEvent<HTMLFormElement>) => void,
+    handleUserChange: (user?: string | null | undefined) => void,
+    inputRef: HTMLInputElement | null | undefined,
+    password: string | null | undefined,
+    props: Props,
+    setInputRef: (ref?: HTMLInputElement | null | undefined) => void,
+    submitButtonDisabled: boolean,
+    user: string | null | undefined,
+};
+
+export default extendable(function LoginForm(props: Props, self: Self) {
+    const {error} = props;
+
+    const inputFieldClass = classNames(
+        formStyles.inputField,
+        {
+            [formStyles.error]: error,
+        }
+    );
+
+    return (
+        <Fragment>
+            <Header small={error}>
+                {translate(error ? 'sulu_admin.login_error' : 'sulu_admin.welcome')}
+            </Header>
+            <form className={formStyles.form} onSubmit={self.handleSubmit}>
+                <fieldset>
+                    {(props.mode !== 'password_only') && (
+                        <label className={inputFieldClass}>
+                            <div className={formStyles.labelText}>
+                                {translate('sulu_admin.username_or_email')}
+                            </div>
+                            <Input
+                                autocomplete="username"
+                                autoFocus={props.mode === 'username_only'}
+                                icon="su-user"
+                                inputRef={self.setInputRef}
+                                onChange={self.handleUserChange}
+                                valid={!props.error}
+                                value={self.user}
+                            />
+                        </label>
+                    )}
+                    {(props.mode !== 'username_only') && (
+                        <label className={inputFieldClass}>
+                            <div className={formStyles.labelText}>
+                                {translate('sulu_admin.password')}
+                            </div>
+                            <Input
+                                autocomplete="current-password"
+                                autoFocus={props.mode === 'password_only'}
+                                icon="su-lock"
+                                onChange={self.handlePasswordChange}
+                                type="password"
+                                valid={!props.error}
+                                value={self.password}
+                            />
+                        </label>
+                    )}
+                    <div className={formStyles.buttons}>
+                        <Button onClick={props.onChangeForm} skin="link">
+                            {translate('sulu_admin.forgot_password')}
+                        </Button>
+                        <Button
+                            disabled={self.submitButtonDisabled}
+                            loading={props.loading}
+                            skin="primary"
+                            type="submit"
+                        >
+                            {translate('sulu_admin.login')}
+                        </Button>
+                    </div>
+                </fieldset>
+            </form>
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         error: false,
         loading: false,
         mode: 'username_password',
-    };
+    },
+    methods: {
+        get submitButtonDisabled(): boolean {
+            return !(this.user && this.password)
+                && !((this.user || this.password)
+                    && this.props.mode !== 'username_password');
+        },
 
-    @observable inputRef: any | null | undefined;
+        componentDidMount() {
+            if (this.inputRef) {
+                this.inputRef.focus();
+            }
+        },
+    },
+    setup(self) {
+        extendObservable(self, {
+            inputRef: undefined,
+            user: undefined,
+            password: undefined,
+        });
 
-    @observable user: string | null | undefined;
-    @observable password: string | null | undefined;
+        self.setInputRef = action((ref?: HTMLInputElement | null | undefined) => {
+            self.inputRef = ref;
+        });
 
-    @computed get submitButtonDisabled(): boolean {
-        return !(this.user && this.password)
-            && !((this.user || this.password)
-                && this.props.mode !== 'username_password');
-    }
+        self.handleUserChange = action((user?: string | null | undefined) => {
+            self.user = user;
+        });
 
-    @action setInputRef = (ref?: any | null | undefined) => {
-        this.inputRef = ref;
-    };
+        self.handlePasswordChange = action((password?: string | null | undefined) => {
+            self.password = password;
+        });
 
-    componentDidMount() {
-        if (this.inputRef) {
-            this.inputRef.focus();
-        }
-    }
+        self.handleSubmit = action((event: React.SyntheticEvent<HTMLFormElement>) => {
+            event.preventDefault();
 
-    @action handleUserChange = (user?: string | null | undefined) => {
-        this.user = user;
-    };
+            if (self.user && self.props.mode !== 'username_password') {
+                const {onSubmit} = self.props;
 
-    @action handlePasswordChange = (password?: string | null | undefined) => {
-        this.password = password;
-    };
+                onSubmit({
+                    username: self.user,
+                    password: self.password ?? '',
+                });
 
-    @action handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
-        event.preventDefault();
+                if (self.user && self.password) {
+                    self.user = undefined;
+                    self.password = undefined;
+                }
 
-        if (this.user && this.props.mode !== 'username_password') {
-            const {onSubmit} = this.props;
+                return;
+            }
+
+            if (!self.user || !self.password) {
+                return;
+            }
+
+            const {onSubmit} = self.props;
 
             onSubmit({
-                username: this.user,
-                password: this.password ?? '',
+                username: self.user,
+                password: self.password,
             });
-
-            if (this.user && this.password) {
-                this.user = undefined;
-                this.password = undefined;
-            }
-
-            return;
-        }
-
-        if (!this.user || !this.password) {
-            return;
-        }
-
-        const {onSubmit} = this.props;
-
-        onSubmit({
-            username: this.user,
-            password: this.password,
         });
-    };
-
-    render() {
-        const {error} = this.props;
-
-        const inputFieldClass = classNames(
-            formStyles.inputField,
-            {
-                [formStyles.error]: error,
-            }
-        );
-
-        return (
-            <Fragment>
-                <Header small={error}>
-                    {translate(error ? 'sulu_admin.login_error' : 'sulu_admin.welcome')}
-                </Header>
-                <form className={formStyles.form} onSubmit={this.handleSubmit}>
-                    <fieldset>
-                        {(this.props.mode !== 'password_only') && (
-                            <label className={inputFieldClass}>
-                                <div className={formStyles.labelText}>
-                                    {translate('sulu_admin.username_or_email')}
-                                </div>
-                                <Input
-                                    autocomplete="username"
-                                    autoFocus={this.props.mode === 'username_only'}
-                                    icon="su-user"
-                                    inputRef={this.setInputRef}
-                                    onChange={this.handleUserChange}
-                                    valid={!this.props.error}
-                                    value={this.user}
-                                />
-                            </label>
-                        )}
-                        {(this.props.mode !== 'username_only') && (
-                            <label className={inputFieldClass}>
-                                <div className={formStyles.labelText}>
-                                    {translate('sulu_admin.password')}
-                                </div>
-                                <Input
-                                    autocomplete="current-password"
-                                    autoFocus={this.props.mode === 'password_only'}
-                                    icon="su-lock"
-                                    onChange={this.handlePasswordChange}
-                                    type="password"
-                                    valid={!this.props.error}
-                                    value={this.password}
-                                />
-                            </label>
-                        )}
-                        <div className={formStyles.buttons}>
-                            <Button onClick={this.props.onChangeForm} skin="link">
-                                {translate('sulu_admin.forgot_password')}
-                            </Button>
-                            <Button
-                                disabled={this.submitButtonDisabled}
-                                loading={this.props.loading}
-                                skin="primary"
-                                type="submit"
-                            >
-                                {translate('sulu_admin.login')}
-                            </Button>
-                        </div>
-                    </fieldset>
-                </form>
-            </Fragment>
-        );
-    }
-}
-
-export default LoginForm;
+    },
+});

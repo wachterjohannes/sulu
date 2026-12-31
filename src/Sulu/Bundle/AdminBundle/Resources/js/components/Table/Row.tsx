@@ -1,5 +1,6 @@
 import React, {Fragment} from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Checkbox from '../Checkbox';
 import {Radio} from '../Radio';
 import Icon from '../Icon/Icon';
@@ -33,8 +34,45 @@ type Props = {
     selectMode?: SelectMode,
 };
 
-export default class Row extends React.PureComponent<Props> {
-    static defaultProps = {
+interface RowSelf {
+    cloneCells: (originalCells: ReactNode) => Array<ReactElement>,
+    createButtonCells: () => Array<ReactElement<ComponentProps<typeof ButtonCell>>> | null | undefined,
+    createCells: (cells: ReactNode) => Array<ReactNode>,
+    createCheckboxCell: () => ReactElement,
+    createFirstCell: (children?: any) => ReactElement,
+    createRadioCell: () => ReactElement,
+    createSelect: () => ReactElement | null | undefined,
+    createToggler: () => ReactElement,
+    getIdentifier: () => (string | number),
+    handleCollapse: () => void,
+    handleExpand: () => void,
+    handleMultipleSelectionChange: (checked: boolean, rowId?: string | number) => void,
+    handleSingleSelectionChange: (rowId?: string | number) => void,
+    isMultipleSelect: () => boolean,
+    isSingleSelect: () => boolean,
+    props: Props,
+}
+
+export default extendable(function Row({
+    children,
+    disabled,
+}: Props, self: RowSelf) {
+    const listClass = classNames(
+        tableStyles.row,
+        {
+            [tableStyles.disabled]: disabled,
+        }
+    );
+
+    const cells = self.createCells(children);
+
+    return (
+        <tr className={listClass}>
+            {cells}
+        </tr>
+    );
+}, {
+    defaultProps: {
         depth: 0,
         disabled: false,
         expanded: false,
@@ -43,221 +81,198 @@ export default class Row extends React.PureComponent<Props> {
         rowIndex: 0,
         selected: false,
         selectInFirstCell: false,
-    };
+    },
+    setup(self) {
+        self.getIdentifier = (): (string | number) => {
+            const {id, rowIndex} = self.props;
+            return id || rowIndex;
+        };
 
-    getIdentifier = (): (string | number) => {
-        const {id, rowIndex} = this.props;
-        return id || rowIndex;
-    };
+        self.isMultipleSelect = () => {
+            return self.props.selectMode === 'multiple';
+        };
 
-    isMultipleSelect = () => {
-        return this.props.selectMode === 'multiple';
-    };
+        self.isSingleSelect = () => {
+            return self.props.selectMode === 'single';
+        };
 
-    isSingleSelect = () => {
-        return this.props.selectMode === 'single';
-    };
+        self.createCells = (cells: ReactNode) => {
+            const {buttons, selectInFirstCell} = self.props;
+            const prependedCells: Array<ReactElement> = [];
 
-    createCells = (cells: ReactNode) => {
-        const {buttons, selectInFirstCell} = this.props;
-        const prependedCells = [];
+            if (buttons && buttons.length > 0) {
+                const createdItems = self.createButtonCells();
 
-        if (buttons && buttons.length > 0) {
-            const createdItems = this.createButtonCells();
-
-            if (createdItems) {
-                prependedCells.push(...createdItems);
+                if (createdItems) {
+                    prependedCells.push(...createdItems);
+                }
             }
-        }
 
-        if (!selectInFirstCell) {
-            const select = this.createSelect();
+            if (!selectInFirstCell) {
+                const select = self.createSelect();
 
-            if (select) {
-                prependedCells.push(
-                    <Cell key="choice" width="shrink">
-                        {select}
-                    </Cell>
+                if (select) {
+                    prependedCells.push(
+                        <Cell key="choice" width="shrink">
+                            {select}
+                        </Cell>
+                    );
+                }
+            }
+
+            const clonedCells = self.cloneCells(cells);
+
+            return [prependedCells, ...clonedCells];
+        };
+
+        self.cloneCells = (originalCells: ReactNode) => {
+            return React.Children.map(originalCells as ReactElement<ComponentProps<typeof Cell>>[], (cell, index) => {
+                const key = `cell-${index}`;
+                const {props} = cell;
+                const firstCell = index === 0;
+                const {depth} = self.props;
+                let {children} = props;
+
+                if (firstCell) {
+                    children = self.createFirstCell(children);
+                }
+
+                return React.cloneElement(
+                    cell,
+                    {
+                        ...props,
+                        key,
+                        children,
+                        depth: firstCell && depth ? depth : undefined,
+                    }
                 );
-            }
-        }
+            });
+        };
 
-        const clonedCells = this.cloneCells(cells);
-
-        clonedCells.unshift(prependedCells);
-
-        return clonedCells;
-    };
-
-    cloneCells = (originalCells: ReactNode) => {
-        return React.Children.map(originalCells, (cell: ReactElement<ComponentProps<typeof Cell>>, index) => {
-            const key = `cell-${index}`;
-            const {props} = cell;
-            const firstCell = index === 0;
-            const {depth} = this.props;
-            let {children} = props;
-
-            if (firstCell) {
-                children = this.createFirstCell(children);
-            }
-
-            return React.cloneElement(
-                cell,
-                {
-                    ...props,
-                    key,
-                    children,
-                    depth: firstCell && depth ? depth : undefined,
-                }
-            );
-        });
-    };
-
-    createFirstCell = (children?: any) => {
-        const {hasChildren, selectInFirstCell, onSelectionChange} = this.props;
-
-        return (
-            <Fragment>
-                {selectInFirstCell && onSelectionChange &&
-                    <div className={tableStyles.cellSelect}>
-                        {this.createSelect()}
-                    </div>
-                }
-                {hasChildren &&
-                    this.createToggler()
-                }
-                {children}
-            </Fragment>
-        );
-    };
-
-    createSelect = () => {
-        if (!this.props.onSelectionChange) {
-            return null;
-        }
-
-        if (this.isSingleSelect()) {
-            return this.createRadioCell();
-        } else if (this.isMultipleSelect()) {
-            return this.createCheckboxCell();
-        }
-    };
-
-    createToggler = () => {
-        const {isLoading, expanded} = this.props;
-
-        return (
-            <span
-                className={tableStyles.toggleIcon}
-            >
-                {isLoading
-                    ? <Loader size={10} />
-                    : <Icon
-                        name={expanded === true ? 'su-angle-down' : 'su-angle-right'}
-                        onClick={expanded === false ? this.handleExpand : this.handleCollapse}
-                    />
-                }
-            </span>
-        );
-    };
-
-    createRadioCell = () => {
-        const {selected} = this.props;
-
-        return (
-            <Radio
-                checked={selected}
-                onChange={this.handleSingleSelectionChange}
-                skin="dark"
-                value={this.getIdentifier()}
-            />
-        );
-    };
-
-    createCheckboxCell = () => {
-        const {selected} = this.props;
-
-        return (
-            <Checkbox
-                checked={selected}
-                onChange={this.handleMultipleSelectionChange}
-                skin="dark"
-                value={this.getIdentifier()}
-            />
-        );
-    };
-
-    createButtonCells = (): Array<ReactElement<ComponentProps<typeof ButtonCell>>> | null | undefined => {
-        const {buttons, rowIndex} = this.props;
-
-        if (!buttons) {
-            return null;
-        }
-
-        return buttons.map((button: ButtonConfig, index) => {
-            const key = `control-${rowIndex}-${index}`;
-            const {disabled, icon, onClick} = button;
+        self.createFirstCell = (children?: any) => {
+            const {hasChildren, selectInFirstCell, onSelectionChange} = self.props;
 
             return (
-                <ButtonCell
-                    disabled={disabled}
-                    icon={icon}
-                    key={key}
-                    onClick={onClick}
-                    rowId={this.getIdentifier()}
-                    rowIndex={rowIndex}
+                <Fragment>
+                    {selectInFirstCell && onSelectionChange &&
+                        <div className={tableStyles.cellSelect}>
+                            {self.createSelect()}
+                        </div>
+                    }
+                    {hasChildren &&
+                        self.createToggler()
+                    }
+                    {children}
+                </Fragment>
+            );
+        };
+
+        self.createSelect = () => {
+            if (!self.props.onSelectionChange) {
+                return null;
+            }
+
+            if (self.isSingleSelect()) {
+                return self.createRadioCell();
+            } else if (self.isMultipleSelect()) {
+                return self.createCheckboxCell();
+            }
+        };
+
+        self.createToggler = () => {
+            const {isLoading, expanded} = self.props;
+
+            return (
+                <span
+                    className={tableStyles.toggleIcon}
+                >
+                    {isLoading
+                        ? <Loader size={10} />
+                        : <Icon
+                            name={expanded === true ? 'su-angle-down' : 'su-angle-right'}
+                            onClick={expanded === false ? self.handleExpand : self.handleCollapse}
+                        />
+                    }
+                </span>
+            );
+        };
+
+        self.createRadioCell = () => {
+            const {selected} = self.props;
+
+            return (
+                <Radio
+                    checked={selected}
+                    onChange={self.handleSingleSelectionChange}
+                    skin="dark"
+                    value={self.getIdentifier()}
                 />
             );
-        });
-    };
+        };
 
-    handleCollapse = () => {
-        const {onCollapse} = this.props;
-        if (onCollapse) {
-            onCollapse(this.getIdentifier());
-        }
-    };
+        self.createCheckboxCell = () => {
+            const {selected} = self.props;
 
-    handleExpand = () => {
-        const {onExpand} = this.props;
-        if (onExpand) {
-            onExpand(this.getIdentifier());
-        }
-    };
+            return (
+                <Checkbox
+                    checked={selected}
+                    onChange={self.handleMultipleSelectionChange}
+                    skin="dark"
+                    value={self.getIdentifier()}
+                />
+            );
+        };
 
-    handleSingleSelectionChange = (rowId?: string | number) => {
-        const {onSelectionChange} = this.props;
-        if (onSelectionChange && rowId) {
-            onSelectionChange(rowId);
-        }
-    };
+        self.createButtonCells = (): Array<ReactElement<ComponentProps<typeof ButtonCell>>> | null | undefined => {
+            const {buttons, rowIndex} = self.props;
 
-    handleMultipleSelectionChange = (checked: boolean, rowId?: string | number) => {
-        const {onSelectionChange} = this.props;
-        if (onSelectionChange && rowId !== null && rowId !== undefined) {
-            onSelectionChange(rowId, checked);
-        }
-    };
-
-    render() {
-        const {
-            children,
-            disabled,
-        } = this.props;
-
-        const listClass = classNames(
-            tableStyles.row,
-            {
-                [tableStyles.disabled]: disabled,
+            if (!buttons) {
+                return null;
             }
-        );
 
-        const cells = this.createCells(children);
+            return buttons.map((button: ButtonConfig, index) => {
+                const key = `control-${rowIndex}-${index}`;
+                const {disabled, icon, onClick} = button;
 
-        return (
-            <tr className={listClass}>
-                {cells}
-            </tr>
-        );
-    }
-}
+                return (
+                    <ButtonCell
+                        disabled={disabled}
+                        icon={icon}
+                        key={key}
+                        onClick={onClick}
+                        rowId={self.getIdentifier()}
+                        rowIndex={rowIndex}
+                    />
+                );
+            });
+        };
+
+        self.handleCollapse = () => {
+            const {onCollapse} = self.props;
+            if (onCollapse) {
+                onCollapse(self.getIdentifier());
+            }
+        };
+
+        self.handleExpand = () => {
+            const {onExpand} = self.props;
+            if (onExpand) {
+                onExpand(self.getIdentifier());
+            }
+        };
+
+        self.handleSingleSelectionChange = (rowId?: string | number) => {
+            const {onSelectionChange} = self.props;
+            if (onSelectionChange && rowId) {
+                onSelectionChange(rowId);
+            }
+        };
+
+        self.handleMultipleSelectionChange = (checked: boolean, rowId?: string | number) => {
+            const {onSelectionChange} = self.props;
+            if (onSelectionChange && rowId !== null && rowId !== undefined) {
+                onSelectionChange(rowId, checked);
+            }
+        };
+    },
+});

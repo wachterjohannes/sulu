@@ -38,7 +38,7 @@ test('Should load items and add to empty array', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(promise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(promise);
     defaultLoadingStrategy.load(
         'pages',
         {},
@@ -66,7 +66,7 @@ test('Should load items and replace existing entries in array', () => {
         },
     });
 
-    ResourceRequester.getList.mockReturnValue(promise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(promise);
     const parentId = 15;
     defaultLoadingStrategy.load(
         'snippets',

@@ -3,15 +3,10 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import log from 'loglevel';
 import SortableBlock from '../SortableBlock';
+import type {BlockActionConfig} from '../types';
 
 jest.mock('loglevel', () => ({
     warn: jest.fn(),
-}));
-
-jest.mock('react-sortable-hoc', () => ({
-    SortableContainer: jest.fn().mockImplementation((component) => component),
-    SortableElement: jest.fn().mockImplementation((component) => component),
-    SortableHandle: jest.fn().mockImplementation((component) => component),
 }));
 
 jest.mock('../../../utils/Translator');
@@ -129,7 +124,7 @@ test('Should not show block types if only a single block is passed', () => {
 test('Should apply sortIndex to given actions and pass wrapped actions to Block component', async() => {
     const user = userEvent.setup();
     const onActionClickSpy = jest.fn();
-    const actions = [
+    const actions: Array<BlockActionConfig> = [
         {
             type: 'button',
             icon: 'su-test-1',
@@ -170,7 +165,7 @@ test('Should apply sortIndex to given actions and pass wrapped actions to Block 
 test('Should pass remove action to Block component if depracted onRemove prop is set', async() => {
     const user = userEvent.setup();
     const removeSpy = jest.fn();
-    const actions = [
+    const actions: Array<BlockActionConfig> = [
         {
             type: 'button',
             icon: 'su-test',
@@ -396,4 +391,24 @@ test('Should call renderBlockContent with the correct arguments when types are i
     );
 
     expect(renderBlockContentSpy).toHaveBeenCalledWith(value, 'test', 7, true);
+});
+
+test('An extension should be able to override a method', () => {
+    class ExtendedSortableBlock extends (SortableBlock as any) {
+        renderHandle = () => <span>My handle</span>;
+    }
+    const ExtendedSortableBlockComponent = ExtendedSortableBlock as unknown as typeof SortableBlock;
+
+    render(
+        <ExtendedSortableBlockComponent
+            activeType="editor"
+            expanded={true}
+            renderBlockContent={jest.fn()}
+            sortIndex={1}
+            value={{content: 'Test Content'}}
+        />
+    );
+
+    expect(screen.getByText('My handle')).toBeInTheDocument();
+    expect(screen.queryByLabelText('su-more')).not.toBeInTheDocument();
 });

@@ -16,8 +16,8 @@ class TestAdapter {
 
 beforeEach(() => {
     jest.clearAllMocks();
-    listAdapterRegistry.has.mockReturnValue(true);
-    listAdapterRegistry.get.mockReturnValue(TestAdapter);
+    (listAdapterRegistry.has as jest.Mock).mockReturnValue(true);
+    (listAdapterRegistry.get as jest.Mock).mockReturnValue(TestAdapter);
 });
 
 function renderAdapterSwitch(currentAdapter = 'table', onAdapterChange = jest.fn()) {
@@ -31,7 +31,7 @@ function renderAdapterSwitch(currentAdapter = 'table', onAdapterChange = jest.fn
 }
 
 function getAdapterButtons() {
-    return screen.getAllByLabelText('su-th-large').map((icon) => icon.closest('button'));
+    return screen.getAllByLabelText('su-th-large').map((icon) => icon.closest('button') as HTMLButtonElement);
 }
 
 test('The component should render with current adapter "folder"', () => {
@@ -64,4 +64,24 @@ test('The component should handle adapter change correctly', async() => {
 
     await user.click(buttons[1]);
     expect(handleAdapterChange).toHaveBeenCalledWith('folder');
+});
+
+test('Should call the overridden handleAdapterChange of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedAdapterSwitch extends AdapterSwitch {
+        handleAdapterChange = overrideSpy;
+    }
+
+    render(
+        <ExtendedAdapterSwitch
+            adapters={['table', 'folder']}
+            currentAdapter="table"
+            onAdapterChange={jest.fn()}
+        />
+    );
+    await user.click(getAdapterButtons()[1]);
+
+    expect(overrideSpy.mock.calls[0][0]).toEqual('folder');
 });

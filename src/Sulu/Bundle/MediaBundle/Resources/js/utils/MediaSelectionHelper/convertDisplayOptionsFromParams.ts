@@ -2,7 +2,9 @@ import validateDisplayOption from './validateDisplayOption';
 import type {SchemaOption} from 'sulu-admin-bundle/containers';
 import type {DisplayOption} from '../../types';
 
-export default function convertDisplayOptionsFromParams(displayOptions?: Array<SchemaOption> | null | undefined): Array<DisplayOption> {
+export default function convertDisplayOptionsFromParams(
+    displayOptions?: Array<SchemaOption> | null | undefined
+): Array<DisplayOption> {
     if (!displayOptions) {
         return [];
     }

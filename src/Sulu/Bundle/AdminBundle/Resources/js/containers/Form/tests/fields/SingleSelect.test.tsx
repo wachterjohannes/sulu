@@ -193,13 +193,13 @@ test('Should throw an exception if value is of wrong type', () => {
         },
     };
 
-    const singleSelect = new SingleSelect(({
+    const props: any = {
         ...fieldTypeDefaultProps,
         formInspector,
         schemaOptions: (schemaOptions as any),
-    } as any));
+    };
 
-    expect(() => singleSelect.render()).toThrow(/"values"/);
+    expect(() => render(<SingleSelect {...props} />)).toThrow(/"values"/);
 });
 
 test('Should call onFinish callback on every onChange', () => {
@@ -404,21 +404,21 @@ test('Set default value to a number of 0 should work', () => {
 
 test('Throw error if no values option is passed', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    const singleSelect = new SingleSelect(({
+    const props: any = {
         ...fieldTypeDefaultProps,
         formInspector,
-    } as any));
+    };
 
-    expect(() => singleSelect.render()).toThrow(/"values"/);
+    expect(() => render(<SingleSelect {...props} />)).toThrow(/"values"/);
 });
 
 test('Throw error if values option with wrong type is passed', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    const singleSelect = new SingleSelect(({
+    const props: any = {
         ...fieldTypeDefaultProps,
         formInspector,
         schemaOptions: {values: {name: 'values', value: true}},
-    } as any));
+    };
 
-    expect(() => singleSelect.render()).toThrow(/"values"/);
+    expect(() => render(<SingleSelect {...props} />)).toThrow(/"values"/);
 });

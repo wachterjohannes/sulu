@@ -31,7 +31,7 @@ export default class SaveToolbarAction extends AbstractFormToolbarAction {
                 onClick: () => {
                     this.form.submit((submitOptions as any));
                 },
-                type: 'button',
+                type: 'button' as const,
             };
         }
     }

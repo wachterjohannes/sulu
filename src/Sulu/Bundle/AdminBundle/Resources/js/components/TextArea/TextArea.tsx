@@ -1,5 +1,6 @@
 import React, {Fragment} from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import CharacterCounter from '../CharacterCounter';
 import textAreaStyles from './textArea.scss';
 
@@ -10,77 +11,81 @@ type Props = {
     name?: string,
     onBlur?: () => void,
     onChange: (arg0?: string | null | undefined) => void,
-    onFocus?: (event: Event) => void,
+    onFocus?: (event: React.FocusEvent<HTMLTextAreaElement>) => void,
     placeholder?: string,
     rows?: number,
     valid: boolean,
     value: string | null | undefined,
 };
 
-export default class TextArea extends React.PureComponent<Props> {
-    static defaultProps = {
+interface TextAreaSelf {
+    handleBlur: () => void,
+    handleChange: (event: React.SyntheticEvent<HTMLTextAreaElement>) => void,
+    handleFocus: (event: React.FocusEvent<HTMLTextAreaElement>) => void,
+    props: Props,
+}
+
+export default extendable(function TextArea({
+    id,
+    disabled,
+    maxCharacters,
+    name,
+    placeholder,
+    rows,
+    value,
+    valid,
+}: Props, self: TextAreaSelf) {
+    const textareaClass = classNames(
+        textAreaStyles.textArea,
+        {
+            [textAreaStyles.error]: !valid,
+            [textAreaStyles.disabled]: disabled,
+        }
+    );
+
+    return (
+        <Fragment>
+            <textarea
+                className={textareaClass}
+                disabled={disabled}
+                id={id}
+                name={name}
+                onBlur={self.handleBlur}
+                onChange={self.handleChange}
+                onFocus={self.handleFocus}
+                placeholder={placeholder}
+                rows={rows}
+                value={value || ''}
+            />
+            {maxCharacters &&
+                <CharacterCounter max={maxCharacters} value={value} />
+            }
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         valid: true,
-    };
+    },
+    setup(self) {
+        self.handleChange = (event: React.SyntheticEvent<HTMLTextAreaElement>) => {
+            self.props.onChange(event.currentTarget.value || undefined);
+        };
 
-    handleChange = (event: React.SyntheticEvent<HTMLInputElement>) => {
-        this.props.onChange(event.currentTarget.value || undefined);
-    };
+        self.handleBlur = () => {
+            const {onBlur} = self.props;
 
-    handleBlur = () => {
-        const {onBlur} = this.props;
-
-        if (onBlur) {
-            onBlur();
-        }
-    };
-
-    handleFocus = (event: Event) => {
-        const {onFocus} = this.props;
-
-        if (onFocus) {
-            onFocus(event);
-        }
-    };
-
-    render() {
-        const {
-            id,
-            disabled,
-            maxCharacters,
-            name,
-            placeholder,
-            rows,
-            value,
-            valid,
-        } = this.props;
-
-        const textareaClass = classNames(
-            textAreaStyles.textArea,
-            {
-                [textAreaStyles.error]: !valid,
-                [textAreaStyles.disabled]: disabled,
+            if (onBlur) {
+                onBlur();
             }
-        );
+        };
 
-        return (
-            <Fragment>
-                <textarea
-                    className={textareaClass}
-                    disabled={disabled}
-                    id={id}
-                    name={name}
-                    onBlur={this.handleBlur}
-                    onChange={this.handleChange}
-                    onFocus={this.handleFocus}
-                    placeholder={placeholder}
-                    rows={rows}
-                    value={value || ''}
-                />
-                {maxCharacters &&
-                    <CharacterCounter max={maxCharacters} value={value} />
-                }
-            </Fragment>
-        );
-    }
-}
+        self.handleFocus = (event: React.FocusEvent<HTMLTextAreaElement>) => {
+            const {onFocus} = self.props;
+
+            if (onFocus) {
+                onFocus(event);
+            }
+        };
+    },
+});

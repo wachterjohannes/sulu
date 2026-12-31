@@ -4,7 +4,7 @@ import RequestPromise from './RequestPromise';
 import type {HandleResponseHook} from './types';
 
 const defaultOptions = {
-    credentials: 'same-origin',
+    credentials: 'same-origin' as const,
     headers: {
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
@@ -148,7 +148,7 @@ function handleObjectResponse(response: Response, options?: Record<string, any> 
     });
 }
 
-function createAbortableFetchCall(input: RequestInfo, init?: RequestOptions): RequestPromise<any> {
+function createAbortableFetchCall(input: RequestInfo, init?: RequestInit): RequestPromise<any> {
     let promiseResolve, promiseReject;
     const requestPromise = new RequestPromise(function(resolve, reject) {
         promiseResolve = resolve;
@@ -168,7 +168,7 @@ function createAbortableFetchCall(input: RequestInfo, init?: RequestOptions): Re
 export default class Requester {
     static handleResponseHooks: Array<HandleResponseHook> = [];
 
-    static fetch(input: RequestInfo, init?: RequestOptions): RequestPromise<Response> {
+    static fetch(input: RequestInfo, init?: RequestInit): RequestPromise<Response> {
         return createAbortableFetchCall(input, init)
             .then((response) => handleResponse(response, init));
     }
@@ -192,7 +192,7 @@ export default class Requester {
         ).then((response) => handleObjectResponse(response, options));
     }
 
-    static put(url: string, data: Record<string, any>): RequestPromise<Record<string, any>> {
+    static put(url: string, data?: Record<string, any> | null | undefined): RequestPromise<Record<string, any>> {
         const options = {
             ...defaultOptions,
             method: 'PUT',

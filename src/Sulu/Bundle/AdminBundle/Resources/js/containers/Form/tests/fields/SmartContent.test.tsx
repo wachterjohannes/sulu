@@ -77,16 +77,16 @@ jest.mock('../../fields/smartContentStorePool', () => ({
 beforeEach(() => {
     jest.clearAllMocks();
     mockSmartContentProps = {};
-    smartContentConfigStore.getConfig.mockReturnValue({});
-    smartContentConfigStore.getDefaultValue.mockReturnValue({audienceTargeting: false});
-    smartContentStorePool.findPreviousStores.mockReturnValue([]);
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({});
+    (smartContentConfigStore.getDefaultValue as jest.Mock).mockReturnValue({audienceTargeting: false});
+    (smartContentStorePool.findPreviousStores as jest.Mock).mockReturnValue([]);
 });
 
 test('Should correctly initialize SmartContentStore', () => {
     const formInspector = new FormInspector(
         new ResourceFormStore(new ResourceStore('test', 1), 'test', {}, {webspace: 'sulu_io'})
     );
-    smartContentConfigStore.getConfig.mockReturnValue({datasourceResourceKey: 'collections'});
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({datasourceResourceKey: 'collections'});
 
     const value = {
         audienceTargeting: undefined,
@@ -119,7 +119,7 @@ test('Should correctly initialize SmartContentStore', () => {
         />
     );
 
-    const smartContentStore = smartContentStorePool.add.mock.calls[0][0];
+    const smartContentStore = (smartContentStorePool.add as jest.Mock).mock.calls[0][0];
 
     expect(smartContentStore.start).toHaveBeenCalledWith();
 
@@ -134,7 +134,7 @@ test('Should correctly initialize SmartContentStore', () => {
 
 test('Should correctly initialize SmartContentStore with a exclude_duplicates value of false', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test', 1), 'test'));
-    smartContentConfigStore.getConfig.mockReturnValue({datasourceResourceKey: 'collections'});
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({datasourceResourceKey: 'collections'});
 
     const schemaOptions = {
         exclude_duplicates: {
@@ -151,7 +151,7 @@ test('Should correctly initialize SmartContentStore with a exclude_duplicates va
         />
     );
 
-    const smartContentStore = smartContentStorePool.add.mock.calls[0][0];
+    const smartContentStore = (smartContentStorePool.add as jest.Mock).mock.calls[0][0];
 
     expect(smartContentStore.start).toHaveBeenCalledWith();
     expect(smartContentStorePool.add).toHaveBeenCalledWith(smartContentStore, true);
@@ -163,7 +163,7 @@ test('Defer start of smartContentStore until all previous stores have loaded the
     smartContentStore1.itemsLoading = true;
     const smartContentStore2 = new SmartContentStore('pages');
     smartContentStore2.itemsLoading = true;
-    smartContentStorePool.findPreviousStores.mockReturnValue([smartContentStore1, smartContentStore2]);
+    (smartContentStorePool.findPreviousStores as jest.Mock).mockReturnValue([smartContentStore1, smartContentStore2]);
 
     const schemaOptions = {
         exclude_duplicates: {
@@ -180,7 +180,7 @@ test('Defer start of smartContentStore until all previous stores have loaded the
         />
     );
 
-    const smartContentStore = smartContentStorePool.add.mock.calls[0][0];
+    const smartContentStore = (smartContentStorePool.add as jest.Mock).mock.calls[0][0];
 
     expect(smartContentStorePool.updateExcludedIds).not.toHaveBeenCalled();
     expect(smartContentStore.start).not.toHaveBeenCalled();
@@ -197,7 +197,7 @@ test('Defer start of smartContentStore until all previous stores have loaded the
 
 test('Should pass id to SmartContentStore if resourceKeys match', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('pages', 4), 'pages'));
-    smartContentConfigStore.getConfig.mockReturnValue({datasourceResourceKey: 'pages'});
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({datasourceResourceKey: 'pages'});
 
     const value = {
         audienceTargeting: undefined,
@@ -297,7 +297,7 @@ test('Should not call the onChange and onFinish callbacks if SmartContentStore i
         />
     );
 
-    const smartContentStore = smartContentStorePool.add.mock.calls[0][0];
+    const smartContentStore = (smartContentStorePool.add as jest.Mock).mock.calls[0][0];
 
     changeSpy.mockReset();
     finishSpy.mockReset();
@@ -333,7 +333,7 @@ test('Should call the onChange and onFinish callbacks if SmartContentStore chang
         />
     );
 
-    const smartContentStore = smartContentStorePool.add.mock.calls[0][0];
+    const smartContentStore = (smartContentStorePool.add as jest.Mock).mock.calls[0][0];
 
     changeSpy.mockReset();
     finishSpy.mockReset();
@@ -385,7 +385,7 @@ test('Should not call the onChange and onFinish callbacks if categories only dif
         />
     );
 
-    const smartContentStore = smartContentStorePool.add.mock.calls[0][0];
+    const smartContentStore = (smartContentStorePool.add as jest.Mock).mock.calls[0][0];
 
     changeSpy.mockReset();
     finishSpy.mockReset();
@@ -438,7 +438,7 @@ test('Should not call the onChange and onFinish callbacks if tags only differ in
         />
     );
 
-    const smartContentStore = smartContentStorePool.add.mock.calls[0][0];
+    const smartContentStore = (smartContentStorePool.add as jest.Mock).mock.calls[0][0];
 
     changeSpy.mockReset();
     finishSpy.mockReset();
@@ -463,9 +463,9 @@ test('Should navigate to view if item is clicked', () => {
         },
     };
 
-    smartContentConfigStore.getConfig.mockReturnValue({sorting: [], view: 'sulu_media.form', resultToView: {id: 'id'}});
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({sorting: [], view: 'sulu_media.form', resultToView: {id: 'id'}});
 
-    const router = new Router();
+    const router = new Router({} as any);
 
     render(
         <SmartContent
@@ -500,7 +500,7 @@ test('Should call destroy on SmartContentStore when unmounted', () => {
         />
     );
 
-    const smartContentStore = smartContentStorePool.add.mock.calls[0][0];
+    const smartContentStore = (smartContentStorePool.add as jest.Mock).mock.calls[0][0];
     unmount();
     expect(smartContentStore.destroy).toHaveBeenCalledWith();
 });

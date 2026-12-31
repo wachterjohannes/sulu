@@ -1,7 +1,9 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Input} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import Field from './Field';
+import type {ReactNode} from 'react';
 import type {FormFieldTypes} from 'sulu-admin-bundle/types';
 
 type Props = {
@@ -14,29 +16,36 @@ type Props = {
     username: string | null | undefined,
 };
 
-export default class SocialMedia extends React.Component<Props> {
-    static types: FormFieldTypes;
-
-    handleInputChange = (username?: string | null | undefined) => {
-        const {index, onUsernameChange} = this.props;
-
-        onUsernameChange(index, username);
-    };
-
-    render() {
-        const {index, onBlur, onRemove, onTypeChange, type, username} = this.props;
-
-        return (
-            <Field
-                index={index}
-                label={translate('sulu_contact.social_media')}
-                onRemove={onRemove}
-                onTypeChange={onTypeChange}
-                type={type}
-                types={SocialMedia.types}
-            >
-                <Input icon="su-user" onBlur={onBlur} onChange={this.handleInputChange} value={username} />
-            </Field>
-        );
-    }
+interface SocialMediaSelf {
+    handleInputChange: (username?: string | null | undefined) => void,
 }
+
+const SocialMediaField = extendable(function SocialMedia(props: Props, self: SocialMediaSelf): ReactNode {
+    const {index, onBlur, onRemove, onTypeChange, type, username} = props;
+
+    return (
+        <Field
+            index={index}
+            label={translate('sulu_contact.social_media')}
+            onRemove={onRemove}
+            onTypeChange={onTypeChange}
+            type={type}
+            types={SocialMediaField.types}
+        >
+            <Input icon="su-user" onBlur={onBlur} onChange={self.handleInputChange} value={username} />
+        </Field>
+    );
+}, {
+    setup(self) {
+        self.handleInputChange = (username?: string | null | undefined) => {
+            const {index, onUsernameChange} = self.props;
+
+            onUsernameChange(index, username);
+        };
+    },
+    statics: {
+        types: [] as FormFieldTypes,
+    },
+});
+
+export default SocialMediaField;

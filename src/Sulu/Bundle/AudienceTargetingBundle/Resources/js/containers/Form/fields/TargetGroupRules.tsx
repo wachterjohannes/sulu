@@ -1,19 +1,21 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import TargetGroupRulesComponent from '../../../containers/TargetGroupRules';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 import type {Rule} from '../../../containers/TargetGroupRules/types';
 
-class TargetGroupRules extends React.Component<FieldTypeProps<Array<Rule>>> {
-    handleChange = (value: Array<Rule>) => {
-        const {onChange, onFinish} = this.props;
-        onChange(value);
-        onFinish();
-    };
+type Self = {
+    handleChange: (value: Array<Rule>) => void,
+};
 
-    render() {
-        const {value} = this.props;
-        return <TargetGroupRulesComponent onChange={this.handleChange} value={value || []} />;
-    }
-}
-
-export default TargetGroupRules;
+export default extendable(function TargetGroupRules({value}: FieldTypeProps<Array<Rule>>, self: Self) {
+    return <TargetGroupRulesComponent onChange={self.handleChange} value={value || []} />;
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
+            onChange(value);
+            onFinish();
+        };
+    },
+});

@@ -1,3 +1,4 @@
+/** @jest-environment ./tests/js/viennaEnvironment.js */
 import React from 'react';
 import {render, screen} from '@testing-library/react';
 import moment from 'moment-timezone';

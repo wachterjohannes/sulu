@@ -1,11 +1,13 @@
-import React, {Component, Fragment} from 'react';
+import React, {Fragment} from 'react';
 import {observable} from 'mobx';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import {Button} from '../../components';
 import {TextEditor} from '../../containers';
 import {translate} from '../../utils';
 import ReplyIcon from './ReplyIcon';
 import messageStyles from './message.scss';
+import type {ReactNode} from 'react';
 
 type Props = {
     collapsed: boolean,
@@ -26,179 +28,188 @@ type Props = {
 
 const MAX_LENGTH = 80;
 
+type Self = {
+    handleOnClick: () => void,
+    handleOnCopy: () => void,
+    handleOnInsert: () => void,
+    handleOnRetry: () => void,
+    handleTextEditorChange: () => void,
+    props: Props,
+    renderTextComponent: () => ReactNode,
+    trimText: (text: string) => string,
+};
+
 /**
  * @internal
  */
-class Message extends Component<Props> {
-    handleOnRetry = () => {
-        const {
-            index,
-            onRetry,
-        } = this.props;
+export default extendable(function Message(props: Props, self: Self) {
+    const {
+        title,
+        text,
+        expert,
+        command,
+        collapsed,
+        index,
+        isLoading,
+        displayActions,
+    } = props;
 
-        onRetry(index);
-    };
+    if (text === '') {
+        return null;
+    }
 
-    handleOnCopy = () => {
-        const {
-            text,
-            onCopy,
-        } = this.props;
+    const commandTitle = (title || command).substring(0, MAX_LENGTH);
 
-        onCopy(text);
-    };
+    const content = (
+        <Fragment>
+            {commandTitle &&
+                <div className={messageStyles.command}>
+                    {commandTitle}
+                    {expert && <div className={messageStyles.expert}>{expert}</div>}
+                </div>
+            }
 
-    handleOnInsert = () => {
-        const {
-            text,
-            onInsert,
-        } = this.props;
+            <div
+                className={messageStyles.message}
+                onClick={self.handleOnClick}
+                role="button"
+            >
+                <div className={classNames(messageStyles.text, {[messageStyles.selectedText]: index === 0})}>
+                    {self.renderTextComponent()}
+                </div>
 
-        onInsert(text);
-    };
-
-    handleOnClick = () => {
-        const {
-            index,
-            onClick,
-        } = this.props;
-        if (!onClick) {
-            return;
-        }
-
-        onClick(index);
-    };
-
-    trimText = (text: string) => {
-        // strip html tags
-        text = text?.replace(/<\/?[^>]+(>|$)/g, '') ?? '';
-        if (text.length <= 100) {
-            return text;
-        }
-
-        const firstPartEnd = text.lastIndexOf(' ', 70);
-        const firstPart = firstPartEnd !== -1 ? text.substring(0, firstPartEnd) : text.substring(0, 70);
-
-        const lastPartStart = text.slice(-20).indexOf(' ');
-        const lastPart = lastPartStart !== -1
-            ? text.substring(text.length - 20 + lastPartStart + 1)
-            : text.substring(text.length - 20);
-
-        return `${firstPart} ... ${lastPart}`;
-    };
-
-    renderTextComponent = () => {
-        const {
-            type,
-            text,
-            collapsed,
-            locale,
-        } = this.props;
-
-        if (collapsed) {
-            return this.trimText(text);
-        }
-
-        if (type !== 'text_editor') {
-            return text;
-        }
-
-        return (
-            <div className={messageStyles.textEditor}>
-                <TextEditor
-                    adapter="ckeditor5"
-                    disabled={true}
-                    locale={observable.box(locale)}
-                    onChange={this.handleTextEditorChange}
-                    value={text}
-                />
-            </div>
-        );
-    };
-
-    handleTextEditorChange = () => {
-        // do nothing as text editor is always disabled
-    };
-
-    render() {
-        const {
-            title,
-            text,
-            expert,
-            command,
-            collapsed,
-            index,
-            isLoading,
-            displayActions,
-        } = this.props;
-
-        if (text === '') {
-            return null;
-        }
-
-        const commandTitle = (title || command).substring(0, MAX_LENGTH);
-
-        const content = (
-            <Fragment>
-                {commandTitle &&
-                    <div className={messageStyles.command}>
-                        {commandTitle}
-                        {expert && <div className={messageStyles.expert}>{expert}</div>}
+                {displayActions && !collapsed &&
+                    <div className={messageStyles.actions}>
+                        <Button
+                            className={messageStyles.insertButton}
+                            disabled={isLoading}
+                            onClick={self.handleOnInsert}
+                            size="small"
+                            skin="primary"
+                        >{translate('sulu_admin.insert')}</Button>
+                        <Button
+                            disabled={isLoading}
+                            icon="su-sync"
+                            onClick={self.handleOnRetry}
+                            size="small"
+                            skin="icon"
+                        />
+                        <Button
+                            disabled={isLoading}
+                            icon="su-copy"
+                            onClick={self.handleOnCopy}
+                            size="small"
+                            skin="icon"
+                        />
                     </div>
                 }
-
-                <div
-                    className={messageStyles.message}
-                    onClick={this.handleOnClick}
-                    role="button"
-                >
-                    <div className={classNames(messageStyles.text, {[messageStyles.selectedText]: index === 0})}>
-                        {this.renderTextComponent()}
-                    </div>
-
-                    {displayActions && !collapsed &&
-                        <div className={messageStyles.actions}>
-                            <Button
-                                className={messageStyles.insertButton}
-                                disabled={isLoading}
-                                onClick={this.handleOnInsert}
-                                size="small"
-                                skin="primary"
-                            >{translate('sulu_admin.insert')}</Button>
-                            <Button
-                                disabled={isLoading}
-                                icon="su-sync"
-                                onClick={this.handleOnRetry}
-                                size="small"
-                                skin="icon"
-                            />
-                            <Button
-                                disabled={isLoading}
-                                icon="su-copy"
-                                onClick={this.handleOnCopy}
-                                size="small"
-                                skin="icon"
-                            />
-                        </div>
-                    }
-                </div>
-            </Fragment>
-        );
-
-        // index 0 is the selected text, not a reply to it
-        if (index === 0) {
-            return content;
-        }
-
-        return (
-            <div className={messageStyles.reply}>
-                <span className={messageStyles.replyIcon}><ReplyIcon /></span>
-                <div className={messageStyles.replyContent}>
-                    {content}
-                </div>
             </div>
-        );
-    }
-}
+        </Fragment>
+    );
 
-export default Message;
+    // index 0 is the selected text, not a reply to it
+    if (index === 0) {
+        return content;
+    }
+
+    return (
+        <div className={messageStyles.reply}>
+            <span className={messageStyles.replyIcon}><ReplyIcon /></span>
+            <div className={messageStyles.replyContent}>
+                {content}
+            </div>
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleOnRetry = () => {
+            const {
+                index,
+                onRetry,
+            } = self.props;
+
+            onRetry(index);
+        };
+
+        self.handleOnCopy = () => {
+            const {
+                text,
+                onCopy,
+            } = self.props;
+
+            onCopy(text);
+        };
+
+        self.handleOnInsert = () => {
+            const {
+                text,
+                onInsert,
+            } = self.props;
+
+            onInsert(text);
+        };
+
+        self.handleOnClick = () => {
+            const {
+                index,
+                onClick,
+            } = self.props;
+            if (!onClick) {
+                return;
+            }
+
+            onClick(index);
+        };
+
+        self.trimText = (text: string) => {
+            // strip html tags
+            text = text?.replace(/<\/?[^>]+(>|$)/g, '') ?? '';
+            if (text.length <= 100) {
+                return text;
+            }
+
+            const firstPartEnd = text.lastIndexOf(' ', 70);
+            const firstPart = firstPartEnd !== -1 ? text.substring(0, firstPartEnd) : text.substring(0, 70);
+
+            const lastPartStart = text.slice(-20).indexOf(' ');
+            const lastPart = lastPartStart !== -1
+                ? text.substring(text.length - 20 + lastPartStart + 1)
+                : text.substring(text.length - 20);
+
+            return `${firstPart} ... ${lastPart}`;
+        };
+
+        self.renderTextComponent = () => {
+            const {
+                type,
+                text,
+                collapsed,
+                locale,
+            } = self.props;
+
+            if (collapsed) {
+                return self.trimText(text);
+            }
+
+            if (type !== 'text_editor') {
+                return text;
+            }
+
+            return (
+                <div className={messageStyles.textEditor}>
+                    <TextEditor
+                        adapter="ckeditor5"
+                        disabled={true}
+                        locale={observable.box(locale)}
+                        onChange={self.handleTextEditorChange}
+                        value={text}
+                    />
+                </div>
+            );
+        };
+
+        self.handleTextEditorChange = () => {
+            // do nothing as text editor is always disabled
+        };
+    },
+});

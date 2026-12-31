@@ -32,9 +32,9 @@ export default class TypeToolbarAction extends AbstractFormToolbarAction {
             : formTypes;
 
         return {
-            type: 'select',
+            type: 'select' as const,
             icon: 'su-brush',
-            onChange: action((value: string | number) => {
+            onChange: action((value: unknown) => {
                 if (typeof value !== 'string') {
                     throw new Error('Only strings are valid as a form type!');
                 }

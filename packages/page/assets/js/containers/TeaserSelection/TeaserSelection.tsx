@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, computed, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {MultiItemSelection} from 'sulu-admin-bundle/components';
 import {MultiListOverlay} from 'sulu-admin-bundle/containers';
 import {arrayMove} from 'sulu-admin-bundle/utils';
@@ -34,249 +34,272 @@ function extractUniqueId(id: string) {
     };
 }
 
-@observer
-class TeaserSelection extends React.Component<Props> {
-    static defaultProps = {
+type Self = {
+    editIds: Array<number | string>,
+    openedOverlay: string | null | undefined,
+    teaserStore: TeaserStore,
+    get teaserItems(): Array<TeaserItem>,
+    get presentationOptions(): Array<PresentationItem> | null | undefined,
+    get selectedPresentation(): PresentationItem | undefined,
+    openItemEdit(id: string): void,
+    closeItemEdit(id: string): void,
+    handleCancel: (type: string, id: number | string) => void,
+    handleEdit: (id: string) => void,
+    handleApply: (item: TeaserItem) => void,
+    handleRemove: (id: string) => void,
+    handleSorted: (oldItemIndex: number, newItemIndex: number) => void,
+    handleClose: () => void,
+    handleConfirm: (items: Array<Record<string, any>>) => void,
+    handleAddClick: (provider?: string | null | undefined) => void,
+    handlePresentationClick: (presentation?: string | null | undefined) => void,
+};
+
+const TeaserSelection = extendable(function TeaserSelection({disabled, locale, onItemClick, value}: Props, self: Self) {
+    const addButtonOptions = teaserProviderRegistry.keys.map((teaserProviderKey) => {
+        const teaserProvider = teaserProviderRegistry.get(teaserProviderKey);
+
+        return {
+            label: teaserProvider.title,
+            value: teaserProviderKey,
+        };
+    });
+
+    const rightButton = self.presentationOptions
+        ? {
+            icon: 'su-eye',
+            label: self.selectedPresentation && self.selectedPresentation.label,
+            onClick: self.handlePresentationClick,
+            options: self.presentationOptions,
+        }
+        : undefined;
+
+    return (
+        <Fragment>
+            <MultiItemSelection
+                disabled={disabled}
+                leftButton={{
+                    icon: 'su-plus-circle',
+                    onClick: self.handleAddClick,
+                    options: addButtonOptions,
+                }}
+                loading={self.teaserStore.loading}
+                onItemsSorted={self.handleSorted}
+                rightButton={rightButton}
+            >
+                {self.teaserItems.map((teaserItem, index) => {
+                    const teaserId = getUniqueId(teaserItem);
+
+                    return (
+                        <MultiItemSelection.Item
+                            id={teaserId}
+                            index={index + 1}
+                            key={teaserId}
+                            onClick={self.editIds.includes(teaserId) ? undefined : onItemClick}
+                            onEdit={self.editIds.includes(teaserId) ? undefined : self.handleEdit}
+                            onRemove={self.handleRemove}
+                            value={teaserItem}
+                        >
+                            <Item
+                                description={teaserItem.description}
+                                edited={teaserItem.edited}
+                                editing={self.editIds.includes(teaserId)}
+                                id={teaserItem.id}
+                                locale={locale}
+                                mediaId={teaserItem.mediaId}
+                                onApply={self.handleApply}
+                                onCancel={self.handleCancel}
+                                title={teaserItem.title}
+                                type={teaserItem.type}
+                            />
+                        </MultiItemSelection.Item>
+                    );
+                })}
+            </MultiItemSelection>
+            {teaserProviderRegistry.keys.map((teaserProviderKey) => (
+                <MultiListOverlay
+                    adapter={teaserProviderRegistry.get(teaserProviderKey).listAdapter}
+                    key={teaserProviderKey}
+                    listKey={teaserProviderKey}
+                    locale={locale}
+                    onClose={self.handleClose}
+                    onConfirm={self.handleConfirm}
+                    open={self.openedOverlay === teaserProviderKey}
+                    preloadSelectedItems={false}
+                    preSelectedItems={value.items.filter((item) => item.type === teaserProviderKey)}
+                    resourceKey={teaserProviderKey}
+                    title={teaserProviderRegistry.get(teaserProviderKey).overlayTitle}
+                />
+            ))}
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         value: {
             presentAs: undefined,
             items: [],
         },
-    };
+    },
+    statics: {
+        Item,
+    },
+    setup(self) {
+        self.handleCancel = action((type, id) => {
+            self.closeItemEdit(getUniqueId({id, type}));
+        });
 
-    static Item = Item;
+        self.handleEdit = action((id) => {
+            self.openItemEdit(id);
+        });
 
-    @observable editIds: Array<number | string> = [];
-    @observable openedOverlay: string | null | undefined = undefined;
-    teaserStore: TeaserStore;
+        self.handleApply = action((item) => {
+            const {onChange} = self.props;
+            const value = {...self.props.value};
 
-    constructor(props: Props) {
-        super(props);
+            const editIndex = value.items.findIndex((oldItem) => oldItem.id === item.id);
+            value.items[editIndex] = item;
+
+            onChange(value);
+
+            self.closeItemEdit(getUniqueId(item));
+        });
+
+        self.handleRemove = (id) => {
+            const {onChange, value} = self.props;
+            const teaserItem = extractUniqueId(id);
+
+            onChange({
+                ...value,
+                items: value.items.filter(
+                    (item) => item.id.toString() !== teaserItem.id || item.type !== teaserItem.type
+                ),
+            });
+        };
+
+        self.handleSorted = (oldItemIndex, newItemIndex) => {
+            const {onChange, value} = self.props;
+
+            onChange({...value, items: arrayMove(value.items, oldItemIndex, newItemIndex)});
+        };
+
+        self.handleClose = action(() => {
+            self.openedOverlay = undefined;
+        });
+
+        self.handleConfirm = action((items) => {
+            const {openedOverlay} = self;
+
+            if (!openedOverlay) {
+                throw new Error('There was no opened overlay defined! This should not happen and is likely a bug.');
+            }
+
+            const {onChange, value} = self.props;
+
+            const oldItems = value.items
+                .filter(
+                    (currentItem) => currentItem.type !== openedOverlay
+                        || items.find((item) => item.id === currentItem.id)
+                );
+
+            const newItems = items
+                .filter((item) => !oldItems.find((oldItem) => oldItem.id === item.id && oldItem.type === openedOverlay))
+                .map((item) => ({id: item.id, type: openedOverlay}));
+
+            onChange({
+                ...value,
+                items: [...oldItems, ...newItems],
+            });
+
+            items.forEach((item) => {
+                self.teaserStore.add(openedOverlay, item.id);
+            });
+
+            self.openedOverlay = undefined;
+        });
+
+        self.handleAddClick = action((provider) => {
+            self.openedOverlay = provider;
+        });
+
+        self.handlePresentationClick = action((presentation) => {
+            const {onChange, value} = self.props;
+
+            onChange({
+                ...value,
+                presentAs: presentation,
+            });
+        });
 
         action(() => {
-            const {locale, value} = this.props;
+            const {locale, value} = self.props;
 
-            this.teaserStore = new TeaserStore(locale);
+            self.teaserStore = new TeaserStore(locale);
 
             value.items.forEach((item) => {
-                this.teaserStore.add(item.type, item.id);
+                self.teaserStore.add(item.type, item.id);
             });
         })();
-    }
+    },
+    methods: {
+        editIds: [],
+        openedOverlay: undefined,
 
-    componentWillUnmount() {
-        this.teaserStore.destroy();
-    }
+        componentWillUnmount() {
+            this.teaserStore.destroy();
+        },
 
-    @computed get teaserItems(): Array<TeaserItem> {
-        return this.props.value.items.map((teaserItem) => ({
-            ...this.teaserStore.findById(teaserItem.type, teaserItem.id),
-            ...((Object.keys(teaserItem).reduce((clearedTeaserItem, key) => {
-                if (teaserItem[key] !== undefined) {
-                    clearedTeaserItem[key] = teaserItem[key];
-                }
-                return clearedTeaserItem;
-            }, {}) as any) as TeaserItem),
-            edited: !!(teaserItem.description || teaserItem.mediaId || teaserItem.title),
-        }));
-    }
+        get teaserItems(): Array<TeaserItem> {
+            return this.props.value.items.map((teaserItem) => ({
+                ...this.teaserStore.findById(teaserItem.type, teaserItem.id),
+                ...((Object.keys(teaserItem).reduce((clearedTeaserItem, key) => {
+                    if (teaserItem[key] !== undefined) {
+                        clearedTeaserItem[key] = teaserItem[key];
+                    }
+                    return clearedTeaserItem;
+                }, {}) as any) as TeaserItem),
+                edited: !!(teaserItem.description || teaserItem.mediaId || teaserItem.title),
+            }));
+        },
 
-    @computed get presentationOptions(): Array<PresentationItem> | null | undefined {
-        const {presentations} = this.props;
+        get presentationOptions(): Array<PresentationItem> | null | undefined {
+            const {presentations} = this.props;
 
-        if (!presentations) {
-            return undefined;
-        }
-
-        return presentations.map((presentation) => {
-            return {
-                label: presentation.label,
-                value: presentation.value,
-            };
-        });
-    }
-
-    @computed get selectedPresentation() {
-        const {presentations, value} = this.props;
-        if (!presentations) {
-            return undefined;
-        }
-
-        return presentations.find((presentation) => presentation.value === value.presentAs);
-    }
-
-    openItemEdit(id: string) {
-        this.editIds.push(id);
-    }
-
-    closeItemEdit(id: string) {
-        this.editIds.splice(this.editIds.findIndex((editId) => editId === id), 1);
-    }
-
-    @action handleCancel = (type: string, id: number | string) => {
-        this.closeItemEdit(getUniqueId({id, type}));
-    };
-
-    @action handleEdit = (id: string) => {
-        this.openItemEdit(id);
-    };
-
-    @action handleApply = (item: TeaserItem) => {
-        const {onChange} = this.props;
-        const value = {...this.props.value};
-
-        const editIndex = value.items.findIndex((oldItem) => oldItem.id === item.id);
-        value.items[editIndex] = item;
-
-        onChange(value);
-
-        this.closeItemEdit(getUniqueId(item));
-    };
-
-    handleRemove = (id: string) => {
-        const {onChange, value} = this.props;
-        const teaserItem = extractUniqueId(id);
-
-        onChange({
-            ...value,
-            items: value.items.filter((item) => item.id.toString() !== teaserItem.id || item.type !== teaserItem.type),
-        });
-    };
-
-    handleSorted = (oldItemIndex: number, newItemIndex: number) => {
-        const {onChange, value} = this.props;
-
-        onChange({...value, items: arrayMove(value.items, oldItemIndex, newItemIndex)});
-    };
-
-    @action handleClose = () => {
-        this.openedOverlay = undefined;
-    };
-
-    @action handleConfirm = (items: Array<Record<string, any>>) => {
-        const {openedOverlay} = this;
-
-        if (!openedOverlay) {
-            throw new Error('There was no opened overlay defined! This should not happen and is likely a bug.');
-        }
-
-        const {onChange, value} = this.props;
-
-        const oldItems = value.items
-            .filter(
-                (currentItem) => currentItem.type !== openedOverlay || items.find((item) => item.id === currentItem.id)
-            );
-
-        const newItems = items
-            .filter((item) => !oldItems.find((oldItem) => oldItem.id === item.id && oldItem.type === openedOverlay))
-            .map((item) => ({id: item.id, type: openedOverlay}));
-
-        onChange({
-            ...value,
-            items: [...oldItems, ...newItems],
-        });
-
-        items.forEach((item) => {
-            this.teaserStore.add(openedOverlay, item.id);
-        });
-
-        this.openedOverlay = undefined;
-    };
-
-    @action handleAddClick = (provider?: string | null | undefined) => {
-        this.openedOverlay = provider;
-    };
-
-    @action handlePresentationClick = (presentation?: string | null | undefined) => {
-        const {onChange, value} = this.props;
-
-        onChange({
-            ...value,
-            presentAs: presentation,
-        });
-    };
-
-    render() {
-        const {disabled, locale, onItemClick, value} = this.props;
-
-        const addButtonOptions = teaserProviderRegistry.keys.map((teaserProviderKey) => {
-            const teaserProvider = teaserProviderRegistry.get(teaserProviderKey);
-
-            return {
-                label: teaserProvider.title,
-                value: teaserProviderKey,
-            };
-        });
-
-        const rightButton = this.presentationOptions
-            ? {
-                icon: 'su-eye',
-                label: this.selectedPresentation && this.selectedPresentation.label,
-                onClick: this.handlePresentationClick,
-                options: this.presentationOptions,
+            if (!presentations) {
+                return undefined;
             }
-            : undefined;
 
-        return (
-            <Fragment>
-                <MultiItemSelection
-                    disabled={disabled}
-                    leftButton={{
-                        icon: 'su-plus-circle',
-                        onClick: this.handleAddClick,
-                        options: addButtonOptions,
-                    }}
-                    loading={this.teaserStore.loading}
-                    onItemsSorted={this.handleSorted}
-                    rightButton={rightButton}
-                >
-                    {this.teaserItems.map((teaserItem, index) => {
-                        const teaserId = getUniqueId(teaserItem);
+            return presentations.map((presentation) => {
+                return {
+                    label: presentation.label,
+                    value: presentation.value,
+                };
+            });
+        },
 
-                        return (
-                            <MultiItemSelection.Item
-                                id={teaserId}
-                                index={index + 1}
-                                key={teaserId}
-                                onClick={this.editIds.includes(teaserId) ? undefined : onItemClick}
-                                onEdit={this.editIds.includes(teaserId) ? undefined : this.handleEdit}
-                                onRemove={this.handleRemove}
-                                value={teaserItem}
-                            >
-                                <Item
-                                    description={teaserItem.description}
-                                    edited={teaserItem.edited}
-                                    editing={this.editIds.includes(teaserId)}
-                                    id={teaserItem.id}
-                                    locale={locale}
-                                    mediaId={teaserItem.mediaId}
-                                    onApply={this.handleApply}
-                                    onCancel={this.handleCancel}
-                                    title={teaserItem.title}
-                                    type={teaserItem.type}
-                                />
-                            </MultiItemSelection.Item>
-                        );
-                    })}
-                </MultiItemSelection>
-                {teaserProviderRegistry.keys.map((teaserProviderKey) => (
-                    <MultiListOverlay
-                        adapter={teaserProviderRegistry.get(teaserProviderKey).listAdapter}
-                        key={teaserProviderKey}
-                        listKey={teaserProviderKey}
-                        locale={locale}
-                        onClose={this.handleClose}
-                        onConfirm={this.handleConfirm}
-                        open={this.openedOverlay === teaserProviderKey}
-                        preloadSelectedItems={false}
-                        preSelectedItems={value.items.filter((item) => item.type === teaserProviderKey)}
-                        resourceKey={teaserProviderKey}
-                        title={teaserProviderRegistry.get(teaserProviderKey).overlayTitle}
-                    />
-                ))}
-            </Fragment>
-        );
-    }
-}
+        get selectedPresentation(): PresentationItem | undefined {
+            const {presentations, value} = this.props;
+            if (!presentations) {
+                return undefined;
+            }
+
+            return presentations.find((presentation) => presentation.value === value.presentAs);
+        },
+
+        openItemEdit(id: string) {
+            this.editIds.push(id);
+        },
+
+        closeItemEdit(id: string) {
+            this.editIds.splice(this.editIds.findIndex((editId) => editId === id), 1);
+        },
+    },
+});
+
+decorate(TeaserSelection, {
+    editIds: observable,
+    openedOverlay: observable,
+    teaserItems: computed,
+    presentationOptions: computed,
+});
 
 export default TeaserSelection;

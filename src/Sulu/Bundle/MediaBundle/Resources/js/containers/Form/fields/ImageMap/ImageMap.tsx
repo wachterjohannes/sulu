@@ -1,173 +1,182 @@
 import React from 'react';
-import {action, observable, toJS} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable, toJS} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import equals from 'fast-deep-equal';
 import jsonpointer from 'json-pointer';
 import {userStore} from 'sulu-admin-bundle/stores';
 import ImageMapContainer from '../../../ImageMap';
 import FieldRenderer from './FieldRenderer';
+import type {ReactNode} from 'react';
+import type {Type} from 'sulu-admin-bundle/containers/Form/types';
 import type {FieldTypeProps, BlockError} from 'sulu-admin-bundle/types';
-import type {Value, RenderHotspotFormCallback} from '../../../ImageMap/types';
+import type {Value} from '../../../ImageMap/types';
 
 const MISSING_TYPE_ERROR_MESSAGE = 'The "image_map" field type needs at least one type to be configured!';
 
-@observer
-class ImageMap extends React.Component<FieldTypeProps<Value>> {
-    @observable value: Value;
-
-    constructor(props: FieldTypeProps<Value>) {
-        super(props);
-
-        this.setValue(this.props.value);
-    }
-
-    componentDidUpdate(prevProps: FieldTypeProps<Value>) {
-        const {value} = this.props;
-
-        if (!equals(prevProps.value, value)){
-            this.setValue(value);
-        }
-    }
-
-    @action setValue = (value: Record<string, any>) => {
-        this.value = value;
-    };
-
-    handleChange = (value: Value) => {
-        const {onChange} = this.props;
-
-        this.setValue(value);
-
-        onChange(value);
-    };
-
-    getHotspotFormSchemaType = (type?: string | null | undefined) => {
-        const {defaultType, schemaPath, types} = this.props;
-
-        if (!type) {
-            throw new Error(
-                'It is impossible that a hotspot has no formType. This should not happen and is likely a bug.'
-            );
-        }
-
-        if (!types) {
-            throw new Error(MISSING_TYPE_ERROR_MESSAGE);
-        }
-
-        if (types[type]) {
-            return types[type];
-        }
-
-        if (!defaultType) {
-            throw new Error(
-                'It is impossible that a image_map has no defaultType. This should not happen and is likely a bug.'
-            );
-        }
-
-        if (!types[defaultType]) {
-            throw new Error(
-                'The default type should exist in image_map "' + schemaPath + '". ' +
-                'This should not happen and is likely a bug.'
-            );
-        }
-
-        return types[defaultType];
-    };
-
-    handleHotspotFormChange = (index: number, name: string, value: Record<string, any>) => {
-        const {onChange} = this.props;
-        const oldValues = this.value;
-
-        if (!oldValues) {
-            throw new Error(
-                'It is impossible that this ImageMap has no value. This should not happen and is likely a bug.'
-            );
-        }
-
-        const newValues = toJS(oldValues);
-        jsonpointer.set(newValues.hotspots[index], '/' + name, value);
-
-        this.setValue(newValues);
-
-        onChange(newValues);
-    };
-
-    renderHotspotForm: RenderHotspotFormCallback = (value: Record<string, any>, type: string, index: number) => {
-        const {
-            data,
-            dataPath,
-            error,
-            formInspector,
-            onFinish,
-            onSuccess,
-            router,
-            schemaPath,
-            showAllErrors,
-        } = this.props;
-
-        const hotspotFormSchemaType = this.getHotspotFormSchemaType(type);
-        const errors = ((toJS(error) as any) as BlockError | null | undefined);
-
-        return (
-            <FieldRenderer
-                data={data}
-                dataPath={dataPath + '/hotspots/' + index}
-                errors={errors && errors.length > index && errors[index] ? errors[index] : undefined}
-                formInspector={formInspector}
-                index={index}
-                onChange={this.handleHotspotFormChange}
-                onFieldFinish={onFinish}
-                onSuccess={onSuccess}
-                router={router}
-                schema={hotspotFormSchemaType.form}
-                schemaPath={schemaPath + '/types/' + type + '/form'}
-                showAllErrors={showAllErrors}
-                value={value}
-            />
-        );
-    };
-
-    render() {
-        const {
-            defaultType,
-            disabled,
-            error,
-            formInspector,
-            onFinish,
-            types,
-        } = this.props;
-
-        const locale = formInspector.locale
-            ? formInspector.locale
-            : observable.box(userStore.contentLocale);
-
-        if (!defaultType) {
-            throw new Error('The "image_map" field type needs a defaultType!');
-        }
-
-        if (!types) {
-            throw new Error(MISSING_TYPE_ERROR_MESSAGE);
-        }
-
-        const formTypes = Object.keys(types).reduce((formTypes, current) => {
-            formTypes[current] = types[current].title;
-            return formTypes;
-        }, {});
-
-        return (
-            <ImageMapContainer
-                defaultFormType={defaultType}
-                disabled={!!disabled}
-                locale={locale}
-                onChange={this.handleChange}
-                onFinish={onFinish}
-                renderHotspotForm={this.renderHotspotForm}
-                types={formTypes}
-                valid={!error}
-                value={this.value || undefined}
-            />
-        );
-    }
+interface ImageMapSelf {
+    value: Value | null | undefined,
+    setValue: (value?: Value | null) => void,
+    handleChange: (value: Value) => void,
+    getHotspotFormSchemaType: (type?: string | null | undefined) => Type,
+    handleHotspotFormChange: (index: number, name: string, value: Record<string, any>) => void,
+    renderHotspotForm: (value: Record<string, any>, type: string, index: number) => ReactNode,
 }
+
+const ImageMap = extendable(function ImageMap(props: FieldTypeProps<Value>, self: ImageMapSelf) {
+    const {
+        defaultType,
+        disabled,
+        error,
+        formInspector,
+        onFinish,
+        types,
+    } = props;
+
+    const locale = formInspector.locale
+        ? formInspector.locale
+        : observable.box(userStore.contentLocale);
+
+    if (!defaultType) {
+        throw new Error('The "image_map" field type needs a defaultType!');
+    }
+
+    if (!types) {
+        throw new Error(MISSING_TYPE_ERROR_MESSAGE);
+    }
+
+    const formTypes = Object.keys(types).reduce((formTypes, current) => {
+        formTypes[current] = types[current].title;
+        return formTypes;
+    }, {});
+
+    return (
+        <ImageMapContainer
+            defaultFormType={defaultType}
+            disabled={!!disabled}
+            locale={locale}
+            onChange={self.handleChange}
+            onFinish={onFinish}
+            renderHotspotForm={self.renderHotspotForm}
+            types={formTypes}
+            valid={!error}
+            value={self.value || undefined}
+        />
+    );
+}, {
+    setup(self) {
+        self.setValue = action((value?: Value | null) => {
+            self.value = value;
+        });
+
+        self.handleChange = (value: Value) => {
+            const {onChange} = self.props;
+
+            self.setValue(value);
+
+            onChange(value);
+        };
+
+        self.getHotspotFormSchemaType = (type?: string | null | undefined) => {
+            const {defaultType, schemaPath, types} = self.props;
+
+            if (!type) {
+                throw new Error(
+                    'It is impossible that a hotspot has no formType. This should not happen and is likely a bug.'
+                );
+            }
+
+            if (!types) {
+                throw new Error(MISSING_TYPE_ERROR_MESSAGE);
+            }
+
+            if (types[type]) {
+                return types[type];
+            }
+
+            if (!defaultType) {
+                throw new Error(
+                    'It is impossible that a image_map has no defaultType. This should not happen and is likely a bug.'
+                );
+            }
+
+            if (!types[defaultType]) {
+                throw new Error(
+                    'The default type should exist in image_map "' + schemaPath + '". ' +
+                    'This should not happen and is likely a bug.'
+                );
+            }
+
+            return types[defaultType];
+        };
+
+        self.handleHotspotFormChange = (index: number, name: string, value: Record<string, any>) => {
+            const {onChange} = self.props;
+            const oldValues = self.value;
+
+            if (!oldValues) {
+                throw new Error(
+                    'It is impossible that this ImageMap has no value. This should not happen and is likely a bug.'
+                );
+            }
+
+            const newValues = toJS(oldValues);
+            jsonpointer.set(newValues.hotspots[index], '/' + name, value);
+
+            self.setValue(newValues);
+
+            onChange(newValues);
+        };
+
+        self.renderHotspotForm = (value: Record<string, any>, type: string, index: number) => {
+            const {
+                data,
+                dataPath,
+                error,
+                formInspector,
+                onFinish,
+                onSuccess,
+                router,
+                schemaPath,
+                showAllErrors,
+            } = self.props;
+
+            const hotspotFormSchemaType = self.getHotspotFormSchemaType(type);
+            const errors = ((toJS(error) as any) as BlockError | null | undefined);
+
+            return (
+                <FieldRenderer
+                    data={data}
+                    dataPath={dataPath + '/hotspots/' + index}
+                    errors={errors && errors.length > index && errors[index] ? errors[index] : undefined}
+                    formInspector={formInspector}
+                    index={index}
+                    onChange={self.handleHotspotFormChange}
+                    onFieldFinish={onFinish}
+                    onSuccess={onSuccess}
+                    router={router}
+                    schema={hotspotFormSchemaType.form}
+                    schemaPath={schemaPath + '/types/' + type + '/form'}
+                    showAllErrors={showAllErrors}
+                    value={value}
+                />
+            );
+        };
+
+        self.setValue(self.props.value);
+    },
+    methods: {
+        componentDidUpdate(prevProps: FieldTypeProps<Value>) {
+            const {value} = this.props;
+
+            if (!equals(prevProps.value, value)){
+                this.setValue(value);
+            }
+        },
+    },
+});
+
+decorate(ImageMap, {
+    value: observable,
+});
 
 export default ImageMap;

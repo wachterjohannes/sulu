@@ -315,7 +315,7 @@ test('Clicking on the radio button should call onRowSelectionChange with the row
     const user = userEvent.setup();
     const onChangeSpy = jest.fn();
     const props = {
-        selectMode: 'single',
+        selectMode: 'single' as const,
         onRowSelectionChange: onChangeSpy,
     };
     const rowId = 'test-row-id';
@@ -383,7 +383,7 @@ test('Clicking a checkbox should call onRowSelectionChange with the selection st
     const user = userEvent.setup();
     const onChangeSpy = jest.fn();
     const props = {
-        selectMode: 'multiple',
+        selectMode: 'multiple' as const,
         onRowSelectionChange: onChangeSpy,
     };
     const rowIdOne = 'test-row-id-1';
@@ -481,7 +481,7 @@ test('Clicking the select-all checkbox should call the onAllSelectionChange call
     const user = userEvent.setup();
     const onChangeSpy = jest.fn();
     const props = {
-        selectMode: 'multiple',
+        selectMode: 'multiple' as const,
         onAllSelectionChange: onChangeSpy,
     };
     render(
@@ -645,4 +645,39 @@ test('Expand should be called correctly', async() => {
 
     await user.click(screen.getByRole('button', {name: 'su-angle-right'}));
     expect(onRowExpand).toHaveBeenCalledTimes(1);
+});
+
+test('Subclasses can override the methods for creating their content', () => {
+    class ExtendedTable extends (Table as any) {
+        createTablePlaceholderArea = () => <p>Overridden placeholder</p>;
+    }
+    class ExtendedRow extends (Row as any) {
+        createToggler = () => <i>Overridden toggler</i>;
+    }
+    class ExtendedHeader extends (Header as any) {
+        createCheckboxCell = () => <th key="checkbox">Overridden checkbox</th>;
+    }
+    class ExtendedBody extends (Body as any) {
+        cloneRows = () => <tr><td>Overridden rows</td></tr>;
+    }
+    const TableComponent = ExtendedTable as unknown as typeof Table;
+    const RowComponent = ExtendedRow as unknown as typeof Row;
+    const HeaderComponent = ExtendedHeader as unknown as typeof Header;
+    const BodyComponent = ExtendedBody as unknown as typeof Body;
+
+    const {unmount} = render(<TableComponent><Body /></TableComponent>);
+    expect(screen.getByText('Overridden placeholder')).toBeInTheDocument();
+    unmount();
+
+    render(
+        <table>
+            <HeaderComponent selectMode="multiple"><HeaderCell>Header</HeaderCell></HeaderComponent>
+            <Body><RowComponent hasChildren={true}><Cell>Cell</Cell></RowComponent></Body>
+            <BodyComponent><Row><Cell>Hidden</Cell></Row></BodyComponent>
+        </table>
+    );
+    expect(screen.getByText('Overridden toggler')).toBeInTheDocument();
+    expect(screen.getByText('Overridden checkbox')).toBeInTheDocument();
+    expect(screen.getByText('Overridden rows')).toBeInTheDocument();
+    expect(screen.queryByText('Hidden')).not.toBeInTheDocument();
 });

@@ -5,6 +5,6 @@ export type OverlayType = 'overlay' | 'dialog';
 export type BreadcrumbItem = {
     id: number,
     title: string,
-}
+};
 
 export type BreadcrumbItems = Array<BreadcrumbItem>;

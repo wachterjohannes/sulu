@@ -26,7 +26,7 @@ beforeEach(() => {
             {localization: 'en'},
         ],
     };
-    webspaceStore.getWebspace.mockReturnValue(webspace);
+    (webspaceStore.getWebspace as jest.Mock).mockReturnValue(webspace);
 });
 
 test('Pass correct props to MultiSelect', async() => {
@@ -88,4 +88,31 @@ test('Call onChange and onBlur if the value is changed', async() => {
 
     expect(changeSpy).toHaveBeenCalledWith('en');
     expect(finishSpy).toHaveBeenCalledWith();
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class ExtendedCustomUrlsLocaleSelect extends CustomUrlsLocaleSelect {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const finishSpy = jest.fn();
+    const formInspector = createFormInspector();
+
+    render(
+        <ExtendedCustomUrlsLocaleSelect
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+            onChange={changeSpy}
+            onFinish={finishSpy}
+            value="de"
+        />
+    );
+
+    await user.click(screen.getByLabelText('su-angle-down'));
+    await user.click(screen.getByRole('button', {name: 'en'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

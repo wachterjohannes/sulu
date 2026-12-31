@@ -1,85 +1,80 @@
 import React from 'react';
-import {computed} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {webspaceStore} from 'sulu-page-bundle/stores';
 import RolePermissionsContainer from '../../RolePermissions';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
+import type {Webspace} from 'sulu-page-bundle/stores/webspaceStore/types';
 import type {RolePermissions as RolePermissionsType} from '../../RolePermissions/types';
 
-class RolePermissions extends React.Component<FieldTypeProps<RolePermissionsType>> {
-    @computed get webspace() {
-        const {
-            formInspector: {
-                options: {
-                    webspace,
+type Self = {
+    get webspace(): Webspace | undefined,
+    get webspaceKey(): string | undefined,
+    get webspaceSecurity(): Partial<NonNullable<Webspace['security']>>,
+    get permissionCheck(): boolean | undefined,
+    get system(): string | undefined,
+    handleChange: (value: RolePermissionsType) => void,
+};
+
+export default extendable(function RolePermissions({
+    disabled,
+    formInspector,
+    value,
+}: FieldTypeProps<RolePermissionsType>, self: Self) {
+    if (!formInspector.options.resourceKey) {
+        throw new Error('The "resourceKey" must be available in order to load the available permissions!');
+    }
+
+    return (
+        <RolePermissionsContainer
+            disabled={disabled || undefined}
+            onChange={self.handleChange}
+            permissionCheck={self.permissionCheck}
+            resourceKey={formInspector.options.resourceKey}
+            system={self.system}
+            value={value ? value : {}}
+            webspaceKey={self.webspaceKey}
+        />
+    );
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
+
+            onChange(value);
+            onFinish();
+        };
+    },
+    methods: {
+        get webspace(): Webspace | undefined {
+            const {
+                formInspector: {
+                    options: {
+                        webspace,
+                    },
                 },
-            },
-        } = this.props;
+            } = this.props;
 
-        if (!webspace || !webspaceStore.hasWebspace(webspace)) {
-            return undefined;
-        }
+            if (!webspace || !webspaceStore.hasWebspace(webspace)) {
+                return undefined;
+            }
 
-        return webspaceStore.getWebspace(webspace);
-    }
+            return webspaceStore.getWebspace(webspace);
+        },
 
-    @computed get webspaceKey() {
-        const {
-            webspace: {
-                key,
-            } = {},
-        } = this;
+        get webspaceKey(): string | undefined {
+            return this.webspace?.key;
+        },
 
-        return key;
-    }
+        get webspaceSecurity(): Self['webspaceSecurity'] {
+            return this.webspace?.security || {};
+        },
 
-    @computed get webspaceSecurity() {
-        const {
-            webspace: {
-                security = {},
-            } = {},
-        } = this;
+        get permissionCheck(): boolean | undefined {
+            return this.webspaceSecurity.permissionCheck;
+        },
 
-        return security;
-    }
-
-    @computed get permissionCheck() {
-        const {permissionCheck} = this.webspaceSecurity;
-
-        return permissionCheck;
-    }
-
-    @computed get system() {
-        const {system} = this.webspaceSecurity;
-
-        return system;
-    }
-
-    handleChange = (value: RolePermissionsType) => {
-        const {onChange, onFinish} = this.props;
-
-        onChange(value);
-        onFinish();
-    };
-
-    render() {
-        const {disabled, formInspector, value} = this.props;
-
-        if (!formInspector.options.resourceKey) {
-            throw new Error('The "resourceKey" must be available in order to load the available permissions!');
-        }
-
-        return (
-            <RolePermissionsContainer
-                disabled={disabled || undefined}
-                onChange={this.handleChange}
-                permissionCheck={this.permissionCheck}
-                resourceKey={formInspector.options.resourceKey}
-                system={this.system}
-                value={value ? value : {}}
-                webspaceKey={this.webspaceKey}
-            />
-        );
-    }
-}
-
-export default RolePermissions;
+        get system(): string | undefined {
+            return this.webspaceSecurity.system;
+        },
+    },
+});

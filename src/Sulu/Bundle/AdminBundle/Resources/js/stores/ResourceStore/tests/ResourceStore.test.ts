@@ -11,7 +11,7 @@ jest.mock('../../../services/ResourceRequester', () => ({
 
 test('Should be marked as initialized after loading the data', () => {
     const promise = Promise.resolve({});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '1');
 
     expect(resourceStore.initialized).toBe(false);
@@ -24,7 +24,7 @@ test('Should be marked as initialized after loading the data', () => {
 
 test('Should be marked as not dirty after loading the data', () => {
     const promise = Promise.resolve({});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '1');
 
     resourceStore.dirty = true;
@@ -37,7 +37,7 @@ test('Should be marked as not dirty after loading the data', () => {
 
 test('Should be marked as forbidden if loading failed with 403 and reset if next request succeeds', (done) => {
     const promise = Promise.reject({status: 403});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '1');
 
     setTimeout(() => {
@@ -45,7 +45,7 @@ test('Should be marked as forbidden if loading failed with 403 and reset if next
         expect(resourceStore.loading).toBe(false);
 
         const promise = Promise.resolve({});
-        ResourceRequester.get.mockReturnValue(promise);
+        (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
 
         resourceStore.load();
 
@@ -59,7 +59,7 @@ test('Should be marked as forbidden if loading failed with 403 and reset if next
 
 test('Should be marked as notFound if loading failed with 404 and reset if next request succeeds', (done) => {
     const promise = Promise.reject({status: 404});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '1');
 
     setTimeout(() => {
@@ -67,7 +67,7 @@ test('Should be marked as notFound if loading failed with 404 and reset if next 
         expect(resourceStore.loading).toBe(false);
 
         const promise = Promise.resolve({});
-        ResourceRequester.get.mockReturnValue(promise);
+        (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
 
         resourceStore.load();
 
@@ -81,7 +81,7 @@ test('Should be marked as notFound if loading failed with 404 and reset if next 
 
 test('Should be marked as unexpectedError if loading failed with 500 and reset if next request succeeds', (done) => {
     const promise = Promise.reject({status: 500});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '1');
 
     setTimeout(() => {
@@ -89,7 +89,7 @@ test('Should be marked as unexpectedError if loading failed with 500 and reset i
         expect(resourceStore.loading).toBe(false);
 
         const promise = Promise.resolve({});
-        ResourceRequester.get.mockReturnValue(promise);
+        (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
 
         resourceStore.load();
 
@@ -107,7 +107,7 @@ test('Should be marked as initialized immediately if a new resource is created',
 });
 
 test('Should not be marked dirty when value is set', () => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({}));
 
     const resourceStore = new ResourceStore('snippets', '1');
     expect(resourceStore.dirty).toBe(false);
@@ -118,7 +118,7 @@ test('Should not be marked dirty when value is set', () => {
 });
 
 test('Should be marked dirty when value is changed', () => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({}));
 
     const resourceStore = new ResourceStore('snippets', '1');
     expect(resourceStore.dirty).toBe(false);
@@ -129,7 +129,7 @@ test('Should be marked dirty when value is changed', () => {
 });
 
 test('Should set nested values', () => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({}));
 
     const resourceStore = new ResourceStore('snippets', '1');
     expect(resourceStore.dirty).toBe(false);
@@ -140,7 +140,7 @@ test('Should set nested values', () => {
 });
 
 test('Should set values when using path with leading slash', () => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({}));
 
     const resourceStore = new ResourceStore('snippets', '1');
     expect(resourceStore.dirty).toBe(false);
@@ -152,7 +152,7 @@ test('Should set values when using path with leading slash', () => {
 
 test('Should load the data with the ResourceRequester', () => {
     const promise = Promise.resolve({value: 'Value'});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '3', {locale: observable.box('en')}, {test: 10});
     expect(ResourceRequester.get).toHaveBeenCalledWith('snippets', {id: '3', locale: 'en', test: 10});
     return promise.then(() => {
@@ -162,7 +162,7 @@ test('Should load the data with the ResourceRequester', () => {
 
 test('Should load without locale the data with the ResourceRequester', () => {
     const promise = Promise.resolve({value: 'Value'});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '3');
     const oldData = resourceStore.data;
     expect(ResourceRequester.get).toHaveBeenCalledWith('snippets', {id: '3'});
@@ -174,7 +174,7 @@ test('Should load without locale the data with the ResourceRequester', () => {
 
 test('Should load with the idQueryParameter and reset after successful load', () => {
     const promise = Promise.resolve({id: 5, value: 'test'});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('users', 2, {}, {}, 'contactId');
     const oldData = resourceStore.data;
     expect(resourceStore.idQueryParameter).toEqual('contactId');
@@ -190,28 +190,28 @@ test('Should load with the idQueryParameter and reset after successful load', ()
 
 test('Should not load the data with the ResourceRequester if no resource-id is provided', () => {
     const promise = Promise.resolve({value: 'Value'});
-    ResourceRequester.get.mockReturnValue(promise);
-    new ResourceStore('snippets', null, {locale: observable.box()});
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
+    new ResourceStore('snippets', null, {locale: observable.box<any>()});
     expect(ResourceRequester.get).not.toHaveBeenCalled();
 });
 
 test('Should not load the data with the ResourceRequester if locale should be provided but is not', () => {
     const promise = Promise.resolve({value: 'Value'});
-    ResourceRequester.get.mockReturnValue(promise);
-    new ResourceStore('snippets', '3', {locale: observable.box()});
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
+    new ResourceStore('snippets', '3', {locale: observable.box<any>()});
     expect(ResourceRequester.get).not.toHaveBeenCalled();
 });
 
 test('Should load the data with the ResourceRequester if a reload is requested', () => {
     const promise1 = Promise.resolve({value: 'Value'});
-    ResourceRequester.get.mockReturnValue(promise1);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise1);
     const resourceStore = new ResourceStore('snippets', '3', {locale: observable.box('en')}, {test: 10});
     expect(ResourceRequester.get).toHaveBeenCalledWith('snippets', {id: '3', locale: 'en', test: 10});
     return promise1.then(() => {
         expect(resourceStore.data).toEqual({value: 'Value'});
 
         const promise2 = Promise.resolve({value: 'new Value'});
-        ResourceRequester.get.mockReturnValue(promise2);
+        (ResourceRequester.get as jest.Mock).mockReturnValue(promise2);
         resourceStore.reload();
 
         expect(ResourceRequester.get).toHaveBeenCalledWith('snippets', {id: '3', locale: 'en', test: 10});
@@ -225,7 +225,7 @@ test('Should load the data with the ResourceRequester if a reload is requested',
 
 test('Should clear data missing in the response when loading another locale', () => {
     const enPromise = Promise.resolve({title: 'Title', header: {title: 'Header'}, id: '3'});
-    ResourceRequester.get.mockReturnValue(enPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(enPromise);
     const locale = observable.box('en');
     const resourceStore = new ResourceStore('snippets', '3', {locale});
     const oldData = resourceStore.data;
@@ -234,7 +234,7 @@ test('Should clear data missing in the response when loading another locale', ()
         expect(toJS(resourceStore.data)).toEqual({title: 'Title', header: {title: 'Header'}, id: '3'});
 
         const dePromise = Promise.resolve({id: '3', title: 'Titel'});
-        ResourceRequester.get.mockReturnValue(dePromise);
+        (ResourceRequester.get as jest.Mock).mockReturnValue(dePromise);
         locale.set('de');
 
         return dePromise.then(() => {
@@ -247,17 +247,17 @@ test('Should clear data missing in the response when loading another locale', ()
 
 test('Should keep cleared data observable when loading another locale', () => {
     const enPromise = Promise.resolve({id: '3', title: 'Title', subtitle: 'Subtitle'});
-    ResourceRequester.get.mockReturnValue(enPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(enPromise);
     const locale = observable.box('en');
     const resourceStore = new ResourceStore('snippets', '3', {locale});
 
     return enPromise.then(() => {
         const dePromise = Promise.resolve({id: '3', title: 'Titel'});
-        ResourceRequester.get.mockReturnValue(dePromise);
+        (ResourceRequester.get as jest.Mock).mockReturnValue(dePromise);
         locale.set('de');
 
         return dePromise.then(() => {
-            const subtitles = [];
+            const subtitles: Array<unknown> = [];
             autorun(() => subtitles.push(resourceStore.data.subtitle));
 
             resourceStore.change('subtitle', 'Untertitel');
@@ -269,7 +269,7 @@ test('Should keep cleared data observable when loading another locale', () => {
 
 test('Should set a nested value below data that was cleared by a reload', () => {
     const enPromise = Promise.resolve({id: '3', title: 'Title'});
-    ResourceRequester.get.mockReturnValue(enPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(enPromise);
     const locale = observable.box('en');
     const resourceStore = new ResourceStore('pages', '3', {locale});
 
@@ -277,13 +277,13 @@ test('Should set a nested value below data that was cleared by a reload', () => 
         resourceStore.change('seo/title', 'Seo title');
 
         const dePromise = Promise.resolve({id: '3', title: 'Titel'});
-        ResourceRequester.get.mockReturnValue(dePromise);
+        (ResourceRequester.get as jest.Mock).mockReturnValue(dePromise);
         locale.set('de');
 
         return dePromise.then(() => {
             expect(resourceStore.data).toHaveProperty('seo', undefined);
 
-            const descriptions = [];
+            const descriptions: Array<unknown> = [];
             autorun(() => descriptions.push(resourceStore.data.seo?.description));
 
             resourceStore.change('seo/description', 'Seo description');
@@ -295,7 +295,7 @@ test('Should set a nested value below data that was cleared by a reload', () => 
 });
 
 test('Loading flag should be set to true when loading', () => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box('en')});
     resourceStore.loading = false;
 
@@ -305,7 +305,7 @@ test('Loading flag should be set to true when loading', () => {
 
 test('Loading flag should be set to false when loading has finished', () => {
     const promise = Promise.resolve({});
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box('en')});
     const oldData = resourceStore.data;
     resourceStore.loading = true;
@@ -318,7 +318,7 @@ test('Loading flag should be set to false when loading has finished', () => {
 });
 
 test('Saving flag should be set to true when saving', () => {
-    ResourceRequester.put.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.put as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box('en')});
     resourceStore.saving = false;
 
@@ -328,7 +328,7 @@ test('Saving flag should be set to true when saving', () => {
 
 test('Saving flag should be set to false when saving has finished', () => {
     const promise = Promise.resolve({});
-    ResourceRequester.put.mockReturnValue(promise);
+    (ResourceRequester.put as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box('en')});
     resourceStore.saving = true;
 
@@ -339,8 +339,8 @@ test('Saving flag should be set to false when saving has finished', () => {
 });
 
 test('Save the store should send a PUT request', () => {
-    ResourceRequester.put.mockReturnValue(Promise.resolve({}));
-    const resourceStore = new ResourceStore('snippets', '3', {locale: observable.box()});
+    (ResourceRequester.put as jest.Mock).mockReturnValue(Promise.resolve({}));
+    const resourceStore = new ResourceStore('snippets', '3', {locale: observable.box<any>()});
 
     if (!resourceStore.locale) {
         throw new Error('The resourceStore should have a locale');
@@ -355,8 +355,8 @@ test('Save the store should send a PUT request', () => {
 });
 
 test('Save the store should send a PUT request without a locale', () => {
-    ResourceRequester.post.mockReturnValue(Promise.resolve({}));
-    const resourceStore = new ResourceStore('snippets', null, {locale: observable.box()});
+    (ResourceRequester.post as jest.Mock).mockReturnValue(Promise.resolve({}));
+    const resourceStore = new ResourceStore('snippets', null, {locale: observable.box<any>()});
 
     if (!resourceStore.locale) {
         throw new Error('The resourceStore should have a locale');
@@ -371,8 +371,8 @@ test('Save the store should send a PUT request without a locale', () => {
 });
 
 test('Save the store without an id should send a POST request', () => {
-    ResourceRequester.post.mockReturnValue(Promise.resolve({}));
-    const resourceStore = new ResourceStore('snippets', null, {locale: observable.box()});
+    (ResourceRequester.post as jest.Mock).mockReturnValue(Promise.resolve({}));
+    const resourceStore = new ResourceStore('snippets', null, {locale: observable.box<any>()});
 
     if (!resourceStore.locale) {
         throw new Error('The resourceStore should have a locale');
@@ -387,7 +387,7 @@ test('Save the store without an id should send a POST request', () => {
 });
 
 test('Save the store without an id should send a POST request without a locale', () => {
-    ResourceRequester.post.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.post as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', null, {});
     resourceStore.data = {title: 'Title'};
     resourceStore.dirty = false;
@@ -399,8 +399,8 @@ test('Save the store without an id should send a POST request without a locale',
 test('Saving and dirty flag should be set to false when creating has failed', (done) => {
     const error = new Error('An error occured!');
     const promise = Promise.reject(error);
-    ResourceRequester.post.mockReturnValue(promise);
-    const resourceStore = new ResourceStore('snippets', undefined, {locale: observable.box()});
+    (ResourceRequester.post as jest.Mock).mockReturnValue(promise);
+    const resourceStore = new ResourceStore('snippets', undefined, {locale: observable.box<any>()});
 
     if (!resourceStore.locale) {
         throw new Error('The resourceStore should have a locale');
@@ -427,7 +427,7 @@ test('Saving and dirty flag should be set to false when creating has failed', (d
 });
 
 test('Deleting should throw error when id is undefined', () => {
-    ResourceRequester.delete.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box('en')});
     resourceStore.data = {id: undefined};
 
@@ -435,7 +435,7 @@ test('Deleting should throw error when id is undefined', () => {
 });
 
 test('Deleting with delete_locale should throw error when locale is undefined', () => {
-    ResourceRequester.delete.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', '1', {});
     resourceStore.data = {id: 1};
 
@@ -445,8 +445,8 @@ test('Deleting with delete_locale should throw error when locale is undefined', 
 });
 
 test('Deleting without delete_locale should not throw error when locale is undefined', () => {
-    ResourceRequester.delete.mockReturnValue(Promise.resolve({}));
-    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box()});
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve({}));
+    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box<any>()});
     resourceStore.data = {id: 1};
 
     expect(() => {
@@ -455,7 +455,7 @@ test('Deleting without delete_locale should not throw error when locale is undef
 });
 
 test('Deleting flag should be set to true when deleting', () => {
-    ResourceRequester.delete.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box('en')});
     resourceStore.data = {id: 1};
     resourceStore.deleting = false;
@@ -467,7 +467,7 @@ test('Deleting flag should be set to true when deleting', () => {
 
 test('Deleting flag and id should be reset to false when deleting has finished', () => {
     const promise = Promise.resolve({});
-    ResourceRequester.delete.mockReturnValue(promise);
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box('en')});
     resourceStore.data = {id: 1};
     const oldData = resourceStore.data;
@@ -484,7 +484,7 @@ test('Deleting flag and id should be reset to false when deleting has finished',
 });
 
 test('Calling the delete method should send a DELETE request', () => {
-    ResourceRequester.delete.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', '3', {});
     resourceStore.data = {id: 3, title: 'Title'};
     resourceStore.dirty = false;
@@ -494,7 +494,7 @@ test('Calling the delete method should send a DELETE request', () => {
 });
 
 test('Calling the delete method with options should send a DELETE request', () => {
-    ResourceRequester.delete.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', '3', {});
     resourceStore.data = {id: 3, title: 'Title'};
     resourceStore.dirty = false;
@@ -504,7 +504,7 @@ test('Calling the delete method with options should send a DELETE request', () =
 });
 
 test('Moving flag should be set to true when moving', () => {
-    ResourceRequester.post.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.post as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box('en')});
     resourceStore.data = {id: 1};
     resourceStore.moving = false;
@@ -516,7 +516,7 @@ test('Moving flag should be set to true when moving', () => {
 
 test('Moving flag and id should be reset to false when moving has finished', () => {
     const promise = Promise.resolve({});
-    ResourceRequester.post.mockReturnValue(promise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('snippets', 1, {locale: observable.box('en')});
     resourceStore.data = {id: 1};
     const oldData = resourceStore.data;
@@ -533,7 +533,7 @@ test('Moving flag and id should be reset to false when moving has finished', () 
 });
 
 test('Calling the move method should send a POST request', () => {
-    ResourceRequester.post.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.post as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', 3, {});
     resourceStore.data = {id: 3, title: 'Title'};
 
@@ -546,7 +546,7 @@ test('Calling the move method should send a POST request', () => {
 });
 
 test('Calling the move method should send a POST request with locale', () => {
-    ResourceRequester.post.mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.post as jest.Mock).mockReturnValue(Promise.resolve({}));
     const resourceStore = new ResourceStore('snippets', 3, {locale: observable.box('de')});
     resourceStore.data = {id: 3, title: 'Title'};
 
@@ -559,8 +559,8 @@ test('Calling the move method should send a POST request with locale', () => {
 });
 
 test('Saving flag should be set to true when updating', () => {
-    ResourceRequester.put.mockReturnValue(Promise.resolve({}));
-    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box()});
+    (ResourceRequester.put as jest.Mock).mockReturnValue(Promise.resolve({}));
+    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box<any>()});
     resourceStore.saving = false;
 
     resourceStore.save();
@@ -570,8 +570,8 @@ test('Saving flag should be set to true when updating', () => {
 test('Response should be returned when updating', () => {
     const data = {};
     const promise = Promise.resolve(data);
-    ResourceRequester.put.mockReturnValue(promise);
-    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box()});
+    (ResourceRequester.put as jest.Mock).mockReturnValue(promise);
+    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box<any>()});
     const oldData = resourceStore.data;
     resourceStore.saving = false;
 
@@ -584,8 +584,8 @@ test('Response should be returned when updating', () => {
 test('Response should be returned when creating', () => {
     const data = {};
     const promise = Promise.resolve(data);
-    ResourceRequester.post.mockReturnValue(promise);
-    const resourceStore = new ResourceStore('snippets', undefined, {locale: observable.box()});
+    (ResourceRequester.post as jest.Mock).mockReturnValue(promise);
+    const resourceStore = new ResourceStore('snippets', undefined, {locale: observable.box<any>()});
     const oldData = resourceStore.data;
     resourceStore.saving = false;
 
@@ -598,8 +598,8 @@ test('Response should be returned when creating', () => {
 test('Saving and dirty flag should be set and data should be updated to false when saving has finished', () => {
     const data = {changed: 'later'};
     const promise = Promise.resolve(data);
-    ResourceRequester.put.mockReturnValue(promise);
-    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box()});
+    (ResourceRequester.put as jest.Mock).mockReturnValue(promise);
+    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box<any>()});
     const oldData = resourceStore.data;
     resourceStore.saving = true;
     resourceStore.dirty = true;
@@ -618,9 +618,9 @@ test('Saving and dirty flag should be set to false when updating has failed', (d
     const error = new Error('An error occured!');
     const promise = Promise.reject(error);
     const loadingPromise = Promise.resolve({title: 'Title to stay!'});
-    ResourceRequester.get.mockReturnValue(loadingPromise);
-    ResourceRequester.put.mockReturnValue(promise);
-    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box()});
+    (ResourceRequester.get as jest.Mock).mockReturnValue(loadingPromise);
+    (ResourceRequester.put as jest.Mock).mockReturnValue(promise);
+    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box<any>()});
 
     if (!resourceStore.locale) {
         throw new Error('The resourceStore should have a locale');
@@ -650,8 +650,8 @@ test('Saving and dirty flag should be set to false when updating has failed', (d
 
 test('Saving should consider the passed idQueryParameter flag and reset it after the correct id was passed', () => {
     const promise = Promise.resolve({id: 3});
-    ResourceRequester.get.mockReturnValue(Promise.resolve({}));
-    ResourceRequester.post.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({}));
+    (ResourceRequester.post as jest.Mock).mockReturnValue(promise);
     const resourceStore = new ResourceStore('users', 2, {}, {}, 'contactId');
     const oldData = resourceStore.data;
     expect(resourceStore.idQueryParameter).toEqual('contactId');
@@ -675,7 +675,7 @@ test('Copy the content from different locale', () => {
 
     const germanContent = {id: 3, content: 'new content'};
     const promise = Promise.resolve(germanContent);
-    ResourceRequester.post.mockReturnValue(promise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(promise);
 
     resourceStore.copyFromLocale('de');
 
@@ -734,7 +734,7 @@ test('Cloning during loading should return a new instance of the ResourceStore w
     };
     let snippetResolve;
     const snippetPromise = new Promise((resolve) => snippetResolve = resolve);
-    ResourceRequester.get.mockReturnValue(snippetPromise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(snippetPromise);
     const resourceStore = new ResourceStore('snippets', '1', {});
     const clonedResourceStore = resourceStore.clone();
 

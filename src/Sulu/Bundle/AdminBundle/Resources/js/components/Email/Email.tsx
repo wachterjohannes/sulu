@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Input from '../Input';
 
 type Props = {
@@ -12,61 +13,50 @@ type Props = {
     value: string | null | undefined,
 };
 
-class Email extends React.PureComponent<Props> {
-    static defaultProps = {
-        disabled: false,
-        valid: true,
-    };
-
-    handleIconClick = () => {
-        const {value} = this.props;
-        if (!value) {
-            return;
-        }
-
-        window.location.assign('mailto:' + value);
-    };
-
-    handleBlur = () => {
-        const {onBlur} = this.props;
-
-        if (onBlur) {
-            onBlur();
-        }
-    };
-
-    handleChange = (value?: string | null | undefined) => {
-        const {onChange} = this.props;
-
-        onChange(value);
-    };
-
-    render() {
-        const {
-            id,
-            valid,
-            disabled,
-            name,
-            placeholder,
-            value,
-        } = this.props;
-
-        return (
-            <Input
-                disabled={disabled}
-                icon="su-envelope"
-                id={id}
-                name={name}
-                onBlur={this.handleBlur}
-                onChange={this.handleChange}
-                onIconClick={(value && value.length > 1 && valid) ? this.handleIconClick : undefined}
-                placeholder={placeholder}
-                type="email"
-                valid={valid}
-                value={value}
-            />
-        );
-    }
+interface EmailSelf {
+    handleBlur: () => void,
+    handleChange: (value?: string | null | undefined) => void,
+    handleIconClick: () => void,
 }
 
-export default Email;
+export default extendable(function Email({
+    disabled,
+    id,
+    name,
+    placeholder,
+    valid,
+    value,
+}: Props, self: EmailSelf) {
+    return (
+        <Input
+            disabled={disabled}
+            icon="su-envelope"
+            id={id}
+            name={name}
+            onBlur={self.handleBlur}
+            onChange={self.handleChange}
+            onIconClick={(value && value.length > 1 && valid) ? self.handleIconClick : undefined}
+            placeholder={placeholder}
+            type="email"
+            valid={valid}
+            value={value}
+        />
+    );
+}, {
+    defaultProps: {
+        disabled: false,
+        valid: true,
+    },
+    setup(self) {
+        self.handleIconClick = () => {
+            const {value} = self.props;
+            if (value) {
+                window.location.assign('mailto:' + value);
+            }
+        };
+
+        self.handleBlur = () => self.props.onBlur?.();
+
+        self.handleChange = (value) => self.props.onChange(value);
+    },
+});

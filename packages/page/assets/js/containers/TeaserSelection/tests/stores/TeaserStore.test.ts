@@ -12,7 +12,7 @@ test('Load and reload teasers when new ones are added', () => {
             teasers: [],
         },
     });
-    ResourceRequester.getList.mockReturnValue(teaserPromise1);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(teaserPromise1);
     const teaserStore = new TeaserStore(observable.box('de'));
 
     expect(ResourceRequester.getList).toHaveBeenLastCalledWith('teasers', {ids: [], locale: 'de'});
@@ -40,7 +40,7 @@ test('Load and reload teasers when new ones are added', () => {
                 teasers,
             },
         });
-        ResourceRequester.getList.mockReturnValue(teaserPromise2);
+        (ResourceRequester.getList as jest.Mock).mockReturnValue(teaserPromise2);
 
         teaserStore.add('pages', 1);
         teaserStore.add('pages', 2);
@@ -86,7 +86,7 @@ test('Use findById function to load teasers', () => {
             teasers,
         },
     });
-    ResourceRequester.getList.mockReturnValue(teaserPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(teaserPromise);
     const teaserStore = new TeaserStore(observable.box('en'));
 
     expect(ResourceRequester.getList).toHaveBeenLastCalledWith('teasers', {ids: [], locale: 'en'});
@@ -104,7 +104,7 @@ test('Destroy should call the autorun disposer', () => {
             teasers: [],
         },
     });
-    ResourceRequester.getList.mockReturnValue(teaserPromise1);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(teaserPromise1);
     const teaserStore = new TeaserStore(observable.box('de'));
 
     const disposerSpy = jest.fn();

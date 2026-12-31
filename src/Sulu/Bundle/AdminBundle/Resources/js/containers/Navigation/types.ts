@@ -4,6 +4,7 @@ export type NavigationItem = {
     id: string,
     items?: Array<NavigationItem>,
     label: string,
+    title?: string,
     view?: string,
     visible: boolean,
 };

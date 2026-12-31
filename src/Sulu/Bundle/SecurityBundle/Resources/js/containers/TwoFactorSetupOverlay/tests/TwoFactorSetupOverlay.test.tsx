@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/extend-expect';
 import {initializer, Requester} from 'sulu-admin-bundle/services';
 import {userStore} from 'sulu-admin-bundle/stores';
 import TwoFactorSetupOverlay from '../TwoFactorSetupOverlay';
+import TwoFactorMethodButton from '../TwoFactorMethodButton';
 
 jest.mock('sulu-admin-bundle/utils/Translator', () => ({
     translate: jest.fn((key) => key),
@@ -44,7 +45,9 @@ test('Show the method selection when more than one method is configured', () => 
 
 test('Skip the method selection and start the setup right away when only one method is configured', async() => {
     TwoFactorSetupOverlay.methods = ['totp'];
-    Requester.post.mockReturnValueOnce(Promise.resolve({secret: 'SECRET', qrContent: 'otpauth://totp/test'}));
+    (Requester.post as jest.Mock).mockReturnValueOnce(
+        Promise.resolve({secret: 'SECRET', qrContent: 'otpauth://totp/test'})
+    );
 
     render(<TwoFactorSetupOverlay />);
 
@@ -54,7 +57,9 @@ test('Skip the method selection and start the setup right away when only one met
 });
 
 test('Go through setup, the backup codes question, creating them and finishing', async() => {
-    Requester.post.mockReturnValueOnce(Promise.resolve({secret: 'SECRET', qrContent: 'otpauth://totp/test'}));
+    (Requester.post as jest.Mock).mockReturnValueOnce(
+        Promise.resolve({secret: 'SECRET', qrContent: 'otpauth://totp/test'})
+    );
 
     render(<TwoFactorSetupOverlay />);
 
@@ -62,7 +67,7 @@ test('Go through setup, the backup codes question, creating them and finishing',
 
     await userEvent.type(await screen.findByRole('textbox'), '123456');
 
-    Requester.post.mockReturnValueOnce(Promise.resolve({}));
+    (Requester.post as jest.Mock).mockReturnValueOnce(Promise.resolve({}));
     await userEvent.click(screen.getByRole('button', {name: 'sulu_security.two_factor_setup_activate'}));
 
     expect(Requester.post).toHaveBeenCalledWith('/confirm', {method: 'totp', code: '123456'});
@@ -73,7 +78,7 @@ test('Go through setup, the backup codes question, creating them and finishing',
         {name: 'sulu_security.two_factor_setup_create_backup_codes'}
     );
 
-    Requester.post.mockReturnValueOnce(Promise.resolve({backupCodes: ['11111111', '22222222']}));
+    (Requester.post as jest.Mock).mockReturnValueOnce(Promise.resolve({backupCodes: ['11111111', '22222222']}));
     await userEvent.click(createBackupCodesButton);
 
     expect(Requester.post).toHaveBeenCalledWith('/backup-codes');
@@ -86,14 +91,16 @@ test('Go through setup, the backup codes question, creating them and finishing',
 });
 
 test('Finish directly when the backup codes question is skipped', async() => {
-    Requester.post.mockReturnValueOnce(Promise.resolve({secret: 'SECRET', qrContent: 'otpauth://totp/test'}));
+    (Requester.post as jest.Mock).mockReturnValueOnce(
+        Promise.resolve({secret: 'SECRET', qrContent: 'otpauth://totp/test'})
+    );
 
     render(<TwoFactorSetupOverlay />);
 
     await userEvent.click(screen.getByText('sulu_security.two_factor_method_totp'));
     await userEvent.type(await screen.findByRole('textbox'), '123456');
 
-    Requester.post.mockReturnValueOnce(Promise.resolve({}));
+    (Requester.post as jest.Mock).mockReturnValueOnce(Promise.resolve({}));
     await userEvent.click(screen.getByRole('button', {name: 'sulu_security.two_factor_setup_activate'}));
 
     const skipButton = await screen.findByRole(
@@ -107,15 +114,41 @@ test('Finish directly when the backup codes question is skipped', async() => {
 
 test('Finish directly without asking for backup codes when they are disabled', async() => {
     TwoFactorSetupOverlay.backupCodesEnabled = false;
-    Requester.post.mockReturnValueOnce(Promise.resolve({secret: 'SECRET', qrContent: 'otpauth://totp/test'}));
+    (Requester.post as jest.Mock).mockReturnValueOnce(
+        Promise.resolve({secret: 'SECRET', qrContent: 'otpauth://totp/test'})
+    );
 
     render(<TwoFactorSetupOverlay />);
 
     await userEvent.click(screen.getByText('sulu_security.two_factor_method_totp'));
     await userEvent.type(await screen.findByRole('textbox'), '123456');
 
-    Requester.post.mockReturnValueOnce(Promise.resolve({}));
+    (Requester.post as jest.Mock).mockReturnValueOnce(Promise.resolve({}));
     await userEvent.click(screen.getByRole('button', {name: 'sulu_security.two_factor_setup_activate'}));
 
     await waitFor(() => expect(initializer.initialize).toHaveBeenCalledWith(true));
+});
+
+test('Call autoSelectMethod of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomTwoFactorSetupOverlay extends TwoFactorSetupOverlay {
+        autoSelectMethod = overrideSpy;
+    }
+
+    render(<CustomTwoFactorSetupOverlay />);
+
+    expect(overrideSpy).toHaveBeenCalled();
+});
+
+test('Call handleClick of a subclass of the method button', async() => {
+    const overrideSpy = jest.fn();
+    class CustomTwoFactorMethodButton extends TwoFactorMethodButton {
+        handleClick = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    render(<CustomTwoFactorMethodButton disabled={false} method="totp" onClick={jest.fn()} />);
+    await user.click(screen.getByRole('button'));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

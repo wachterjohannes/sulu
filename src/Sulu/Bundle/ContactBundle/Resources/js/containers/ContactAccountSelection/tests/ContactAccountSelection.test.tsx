@@ -33,7 +33,7 @@ jest.mock('sulu-admin-bundle/utils/Translator');
 jest.mock('../stores/ContactAccountSelectionStore', () => jest.fn());
 
 function mockContactAccountSelectionStore(implementation) {
-    (ContactAccountSelectionStore as any).mockImplementation(function(...args) {
+    (ContactAccountSelectionStore as any).mockImplementation(function(this: any, ...args) {
         implementation.apply(this, args);
         mockContactAccountSelectionStoreInstances.push(this);
     });
@@ -44,7 +44,7 @@ beforeEach(() => {
     mockSortableContainerProps = {};
     mockContactAccountSelectionStoreInstances = [];
 
-    mockContactAccountSelectionStore(function() {
+    mockContactAccountSelectionStore(function(this: any) {
         this.loadItems = jest.fn();
         this.items = [];
         this.loading = false;
@@ -81,7 +81,7 @@ test('Render ContactAccountSelection', () => {
 });
 
 test('Render ContactAccountSelection with data', () => {
-    mockContactAccountSelectionStore(function() {
+    mockContactAccountSelectionStore(function(this: any) {
         this.loadItems = jest.fn();
         this.items = [
             {id: 'c2', fullName: 'Max Mustermann'},
@@ -96,7 +96,7 @@ test('Render ContactAccountSelection with data', () => {
 });
 
 test('Render loading ContactAccountSelection', () => {
-    mockContactAccountSelectionStore(function() {
+    mockContactAccountSelectionStore(function(this: any) {
         this.loadItems = jest.fn();
         this.items = [];
         this.loading = true;
@@ -136,7 +136,7 @@ test('Load items when being updated', () => {
 });
 
 test('Load items when being updated without infinite loop', () => {
-    mockContactAccountSelectionStore(function() {
+    mockContactAccountSelectionStore(function(this: any) {
         this.loadItems = jest.fn(() => {
             this.items = [
                 {id: 'a1', fullName: 'Acme GmbH'},
@@ -216,7 +216,7 @@ test('Close contact overlay if close button is clicked', async() => {
 test('Remove contact if delete button is clicked', async() => {
     const user = userEvent.setup();
 
-    mockContactAccountSelectionStore(function() {
+    mockContactAccountSelectionStore(function(this: any) {
         this.loadItems = jest.fn();
         this.remove = jest.fn((id) => {
             this.items = this.items.filter((item) => item.id !== id);
@@ -280,7 +280,7 @@ test('Close account overlay if close button is clicked', async() => {
 test('Call onItemClick callback when an item is clicked', async() => {
     const user = userEvent.setup();
 
-    mockContactAccountSelectionStore(function() {
+    mockContactAccountSelectionStore(function(this: any) {
         this.loadItems = jest.fn();
         this.move = jest.fn((oldItemIndex, newItemIndex) => {
             this.items = arrayMove(this.items, oldItemIndex, newItemIndex);
@@ -305,7 +305,7 @@ test('Call onItemClick callback when an item is clicked', async() => {
 });
 
 test('Change order of items', () => {
-    mockContactAccountSelectionStore(function() {
+    mockContactAccountSelectionStore(function(this: any) {
         this.loadItems = jest.fn();
         this.move = jest.fn((oldItemIndex, newItemIndex) => {
             this.items = arrayMove(this.items, oldItemIndex, newItemIndex);
@@ -326,4 +326,22 @@ test('Change order of items', () => {
     });
 
     expect(changeSpy).toHaveBeenCalledWith(['c2', 'c3', 'a3']);
+});
+
+test('Call handleOverlayClose of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomContactAccountSelection extends ContactAccountSelection {
+        handleOverlayClose = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    render(<CustomContactAccountSelection onChange={jest.fn()} value={undefined} />);
+
+    await openOverlay(user, 'sulu_contact.people');
+
+    act(() => {
+        mockMultiListOverlayProps.contacts.onClose();
+    });
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

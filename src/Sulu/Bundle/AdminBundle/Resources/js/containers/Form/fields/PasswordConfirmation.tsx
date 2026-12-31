@@ -1,18 +1,23 @@
 import React from 'react';
+import {extendable} from '../../../compat/extendable';
 import PasswordConfirmationComponent from '../../../components/PasswordConfirmation';
 import type {FieldTypeProps} from '../types';
 
-export default class PasswordConfirmation extends React.Component<FieldTypeProps<string | null | undefined>> {
-    handleChange = (value?: string | null | undefined) => {
-        const {onFinish, onChange} = this.props;
-
-        onChange(value);
-        onFinish();
-    };
-
-    render() {
-        const {disabled, error} = this.props;
-
-        return <PasswordConfirmationComponent disabled={!!disabled} onChange={this.handleChange} valid={!error} />;
-    }
+interface PasswordConfirmationSelf {
+    handleChange: (value?: string | null | undefined) => void,
 }
+
+export default extendable(function PasswordConfirmation(props: FieldTypeProps<string | null | undefined>, self: PasswordConfirmationSelf) {
+    const {disabled, error} = props;
+
+    return <PasswordConfirmationComponent disabled={!!disabled} onChange={self.handleChange} valid={!error} />;
+}, {
+    setup(self) {
+        self.handleChange = (value?: string | null | undefined) => {
+            const {onFinish, onChange} = self.props;
+
+            onChange(value);
+            onFinish();
+        };
+    },
+});

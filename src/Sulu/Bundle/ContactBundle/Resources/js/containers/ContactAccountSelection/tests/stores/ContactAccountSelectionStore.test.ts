@@ -16,7 +16,7 @@ test('Load accounts and contacts', () => {
     const contactsPromise = Promise.resolve({_embedded: {contacts: [contact1, contact3]}});
     const accountsPromise = Promise.resolve({_embedded: {accounts: [account1, account5]}});
 
-    ResourceRequester.getList.mockImplementation((resourceKey) => {
+    (ResourceRequester.getList as jest.Mock).mockImplementation((resourceKey) => {
         if (resourceKey === 'contacts') {
             return contactsPromise;
         }
@@ -76,7 +76,7 @@ test('Send only contact request if nothing has to be loaded', (done) => {
 
     const contactsPromise = Promise.resolve({_embedded: {contacts: [contact1, contact3]}});
 
-    ResourceRequester.getList.mockReturnValue(contactsPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(contactsPromise);
 
     expect(contactAccountSelectionStore.loading).toEqual(false);
     contactAccountSelectionStore.loadItems(['c1', 'c3']);
@@ -103,7 +103,7 @@ test('Send only accounts request if nothing has to be loaded', (done) => {
 
     const accountsPromise = Promise.resolve({_embedded: {accounts: [account1, account5]}});
 
-    ResourceRequester.getList.mockReturnValue(accountsPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(accountsPromise);
 
     expect(contactAccountSelectionStore.loading).toEqual(false);
     contactAccountSelectionStore.loadItems(['a1', 'a5']);

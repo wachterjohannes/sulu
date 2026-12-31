@@ -4,7 +4,6 @@ import {translate} from '../../../utils/Translator';
 import AbstractFieldFilterType from './AbstractFieldFilterType';
 import dateFieldFilterTypeStyles from './dateFieldFilterType.scss';
 
-
 function formatDate(date?: Date | null | undefined) {
     if (!date) {
         return '';

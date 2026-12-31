@@ -1,42 +1,43 @@
 import React from 'react';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {MultiSelect} from 'sulu-admin-bundle/components';
 import {webspaceStore} from 'sulu-page-bundle/stores';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
+import type {Webspace} from 'sulu-page-bundle/stores/webspaceStore/types';
 
-@observer
-class AnalyticsDomainSelect extends React.Component<FieldTypeProps<Array<string>>> {
-    @computed get webspace() {
-        const {formInspector} = this.props;
+type Self = {
+    get webspace(): Webspace,
+    handleChange: (value: Array<string>) => void,
+};
 
-        return webspaceStore.getWebspace(formInspector.options.webspace);
-    }
+export default extendable(function AnalyticsDomainSelect({disabled, value}: FieldTypeProps<Array<string>>, self: Self) {
+    return (
+        <MultiSelect
+            disabled={!!disabled}
+            onChange={self.handleChange}
+            values={value || []}
+        >
+            {self.webspace.urls.map(({url}) => (
+                <MultiSelect.Option key={url} value={url}>
+                    {url}
+                </MultiSelect.Option>
+            ))}
+        </MultiSelect>
+    );
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
 
-    handleChange = (value: Array<string>) => {
-        const {onChange, onFinish} = this.props;
+            onChange(value);
+            onFinish();
+        };
+    },
+    methods: {
+        get webspace(): Webspace {
+            const {formInspector} = this.props;
 
-        onChange(value);
-        onFinish();
-    };
-
-    render() {
-        const {disabled, value} = this.props;
-
-        return (
-            <MultiSelect
-                disabled={!!disabled}
-                onChange={this.handleChange}
-                values={value || []}
-            >
-                {this.webspace.urls.map(({url}) => (
-                    <MultiSelect.Option key={url} value={url}>
-                        {url}
-                    </MultiSelect.Option>
-                ))}
-            </MultiSelect>
-        );
-    }
-}
-
-export default AnalyticsDomainSelect;
+            return webspaceStore.getWebspace(formInspector.options.webspace);
+        },
+    },
+});

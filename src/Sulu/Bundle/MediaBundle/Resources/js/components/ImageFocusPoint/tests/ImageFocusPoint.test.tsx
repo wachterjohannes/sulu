@@ -2,6 +2,7 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import ImageFocusPoint from '../ImageFocusPoint';
+import ImageFocusPointCell from '../ImageFocusPointCell';
 
 function renderImageFocusPoint(value, onChange = jest.fn()) {
     const view = render(
@@ -160,4 +161,34 @@ test('Should disable the selected focus point button', () => {
     const buttons = screen.getAllByRole('button');
 
     expect(buttons[0]).toBeDisabled();
+});
+
+test('Should call a member overridden by a subclass of ImageFocusPoint', () => {
+    const spy = jest.fn();
+    class CustomImageFocusPoint extends ImageFocusPoint {
+        createFocusPoints(point) {
+            spy(point);
+
+            return super.createFocusPoints(point);
+        }
+    }
+
+    const {container} = render(<CustomImageFocusPoint image="test.jpg" onChange={jest.fn()} value={{x: 0, y: 1}} />);
+    loadImageWithSize(container, 50, 50);
+
+    expect(spy).toHaveBeenCalledWith({x: 0, y: 1});
+    expect(getFocusPoints(container).querySelectorAll('button')).toHaveLength(9);
+});
+
+test('Should call a member overridden by a subclass of ImageFocusPointCell', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomImageFocusPointCell extends ImageFocusPointCell {
+        handleClick = spy;
+    }
+
+    render(<CustomImageFocusPointCell size={30} value={{x: 0, y: 0}} />);
+    await user.click(screen.getByRole('button'));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

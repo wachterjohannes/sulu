@@ -111,3 +111,15 @@ test('Should prevent the native form submission', () => {
 
     expect(submitForm()).toBe(false);
 });
+
+test('Should call "handleSubmit" overridden by a subclass', () => {
+    const spy = jest.fn();
+    class ExtendedResetPasswordForm extends ResetPasswordForm {
+        handleSubmit = spy;
+    }
+
+    render(<ExtendedResetPasswordForm onChangeForm={jest.fn()} onSubmit={jest.fn()} />);
+    fireEvent.submit(screen.getAllByRole('button')[0].closest('form') as HTMLFormElement);
+
+    expect(spy).toHaveBeenCalled();
+});

@@ -46,7 +46,6 @@ exports[`Should render the component 1`] = `
         >
           <input
             type="checkbox"
-            value=""
           />
           <span />
         </span>
@@ -130,7 +129,6 @@ exports[`Should render the component error 1`] = `
         >
           <input
             type="checkbox"
-            value=""
           />
           <span />
         </span>

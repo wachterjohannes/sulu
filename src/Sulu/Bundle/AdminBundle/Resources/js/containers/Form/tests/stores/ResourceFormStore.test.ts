@@ -13,7 +13,7 @@ beforeEach(() => {
     conditionDataProviderRegistry.clear();
 });
 
-jest.mock('../../../../stores/ResourceStore', () => function(resourceKey, id, options) {
+jest.mock('../../../../stores/ResourceStore', () => function(this: any, resourceKey, id, options) {
     this.id = id;
     this.resourceKey = resourceKey;
     this.save = jest.fn().mockReturnValue(Promise.resolve());
@@ -47,11 +47,8 @@ jest.mock('../../../../stores/ResourceStore', () => function(resourceKey, id, op
 jest.mock('../../stores/metadataStore', () => ({}));
 
 beforeEach(() => {
-    // @ts-ignore
     metadataStore.getSchema = jest.fn().mockReturnValue(Promise.resolve({}));
-    // @ts-ignore
     metadataStore.getJsonSchema = jest.fn().mockReturnValue(Promise.resolve({}));
-    // @ts-ignore
     metadataStore.getSchemaTypes = jest.fn().mockReturnValue(Promise.resolve(null));
 });
 
@@ -72,7 +69,7 @@ test('Create data object for schema', (done) => {
     };
 
     const metadataPromise = Promise.resolve(metadata);
-    metadataStore.getSchema.mockReturnValue(metadataPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(metadataPromise);
 
     const resourceStore = new ResourceStore('snippets', '1');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -177,10 +174,10 @@ test('Create data object for schema with sections', () => {
     };
 
     const schemaTypesPromise = Promise.resolve(null);
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const metadataPromise = Promise.resolve(metadata);
-    metadataStore.getSchema.mockReturnValue(metadataPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(metadataPromise);
 
     const resourceFormStore = new ResourceFormStore(new ResourceStore('snippets', '1'), 'snippets');
 
@@ -212,7 +209,7 @@ test('Change schema should keep data', (done) => {
     });
 
     const metadataPromise = Promise.resolve(metadata);
-    metadataStore.getSchema.mockReturnValue(metadataPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(metadataPromise);
 
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
 
@@ -248,8 +245,8 @@ test('Change type should update schema and data', (done) => {
         slogan: 'Slogan',
     });
 
-    metadataStore.getSchema.mockReturnValue(sidebarPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(sidebarPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
     const cachedPathsByTag = resourceFormStore.pathsByTag;
 
@@ -435,10 +432,9 @@ test('Change schema should update data and use remoteData for invalid blocks', (
         ],
     };
 
-    // @ts-ignore
-    resourceStore.requestRemoteData.mockReturnValue(Promise.resolve(remoteData));
-    metadataStore.getSchema.mockReturnValue(newSchemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (resourceStore.requestRemoteData as jest.Mock).mockReturnValue(Promise.resolve(remoteData));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(newSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'pages');
     resourceFormStore.schema = oldSchema;
 
@@ -546,10 +542,9 @@ test('Change schema should update data and use default-type for unknown block ty
         ],
     };
 
-    // @ts-ignore
-    resourceStore.requestRemoteData.mockReturnValue(Promise.resolve(remoteData));
-    metadataStore.getSchema.mockReturnValue(newSchemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (resourceStore.requestRemoteData as jest.Mock).mockReturnValue(Promise.resolve(remoteData));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(newSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'pages');
     resourceFormStore.schema = oldSchema;
 
@@ -636,10 +631,9 @@ test('Change schema should merge locale and remote data', (done) => {
         ],
     };
 
-    // @ts-ignore
-    resourceStore.requestRemoteData.mockReturnValue(Promise.resolve(remoteData));
-    metadataStore.getSchema.mockReturnValue(newSchemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (resourceStore.requestRemoteData as jest.Mock).mockReturnValue(Promise.resolve(remoteData));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(newSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'pages');
     resourceFormStore.schema = oldSchema;
 
@@ -702,10 +696,9 @@ test('Change schema without an id should not request remote data', (done) => {
     });
 
     // what the list endpoint answers when the resource is requested without an id
-    // @ts-ignore
-    resourceStore.requestRemoteData.mockReturnValue(Promise.resolve({pages: 1, limit: 10, total: 1}));
-    metadataStore.getSchema.mockReturnValue(newSchemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (resourceStore.requestRemoteData as jest.Mock).mockReturnValue(Promise.resolve({pages: 1, limit: 10, total: 1}));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(newSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
     resourceFormStore.schema = oldSchema;
 
@@ -803,10 +796,9 @@ test('Change schema should merge current and origin data partially in block', (d
         ],
     };
 
-    // @ts-ignore
-    resourceStore.requestRemoteData.mockReturnValue(Promise.resolve(remoteData));
-    metadataStore.getSchema.mockReturnValue(newSchemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (resourceStore.requestRemoteData as jest.Mock).mockReturnValue(Promise.resolve(remoteData));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(newSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'pages');
     resourceFormStore.schema = oldSchema;
 
@@ -1027,10 +1019,9 @@ test('Change schema should merge current and origin data partially block in bloc
         ],
     };
 
-    // @ts-ignore
-    resourceStore.requestRemoteData.mockReturnValue(Promise.resolve(remoteData));
-    metadataStore.getSchema.mockReturnValue(newSchemaPromise);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (resourceStore.requestRemoteData as jest.Mock).mockReturnValue(Promise.resolve(remoteData));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(newSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'pages');
     resourceFormStore.schema = oldSchema;
 
@@ -1075,7 +1066,7 @@ test('Change schema should merge current and origin data partially block in bloc
 
 test('Change type should throw an error if no types are available', () => {
     const promise = Promise.resolve({});
-    metadataStore.getSchema.mockReturnValue(promise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(promise);
 
     const resourceStore = new ResourceStore('snippets', '1');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -1091,7 +1082,7 @@ test('types property should be returning types from server', () => {
         footer: {key: 'footer', title: 'Footer'},
     };
     const promise = Promise.resolve({defaultType: 'sidebar', types});
-    metadataStore.getSchemaTypes.mockReturnValue(promise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(promise);
 
     const resourceFormStore = new ResourceFormStore(new ResourceStore('snippets', '1'), 'snippets');
     expect(toJS(resourceFormStore.types)).toEqual({});
@@ -1117,7 +1108,7 @@ test('type property should be returning type from ResourceStore', () => {
             other: {},
         },
     });
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
 
     return schemaTypesPromise.then(() => {
@@ -1135,7 +1126,7 @@ test('type property should return undefined if ResourceStore has a type but sche
         defaultType: 'sidebar',
         types: undefined,
     });
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
 
     return schemaTypesPromise.then(() => {
@@ -1156,10 +1147,10 @@ test('Changing type should set the appropriate property in the ResourceStore', (
             footer: {},
         },
     });
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const metadataPromise = Promise.resolve({});
-    metadataStore.getSchema.mockReturnValue(metadataPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(metadataPromise);
 
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
 
@@ -1177,7 +1168,7 @@ test('Changing type should throw an exception if types are not supported', () =>
     const resourceStore = new ResourceStore('snippets', '1');
 
     const schemaTypesPromise = Promise.resolve(null);
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
 
@@ -1189,7 +1180,7 @@ test('Changing type should throw an exception if types are not supported', () =>
 
 test('Loading flag should be set to true as long as schema is loading', () => {
     const resourceFormStore = new ResourceFormStore(
-        new ResourceStore('snippets', '1', {locale: observable.box()}),
+        new ResourceStore('snippets', '1', {locale: observable.box<any>()}),
         'snippets'
     );
     resourceFormStore.resourceStore.loading = false;
@@ -1200,7 +1191,7 @@ test('Loading flag should be set to true as long as schema is loading', () => {
 
 test('Loading flag should be set to true as long as data is loading', () => {
     const resourceFormStore = new ResourceFormStore(
-        new ResourceStore('snippets', '1', {locale: observable.box()}),
+        new ResourceStore('snippets', '1', {locale: observable.box<any>()}),
         'snippets'
     );
     resourceFormStore.resourceStore.loading = true;
@@ -1212,7 +1203,7 @@ test('Loading flag should be set to true as long as data is loading', () => {
 
 test('Loading flag should be set to false after data and schema have been loading', () => {
     const resourceFormStore = new ResourceFormStore(
-        new ResourceStore('snippets', '1', {locale: observable.box()}),
+        new ResourceStore('snippets', '1', {locale: observable.box<any>()}),
         'snippets'
     );
     resourceFormStore.resourceStore.loading = false;
@@ -1227,7 +1218,7 @@ test('Loading flag should be set to false after types have been loaded but curre
         sidebar: {key: 'sidebar', title: 'Sidebar'},
     };
     const promise = Promise.resolve({defaultType: 'sidebar', types});
-    metadataStore.getSchemaTypes.mockReturnValue(promise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(promise);
 
     const resourceStore = new ResourceStore('snippets', '1');
     resourceStore.data.template = 'not-existing';
@@ -1243,7 +1234,7 @@ test('Loading flag should be set to false after types have been loaded but curre
 });
 
 test.each([true, false])('Forbidden flag should be set as %s', (forbidden) => {
-    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box()});
+    const resourceStore = new ResourceStore('snippets', '1', {locale: observable.box<any>()});
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
 
     resourceStore.forbidden = forbidden;
@@ -1254,7 +1245,7 @@ test.each([true, false])('Forbidden flag should be set as %s', (forbidden) => {
 
 test('Save the store should call the resourceStore save function', () => {
     const resourceFormStore = new ResourceFormStore(
-        new ResourceStore('snippets', '3', {locale: observable.box()}),
+        new ResourceStore('snippets', '3', {locale: observable.box<any>()}),
         'snippets'
     );
 
@@ -1265,7 +1256,7 @@ test('Save the store should call the resourceStore save function', () => {
 
 test('Save the store should call the resourceStore save function with the passed options', () => {
     const resourceFormStore = new ResourceFormStore(
-        new ResourceStore('snippets', '3', {locale: observable.box()}),
+        new ResourceStore('snippets', '3', {locale: observable.box<any>()}),
         'snippets',
         {option1: 'value1', option2: 'value2'}
     );
@@ -1278,7 +1269,7 @@ test('Save the store should call the resourceStore save function with the passed
 
 test('Save the store should reject if request has failed', (done) => {
     const jsonSchemaPromise = Promise.resolve({});
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const resourceStore = new ResourceStore('snippets', '3');
     const error = {
@@ -1287,7 +1278,7 @@ test('Save the store should reject if request has failed', (done) => {
     const errorResponse = {
         json: jest.fn().mockReturnValue(Promise.resolve(error)),
     };
-    resourceStore.save.mockReturnValue(Promise.reject(errorResponse));
+    (resourceStore.save as jest.Mock).mockReturnValue(Promise.reject(errorResponse));
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
 
     resourceStore.data = observable({
@@ -1309,7 +1300,6 @@ test('Save the store should reject if request has failed', (done) => {
                 expect(toJS(resourceFormStore.errors)).toEqual({});
             });
 
-            // @ts-ignore
             expect(savePromise).rejects.toEqual(error).then(() => done());
         }
     );
@@ -1320,7 +1310,7 @@ test('Validate should return true if no errors occured', (done) => {
         type: 'object',
         required: ['title'],
     });
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const resourceStore = new ResourceStore('snippets', '3');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -1344,7 +1334,7 @@ test('Validate should return false if errors occured', (done) => {
         type: 'object',
         required: ['title'],
     });
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const resourceStore = new ResourceStore('snippets', '3');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -1370,7 +1360,7 @@ test('Validate should keep the failing subschema of a not error', (done) => {
         },
         required: ['description'],
     });
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const resourceStore = new ResourceStore('snippets', '3');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -1435,7 +1425,7 @@ test('Validate should not return incorrect errors', (done) => {
             },
         },
     });
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const resourceStore = new ResourceStore('snippets', '3');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -1489,7 +1479,7 @@ test('Save the store should validate the current data and an oneOf', (done) => {
             },
         },
     });
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const resourceStore = new ResourceStore('snippets', '3');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -1531,7 +1521,6 @@ test('Save the store should validate the current data and an oneOf', (done) => {
                 });
             });
 
-            // @ts-ignore
             expect(savePromise).rejects.toEqual(expect.any(String)).then(() => done());
         }
     );
@@ -1560,7 +1549,7 @@ test('Save the store should validate the current data and an anyOf', (done) => {
             },
         },
     });
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const resourceStore = new ResourceStore('snippets', '3');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -1602,7 +1591,6 @@ test('Save the store should validate the current data and an anyOf', (done) => {
                 });
             });
 
-            // @ts-ignore
             expect(savePromise).rejects.toEqual(expect.any(String)).then(() => done());
         }
     );
@@ -1646,7 +1634,7 @@ test('Save the store should validate the current data and skip type errors', (do
             },
         },
     });
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const resourceStore = new ResourceStore('snippets', '3');
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -1679,7 +1667,6 @@ test('Save the store should validate the current data and skip type errors', (do
                 });
             });
 
-            // @ts-ignore
             expect(savePromise).rejects.toEqual(expect.any(String)).then(() => done());
         }
     );
@@ -1688,7 +1675,7 @@ test('Save the store should validate the current data and skip type errors', (do
 test('Delete should delegate the call to resourceStore', () => {
     const deletePromise = Promise.resolve();
     const resourceStore = new ResourceStore('snippets', 3);
-    resourceStore.delete.mockReturnValue(deletePromise);
+    (resourceStore.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
     const returnedDeletePromise = resourceFormStore.delete();
@@ -1700,7 +1687,7 @@ test('Delete should delegate the call to resourceStore', () => {
 test('Delete should delegate the call to resourceStore with options', () => {
     const deletePromise = Promise.resolve();
     const resourceStore = new ResourceStore('snippets', 3);
-    resourceStore.delete.mockReturnValue(deletePromise);
+    (resourceStore.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets', {webspace: 'sulu_io'});
     const returnedDeletePromise = resourceFormStore.delete({force: true});
@@ -2079,7 +2066,7 @@ test('Return SchemaEntry for given schemaPath', (done) => {
             },
         }
     );
-    metadataStore.getSchema.mockReturnValue(metadataPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(metadataPromise);
 
     const resourceFormStore = new ResourceFormStore(new ResourceStore('test'), 'snippets');
 
@@ -2119,7 +2106,7 @@ test('HasInvalidType return true when invalid type is set', () => {
         },
     });
 
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const resourceStore = new ResourceStore('test', 1);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'test');
@@ -2138,7 +2125,7 @@ test('HasInvalidType return false valid type is set', () => {
         },
     });
 
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const resourceStore = new ResourceStore('test', 1);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'test');
@@ -2165,7 +2152,7 @@ test('HasTypes return true when types are set', () => {
         },
     });
 
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const resourceStore = new ResourceStore('test', 5);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -2178,7 +2165,7 @@ test('HasTypes return true when types are set', () => {
 test('HasTypes return false when types are not set', () => {
     const schemaTypesPromise = Promise.resolve({types: {}});
 
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const resourceStore = new ResourceStore('test', 5);
     const resourceFormStore = new ResourceFormStore(resourceStore, 'snippets');
@@ -2197,7 +2184,7 @@ test.each(['sidebar', 'footer'])('Set type to default "%s" if loaded data has no
         defaultType,
     });
 
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const resourceStore = new ResourceStore('test');
     resourceStore.loading = true;
@@ -2228,7 +2215,7 @@ test('Set type to the template value if set', () => {
         defaultType: 'footer',
     });
 
-    metadataStore.getSchemaTypes.mockReturnValue(schemaTypesPromise);
+    (metadataStore.getSchemaTypes as jest.Mock).mockReturnValue(schemaTypesPromise);
 
     const resourceStore = new ResourceStore('test', 5);
     resourceStore.data = observable({template: 'footer'});

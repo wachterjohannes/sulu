@@ -15,7 +15,6 @@ exports[`Render selection handle checked 1`] = `
         <input
           checked=""
           type="checkbox"
-          value=""
         />
         <span>
           <span
@@ -43,7 +42,6 @@ exports[`Render selection handle unchecked 1`] = `
       >
         <input
           type="checkbox"
-          value=""
         />
         <span />
       </span>

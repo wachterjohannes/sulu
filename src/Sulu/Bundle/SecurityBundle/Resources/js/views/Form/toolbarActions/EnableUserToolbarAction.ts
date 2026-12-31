@@ -2,11 +2,12 @@ import {action, observable} from 'mobx';
 import {AbstractFormToolbarAction} from 'sulu-admin-bundle/views';
 import {ResourceRequester} from 'sulu-admin-bundle/services';
 import {translate} from 'sulu-admin-bundle/utils';
+import type {ButtonItemConfig} from 'sulu-admin-bundle/containers/Toolbar/types';
 
 export default class EnableUserToolbarAction extends AbstractFormToolbarAction {
     @observable loading: boolean = false;
 
-    getToolbarItemConfig() {
+    getToolbarItemConfig(): ButtonItemConfig | null {
         if (this.resourceFormStore.loading || !this.resourceFormStore.data.id || this.resourceFormStore.data.enabled) {
             return null;
         }

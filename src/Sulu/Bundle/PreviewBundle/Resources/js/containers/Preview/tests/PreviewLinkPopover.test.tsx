@@ -37,7 +37,7 @@ test('Render popover when preview link is available and copy link to clipboard',
     const promise = Promise.resolve({
         token: '123-123-123',
     });
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
 
     const previewStore = new PreviewStore(
         'pages',
@@ -66,7 +66,7 @@ test('Render popover when no link is available', async() => {
     const promise = Promise.reject({
         status: 404,
     });
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
 
     const previewStore = new PreviewStore(
         'pages',
@@ -92,7 +92,7 @@ test('Generate link', async() => {
     const promise = Promise.reject({
         status: 404,
     });
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
 
     const previewStore = new PreviewStore(
         'pages',
@@ -108,7 +108,7 @@ test('Generate link', async() => {
     const generatePromise = Promise.resolve({
         token: '123-123-123',
     });
-    ResourceRequester.post.mockReturnValue(generatePromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(generatePromise);
 
     await user.click(screen.getByRole('button', {name: 'sulu_preview.generate_link'}));
     expect(await screen.findByDisplayValue('/admin/p/123-123-123')).toBeInTheDocument();
@@ -132,7 +132,7 @@ test('Revoke Link', async() => {
     const promise = Promise.resolve({
         token: '123-123-123',
     });
-    ResourceRequester.get.mockReturnValue(promise);
+    (ResourceRequester.get as jest.Mock).mockReturnValue(promise);
 
     const previewStore = new PreviewStore(
         'pages',
@@ -145,7 +145,7 @@ test('Revoke Link', async() => {
 
     expect(await screen.findByDisplayValue('/admin/p/123-123-123')).toBeInTheDocument();
 
-    ResourceRequester.post.mockReturnValue(Promise.resolve());
+    (ResourceRequester.post as jest.Mock).mockReturnValue(Promise.resolve());
 
     await user.click(screen.getByRole('button', {name: 'sulu_preview.revoke'}));
 
@@ -155,4 +155,18 @@ test('Revoke Link', async() => {
         resourceId: '123-123-123',
         locale: 'de',
     }));
+});
+
+test('Should call a member overridden by a subclass of PreviewLinkPopover', () => {
+    const spy = jest.fn();
+    class CustomPreviewLinkPopover extends PreviewLinkPopover {
+        loadPreviewLink() {
+            spy();
+        }
+    }
+
+    const previewStore = new PreviewStore('pages', '123-123-123', observable.box('de'), 'sulu_io', undefined);
+    render(<CustomPreviewLinkPopover previewStore={previewStore} />);
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

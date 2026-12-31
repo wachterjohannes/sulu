@@ -1,5 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import iconCardStyle from './iconCard.scss';
 
 type Props = {
@@ -9,42 +10,36 @@ type Props = {
     onClick?: (id: string) => void,
 };
 
-export default class IconCard extends React.PureComponent<Props> {
-    handleClick = () => {
-        if (this.props.onClick) {
-            this.props.onClick(this.props.id);
+interface IconCardSelf {
+    handleClick: () => void,
+}
+
+export default extendable(function IconCard({content, id, isSelected}: Props, self: IconCardSelf) {
+    const contentClass = classNames(
+        iconCardStyle.iconCardContent,
+        {
+            [iconCardStyle.isSelected]: isSelected,
         }
-    };
+    );
 
-    render() {
-        const {
-            id,
-            content,
-            isSelected,
-        } = this.props;
+    return (
+        <div
+            className={iconCardStyle.iconCard}
+            onClick={self.handleClick}
+            role="button"
+            tabIndex={0}
+        >
+            <div className={contentClass}>
+                <div dangerouslySetInnerHTML={{__html: content}} />
 
-        const classesNames = classNames(
-            iconCardStyle.iconCardContent,
-            {
-                [iconCardStyle.isSelected]: isSelected,
-            }
-        );
-
-        return (
-            <div
-                className={iconCardStyle.iconCard}
-                onClick={this.handleClick}
-                role="button"
-                tabIndex="0"
-            >
-                <div className={classesNames}>
-                    <div dangerouslySetInnerHTML={{__html: content}} />
-
-                    <div className={iconCardStyle.iconCardTitle}>
-                        {id}
-                    </div>
+                <div className={iconCardStyle.iconCardTitle}>
+                    {id}
                 </div>
             </div>
-        );
-    }
-}
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleClick = () => self.props.onClick?.(self.props.id);
+    },
+});

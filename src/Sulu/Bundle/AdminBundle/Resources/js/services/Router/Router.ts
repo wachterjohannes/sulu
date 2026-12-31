@@ -25,12 +25,12 @@ function tryParse(value?: string | null | undefined) {
         return undefined;
     }
 
-    const date = transformUrlToDate(value);
+    const date = value ? transformUrlToDate(value) : undefined;
     if (date) {
         return date;
     }
 
-    if (isNaN(value)) {
+    if (value === null || value === undefined || isNaN(Number(value))) {
         return value;
     }
 
@@ -115,7 +115,7 @@ export default class Router {
     @observable route: Route;
     @observable attributes: AttributeMap = {};
     @observable bindings: Map<string, IObservableValue<any>> = new Map();
-    bindingDefaults: Map<string, string | null | undefined | number | boolean> = new Map();
+    bindingDefaults: Map<string, string | null | undefined | number | boolean | Record<string, any>> = new Map();
     attributesHistory: {[key: string]: Array<AttributeMap>} = {};
     updateRouteHooks: {[priority: number]: Array<UpdateRouteHook>} = {};
     updateAttributesHooks: Array<UpdateAttributesHook> = [];
@@ -154,7 +154,7 @@ export default class Router {
     @computed get sortedUpdateRouteHooks() {
         return Object.keys(this.updateRouteHooks)
             .sort((a, b) => ((b as any) as number) - ((a as any) as number))
-            .reduce((sortedUpdateRouteHooks, priority) => {
+            .reduce<Array<UpdateRouteHook>>((sortedUpdateRouteHooks, priority) => {
                 sortedUpdateRouteHooks = [
                     ...sortedUpdateRouteHooks,
                     ...this.updateRouteHooks[((priority as any) as number)],
@@ -360,7 +360,7 @@ export default class Router {
         const searchParameters = new URLSearchParams();
         const {availableAttributes} = this.route;
         Object.keys(attributes).forEach((key) => {
-            const value = toJS(attributes[key]);
+            const value: any = toJS(attributes[key]);
             if (availableAttributes.includes(key) || value == this.bindingDefaults.get(key)) {
                 return;
             }

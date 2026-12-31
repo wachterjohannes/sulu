@@ -1,81 +1,77 @@
-import {observer} from 'mobx-react';
 import React from 'react';
+import {extendable} from '../../../compat/extendable';
 import FolderList from '../../../components/FolderList';
 import Pagination from '../../../components/Pagination';
 import {translate} from '../../../utils/Translator';
 import FlatStructureStrategy from '../structureStrategies/FlatStructureStrategy';
 import DefaultLoadingStrategy from '../loadingStrategies/DefaultLoadingStrategy';
-import AbstractAdapter from './AbstractAdapter';
+import AbstractAdapter, {inherit} from './AbstractAdapter';
+import type {ListAdapterProps} from '../types';
 
-@observer
-class FolderAdapter extends AbstractAdapter {
-    static LoadingStrategy = DefaultLoadingStrategy;
+const getInfoText = (item: Record<string, any>) => {
+    const label = (item.objectCount === 1)
+        ? translate('sulu_admin.object')
+        : translate('sulu_admin.objects');
 
-    static StructureStrategy = FlatStructureStrategy;
+    return `${item.objectCount} ${label}`;
+};
 
-    static icon = 'su-folder';
+export default inherit(extendable(function FolderAdapter(props: ListAdapterProps) {
+    const {
+        data,
+        limit,
+        loading,
+        onItemClick,
+        onLimitChange,
+        onPageChange,
+        page,
+        paginated,
+        pageCount,
+    } = props;
 
-    static defaultProps = {
+    const folderList = (
+        <FolderList onFolderClick={onItemClick}>
+            {data.map((item: Record<string, any>) => (
+                // TODO: Don't access properties like "title" directly.
+                <FolderList.Folder
+                    hasPermissions={item._hasPermissions}
+                    id={item.id}
+                    info={getInfoText(item)}
+                    key={item.id}
+                    title={item.title}
+                />
+            ))}
+        </FolderList>
+    );
+
+    if (!paginated || (page === 1 && data.length === 0)) {
+        return folderList;
+    }
+
+    if (pageCount === undefined) {
+        return folderList;
+    }
+
+    return (
+        <Pagination
+            currentLimit={limit}
+            currentPage={page}
+            loading={loading}
+            onLimitChange={onLimitChange}
+            onPageChange={onPageChange}
+            totalPages={pageCount}
+        >
+            {folderList}
+        </Pagination>
+    );
+}, {
+    defaultProps: {
         data: [],
-    };
-
-    static getInfoText(item: Record<string, any>) {
-        const label = (item.objectCount === 1)
-            ? translate('sulu_admin.object')
-            : translate('sulu_admin.objects');
-
-        return `${item.objectCount} ${label}`;
-    }
-
-    render() {
-        const {
-            data,
-            limit,
-            loading,
-            onItemClick,
-            onLimitChange,
-            onPageChange,
-            page,
-            paginated,
-            pageCount,
-        } = this.props;
-
-        const folderList = (
-            <FolderList onFolderClick={onItemClick}>
-                {data.map((item: Record<string, any>) => (
-                    // TODO: Don't access properties like "title" directly.
-                    <FolderList.Folder
-                        hasPermissions={item._hasPermissions}
-                        id={item.id}
-                        info={FolderAdapter.getInfoText(item)}
-                        key={item.id}
-                        title={item.title}
-                    />
-                ))}
-            </FolderList>
-        );
-
-        if (!paginated || (page === 1 && data.length === 0)) {
-            return folderList;
-        }
-
-        if (pageCount === undefined) {
-            return folderList;
-        }
-
-        return (
-            <Pagination
-                currentLimit={limit}
-                currentPage={page}
-                loading={loading}
-                onLimitChange={onLimitChange}
-                onPageChange={onPageChange}
-                totalPages={pageCount}
-            >
-                {folderList}
-            </Pagination>
-        );
-    }
-}
-
-export default FolderAdapter;
+    },
+    statics: {
+        LoadingStrategy: DefaultLoadingStrategy,
+        StructureStrategy: FlatStructureStrategy,
+        icon: 'su-folder',
+        getInfoText,
+    },
+}), AbstractAdapter);

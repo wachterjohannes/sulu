@@ -20,8 +20,8 @@ beforeEach(() => {
 
 test('Render correct sidebar view', () => {
     sidebarStore.view = 'preview';
-    sidebarRegistry.get.mockReturnValue(component);
-    sidebarRegistry.isDisabled.mockReturnValue(false);
+    jest.mocked(sidebarRegistry.get).mockReturnValue(component);
+    jest.mocked(sidebarRegistry.isDisabled).mockReturnValue(false);
 
     const {asFragment} = render(<Sidebar />);
 
@@ -31,8 +31,8 @@ test('Render correct sidebar view', () => {
 test('Render correct sidebar view with props', () => {
     sidebarStore.view = 'preview';
     sidebarStore.props = {title: 'Hello world'};
-    sidebarRegistry.get.mockReturnValue(component);
-    sidebarRegistry.isDisabled.mockReturnValue(false);
+    jest.mocked(sidebarRegistry.get).mockReturnValue(component);
+    jest.mocked(sidebarRegistry.isDisabled).mockReturnValue(false);
 
     const {asFragment} = render(<Sidebar />);
     expect(asFragment()).toMatchSnapshot();
@@ -49,7 +49,7 @@ test('Return null if view is not set', () => {
 test('Return null if view is disabled', () => {
     sidebarStore.view = 'default';
     sidebarStore.props = {};
-    sidebarRegistry.isDisabled.mockReturnValue(true);
+    jest.mocked(sidebarRegistry.isDisabled).mockReturnValue(true);
 
     const {asFragment} = render(<Sidebar />);
 

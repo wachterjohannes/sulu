@@ -62,7 +62,7 @@ test('Load localizations', () => {
 
     const promise = Promise.resolve(response);
 
-    ResourceRequester.getList.mockReturnValue(promise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(promise);
 
     const formatPromise = formatStore.loadFormats();
     const cachedFormatPromise = formatStore.loadFormats();

@@ -2,7 +2,7 @@ import {action, observable} from 'mobx';
 import {ResourceRequester} from '../../services';
 import type {IObservableValue} from 'mobx';
 
-export default class SingleSelectionStore<T, U extends {id: T} = Record<string, any>> {
+export default class SingleSelectionStore<T, U extends {id: T} = any> {
     @observable item: U | null | undefined;
     @observable loading: boolean = false;
     resourceKey: string;

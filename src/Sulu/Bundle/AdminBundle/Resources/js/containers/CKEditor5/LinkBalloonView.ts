@@ -1,12 +1,15 @@
 import {ButtonView, View} from '@ckeditor/ckeditor5-ui';
 import editIcon from './edit.svg';
 import unlinkIcon from './unlink.svg';
+import type {Locale} from '@ckeditor/ckeditor5-utils';
 
 export default class LinkBalloonView extends View {
-    constructor(locale: string, hasPreview: boolean = false) {
+    href: string | undefined;
+
+    constructor(locale: Locale, hasPreview: boolean = false) {
         super(locale);
 
-        const children = [];
+        const children: Array<View> = [];
 
         if (hasPreview) {
             const previewButtonView = new ButtonView(this.locale);
@@ -24,8 +27,12 @@ export default class LinkBalloonView extends View {
             });
 
             previewButtonView.bind('label').to(this, 'href');
-            previewButtonView.template.tag = 'a';
-            previewButtonView.template.eventListeners = {};
+
+            const {template} = previewButtonView;
+            if (template) {
+                template.tag = 'a';
+                template.eventListeners = {};
+            }
 
             children.push(previewButtonView);
         }

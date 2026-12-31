@@ -10,14 +10,13 @@ jest.mock('../../stores/metadataStore', () => ({
 test('Call given initializer with correct properties', () => {
     const schema = {title: {}};
     const schemaPromise = Promise.resolve(schema);
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
 
     const jsonSchema = {schema: {}};
     const jsonSchemaPromise = Promise.resolve(jsonSchema);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const mockedStore = jest.fn();
-    // @ts-ignore
     const initializerSpy = jest.fn().mockReturnValue(mockedStore);
     const schemaFormStore = new SchemaFormStoreDecorator(initializerSpy, 'test', 'type', {});
 
@@ -33,11 +32,11 @@ test('Call given initializer with correct properties', () => {
 test('Forward method calls after inner formstore was initialized', () => {
     const schema = {title: {}};
     const schemaPromise = Promise.resolve(schema);
-    metadataStore.getSchema.mockReturnValue(schemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(schemaPromise);
 
     const jsonSchema = {schema: {}};
     const jsonSchemaPromise = Promise.resolve(jsonSchema);
-    metadataStore.getJsonSchema.mockReturnValue(jsonSchemaPromise);
+    (metadataStore.getJsonSchema as jest.Mock).mockReturnValue(jsonSchemaPromise);
 
     const changeSpy = jest.fn();
     const changeTypeSpy = jest.fn();
@@ -45,14 +44,13 @@ test('Forward method calls after inner formstore was initialized', () => {
     const destroySpy = jest.fn();
     const finishFieldSpy = jest.fn();
 
-    // @ts-ignore
     const initializer = () => ({
         change: changeSpy,
         changeType: changeTypeSpy,
         changeMultiple: changeMultipleSpy,
         destroy: destroySpy,
         finishField: finishFieldSpy,
-    } as FormStoreInterface);
+    } as any as FormStoreInterface);
 
     const schemaFormStore = new SchemaFormStoreDecorator(initializer, 'test', 'type', {});
 

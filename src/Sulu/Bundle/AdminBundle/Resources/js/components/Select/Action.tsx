@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendableGeneric} from '../../compat/extendable';
 import actionStyles from './action.scss';
 
 
@@ -11,60 +12,69 @@ type Props<T> = {
     value?: T,
 };
 
-export default class Action<T> extends React.PureComponent<Props<T>> {
-    triggerButton = () => {
-        const {
-            onClick,
-            afterAction,
-            value,
-        } = this.props;
-
-        onClick(value);
-
-        if (afterAction) {
-            afterAction();
-        }
-    };
-
-    handleButtonClick = () => {
-        this.triggerButton();
-    };
-
-    handleButtonKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            event.stopPropagation();
-            this.triggerButton();
-        }
-    };
-
-    setButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
-        const {buttonRef} = this.props;
-
-        if (buttonRef) {
-            buttonRef(ref);
-        }
-    };
-
-    handleMouseMove = () => {
-        if (this.props.requestFocus) {
-            this.props.requestFocus();
-        }
-    };
-
-    render() {
-        return (
-            <li onMouseMove={this.handleMouseMove}>
-                <button
-                    className={actionStyles.action}
-                    onClick={this.handleButtonClick}
-                    onKeyDown={this.handleButtonKeyDown}
-                    ref={this.setButtonRef}
-                    type="button"
-                >
-                    {this.props.children}
-                </button>
-            </li>
-        );
-    }
+interface ActionSelf<T = any> {
+    handleButtonClick: () => void,
+    handleButtonKeyDown: (event: React.KeyboardEvent) => void,
+    handleMouseMove: () => void,
+    props: Props<T>,
+    setButtonRef: (ref?: HTMLButtonElement | null | undefined) => void,
+    triggerButton: () => void,
 }
+
+export default extendableGeneric(function Action<T>(props: Props<T>, ...[self]: Array<ActionSelf<T>>) {
+    return (
+        <li onMouseMove={self.handleMouseMove}>
+            <button
+                className={actionStyles.action}
+                onClick={self.handleButtonClick}
+                onKeyDown={self.handleButtonKeyDown}
+                ref={self.setButtonRef}
+                type="button"
+            >
+                {self.props.children}
+            </button>
+        </li>
+    );
+}, {
+    setup(self: ActionSelf<any>) {
+        self.triggerButton = () => {
+            const {
+                onClick,
+                afterAction,
+                value,
+            } = self.props;
+
+            onClick(value);
+
+            if (afterAction) {
+                afterAction();
+            }
+        };
+
+        self.handleButtonClick = () => {
+            self.triggerButton();
+        };
+
+        self.handleButtonKeyDown = (event: React.KeyboardEvent) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                event.stopPropagation();
+                self.triggerButton();
+            }
+        };
+
+        self.setButtonRef = (ref?: HTMLButtonElement | null | undefined) => {
+            const {buttonRef} = self.props;
+
+            if (buttonRef) {
+                buttonRef(ref);
+            }
+        };
+
+        self.handleMouseMove = () => {
+            if (self.props.requestFocus) {
+                self.props.requestFocus();
+            }
+        };
+    },
+});

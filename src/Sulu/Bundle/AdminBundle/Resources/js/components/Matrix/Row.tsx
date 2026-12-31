@@ -1,115 +1,94 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {computed} from 'mobx';
+import {computed, decorate} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import {translate} from '../../utils/index';
 import Item from './Item';
 import rowStyles from './row.scss';
-import type {ReactNode} from 'react';
+import type {ComponentProps, ReactElement, ReactNode} from 'react';
 import type {MatrixRowValue} from './types';
 
 type Props = {
     children: ReactNode,
     disabled: boolean,
     name: string,
-    onChange?: (name: string, value: {[key: string]: boolean}) => void,
+    onChange?: (name: string, value: MatrixRowValue) => void,
     title?: string,
     values: MatrixRowValue,
 };
 
-@observer
-class Row extends React.Component<Props> {
-    static defaultProps = {
+type ItemElement = ReactElement<ComponentProps<typeof Item>>;
+
+interface RowSelf {
+    readonly allItemsDeactivated: boolean,
+    cloneItems: (originalItems: ReactNode) => ReactNode,
+    handleAllButtonClick: () => void,
+    handleChange: (itemName: string, value: boolean) => void,
+    renderAllButton: () => ReactNode,
+}
+
+const Row = extendable(function Row({children, disabled, name, title}: Props, self: RowSelf) {
+    return (
+        <tr className={rowStyles.row}>
+            <td className={rowStyles.name}>{title || name}</td>
+            <td className={rowStyles.items}>
+                {self.cloneItems(children)}
+                {!disabled && self.renderAllButton()}
+            </td>
+        </tr>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         values: {},
-    };
+    },
+    setup(self) {
+        self.handleChange = (itemName, value) => {
+            const {name, onChange, values} = self.props;
 
-    @computed get allItemsDeactivated(): boolean {
-        const {values} = this.props;
-        for (const value in values) {
-            if (values[value] === true) {
-                return false;
-            }
-        }
+            onChange?.(name, {...values, [itemName]: value});
+        };
 
-        return true;
-    }
+        self.handleAllButtonClick = () => {
+            const {children, name, onChange} = self.props;
 
-    handleChange = (itemName: string, value: boolean) => {
-        const {
-            name,
-            onChange,
-            values,
-        } = this.props;
+            const newValues: MatrixRowValue = {};
+            React.Children.forEach(children as ItemElement[], (item) => {
+                newValues[item.props.name] = self.allItemsDeactivated;
+            });
 
-        if (!onChange) {
-            return;
-        }
+            onChange?.(name, newValues);
+        };
+    },
+    methods: {
+        get allItemsDeactivated(): boolean {
+            const {values} = this.props;
 
-        const newValues = {...values};
-        newValues[itemName] = value;
+            return !Object.keys(values).some((name) => values[name] === true);
+        },
 
-        onChange(name, newValues);
-    };
+        cloneItems(originalItems: ReactNode) {
+            const {disabled, values} = this.props;
 
-    cloneItems = (originalItems: ReactNode) => {
-        const {disabled, values} = this.props;
-        return React.Children.map(originalItems, (item, index) => React.cloneElement(
-            item,
-            {
-                ...item.props,
+            return React.Children.map(originalItems as ItemElement[], (item, index) => React.cloneElement(item, {
                 disabled,
                 key: `matrix-item-${index}`,
                 onChange: this.handleChange,
                 value: values[item.props.name],
-            }
-        ));
-    };
+            }));
+        },
 
-    handleAllButtonClick = () => {
-        const {
-            children,
-            name,
-            onChange,
-        } = this.props;
+        renderAllButton() {
+            return (
+                <button className={rowStyles.rowButton} onClick={this.handleAllButtonClick} type="button">
+                    {translate(this.allItemsDeactivated ? 'sulu_admin.activate_all' : 'sulu_admin.deactivate_all')}
+                </button>
+            );
+        },
+    },
+});
 
-        if (!onChange) {
-            return;
-        }
-
-        const newValues = {};
-        React.Children.map(children, (child) => {
-            newValues[child.props.name] = this.allItemsDeactivated;
-        });
-
-        onChange(name, newValues);
-    };
-
-    renderAllButton() {
-        return (
-            <button className={rowStyles.rowButton} onClick={this.handleAllButtonClick} type="button">
-                {translate(this.allItemsDeactivated ? 'sulu_admin.activate_all' : 'sulu_admin.deactivate_all')}
-            </button>
-        );
-    }
-
-    render() {
-        const {
-            disabled,
-            children,
-            name,
-            title,
-        } = this.props;
-
-        return (
-            <tr className={rowStyles.row}>
-                <td className={rowStyles.name}>{title ? title : name}</td>
-                <td className={rowStyles.items}>
-                    {this.cloneItems(children)}
-                    {!disabled && this.renderAllButton()}
-                </td>
-            </tr>
-        );
-    }
-}
+decorate(Row, {
+    allItemsDeactivated: computed,
+});
 
 export default Row;

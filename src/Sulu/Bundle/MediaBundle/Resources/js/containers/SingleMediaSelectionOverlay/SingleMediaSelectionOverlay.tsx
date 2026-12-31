@@ -1,6 +1,6 @@
 import React from 'react';
 import {autorun, comparer, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {ListStore} from 'sulu-admin-bundle/containers';
 import MediaSelectionOverlay from '../MediaSelectionOverlay';
 import type {IObservableValue} from 'mobx';
@@ -14,41 +14,74 @@ type Props = {
     types: Array<string>,
 };
 
-@observer
-class SingleMediaSelectionOverlay extends React.Component<Props> {
-    static defaultProps = {
+interface SingleMediaSelectionOverlaySelf {
+    collectionId: IObservableValue<string | null | undefined | number>,
+    mediaListStore: ListStore,
+    collectionListStore: ListStore,
+    excludedIdsDisposer: () => void,
+    mediaSelectionDisposer: () => void,
+    handleConfirm: () => void,
+}
+
+const SingleMediaSelectionOverlay = extendable(function SingleMediaSelectionOverlay(
+    props: Props,
+    self: SingleMediaSelectionOverlaySelf
+) {
+    const {
+        onClose,
+        open,
+        locale,
+    } = props;
+
+    return (
+        <MediaSelectionOverlay
+            collectionId={self.collectionId}
+            collectionListStore={self.collectionListStore}
+            locale={locale}
+            mediaListStore={self.mediaListStore}
+            onClose={onClose}
+            onConfirm={self.handleConfirm}
+            open={open}
+        />
+    );
+}, {
+    defaultProps: {
         excludedIds: [],
         types: [],
-    };
+    },
+    setup(self) {
+        self.collectionId = observable.box();
 
-    collectionId: IObservableValue<string | null | undefined | number> = observable.box();
-    mediaListStore: ListStore;
-    collectionListStore: ListStore;
-    excludedIdsDisposer: () => void;
-    mediaSelectionDisposer: () => void;
+        self.handleConfirm = () => {
+            if (self.mediaListStore.selections.length > 1) {
+                throw new Error(
+                    'The SingleMediaSelectionOverlay can only handle single selection.'
+                    + 'This should not happen and is likely a bug.'
+                );
+            }
 
-    constructor(props: Props) {
-        super(props);
+            self.props.onConfirm(self.mediaListStore.selections[0]);
+        };
 
         const excludedIds = computed(
-            () => this.props.excludedIds.length ? this.props.excludedIds : undefined,
+            () => self.props.excludedIds.length ? self.props.excludedIds : undefined,
             {equals: comparer.structural}
         );
-        this.excludedIdsDisposer = excludedIds.observe(() => this.mediaListStore.clear());
+        self.excludedIdsDisposer = excludedIds.observe(() => self.mediaListStore.clear());
 
-        this.mediaListStore = MediaSelectionOverlay.createMediaListStore(
-            this.collectionId,
+        self.mediaListStore = MediaSelectionOverlay.createMediaListStore(
+            self.collectionId,
             excludedIds,
-            this.props.locale,
-            this.props.types
+            self.props.locale,
+            self.props.types
         );
-        this.collectionListStore = MediaSelectionOverlay.createCollectionListStore(
-            this.collectionId,
-            this.props.locale
+        self.collectionListStore = MediaSelectionOverlay.createCollectionListStore(
+            self.collectionId,
+            self.props.locale
         );
 
-        this.mediaSelectionDisposer = autorun(() => {
-            const {selections} = this.mediaListStore;
+        self.mediaSelectionDisposer = autorun(() => {
+            const {selections} = self.mediaListStore;
 
             if (selections.length <= 1) {
                 return;
@@ -60,48 +93,18 @@ class SingleMediaSelectionOverlay extends React.Component<Props> {
                 return;
             }
 
-            this.mediaListStore.clearSelection();
-            this.mediaListStore.select(selection);
+            self.mediaListStore.clearSelection();
+            self.mediaListStore.select(selection);
         });
-    }
-
-    componentWillUnmount() {
-        this.mediaListStore.destroy();
-        this.collectionListStore.destroy();
-        this.excludedIdsDisposer();
-        this.mediaSelectionDisposer();
-    }
-
-    handleConfirm = () => {
-        if (this.mediaListStore.selections.length > 1) {
-            throw new Error(
-                'The SingleMediaSelectionOverlay can only handle single selection.'
-                + 'This should not happen and is likely a bug.'
-            );
-        }
-
-        this.props.onConfirm(this.mediaListStore.selections[0]);
-    };
-
-    render() {
-        const {
-            onClose,
-            open,
-            locale,
-        } = this.props;
-
-        return (
-            <MediaSelectionOverlay
-                collectionId={this.collectionId}
-                collectionListStore={this.collectionListStore}
-                locale={locale}
-                mediaListStore={this.mediaListStore}
-                onClose={onClose}
-                onConfirm={this.handleConfirm}
-                open={open}
-            />
-        );
-    }
-}
+    },
+    methods: {
+        componentWillUnmount() {
+            this.mediaListStore.destroy();
+            this.collectionListStore.destroy();
+            this.excludedIdsDisposer();
+            this.mediaSelectionDisposer();
+        },
+    },
+});
 
 export default SingleMediaSelectionOverlay;

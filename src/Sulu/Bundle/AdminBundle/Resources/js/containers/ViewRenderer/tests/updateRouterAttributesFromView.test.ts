@@ -7,7 +7,7 @@ jest.mock('../registries/viewRegistry', () => ({
 }));
 
 test('Return an empty object if the corresponding View has no getDerivedRouterAttributes function', () => {
-    viewRegistry.get.mockImplementation((key) => {
+    (viewRegistry.get as jest.Mock).mockImplementation((key) => {
         if (key === 'test') {
             return {};
         }
@@ -21,7 +21,7 @@ test('Return an empty object if the corresponding View has no getDerivedRouterAt
 });
 
 test('Return the attributes returned from the getDerivedRouterAttributes function', () => {
-    viewRegistry.get.mockImplementation((key) => {
+    (viewRegistry.get as jest.Mock).mockImplementation((key) => {
         if (key === 'test') {
             return {
                 getDerivedRouteAttributes: jest.fn().mockImplementation((route, attributes) => ({
@@ -42,7 +42,7 @@ test('Return the attributes returned from the getDerivedRouterAttributes functio
 });
 
 test('Return the combined attributes from the current and parent getDerivedrouterAttributes function', () => {
-    viewRegistry.get.mockImplementation((key) => {
+    (viewRegistry.get as jest.Mock).mockImplementation((key) => {
         if (key === 'test1') {
             return {
                 getDerivedRouteAttributes: jest.fn((route, attributes) => ({

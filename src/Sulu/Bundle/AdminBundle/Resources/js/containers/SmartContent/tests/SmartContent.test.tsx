@@ -5,6 +5,7 @@ import {translate} from '../../../utils/Translator';
 import SmartContentStore from '../stores/SmartContentStore';
 import smartContentConfigStore from '../stores/smartContentConfigStore';
 import SmartContent from '../SmartContent';
+import type {FilterCriteria} from '../types';
 
 const mockReact = require('react');
 let mockFilterOverlayProps: Record<string, any> = {};
@@ -47,7 +48,7 @@ jest.mock('../FilterOverlay', () => jest.fn((props) => {
 
 jest.mock('../../../utils/Translator');
 
-const defaultValue = {
+const defaultValue: FilterCriteria = {
     dataSource: undefined,
     includeSubFolders: false,
     categories: undefined,
@@ -113,11 +114,11 @@ function getItemButton(title: string): HTMLElement {
 beforeEach(() => {
     jest.clearAllMocks();
     mockFilterOverlayProps = {};
-    smartContentConfigStore.getConfig.mockReturnValue(defaultConfig);
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue(defaultConfig);
 });
 
 test('Pass correct sections prop', () => {
-    smartContentConfigStore.getConfig.mockReturnValue({
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({
         tags: true,
         categories: false,
         audienceTargeting: true,
@@ -152,7 +153,7 @@ test('Pass correct props to MultiItemSelection component', () => {
 });
 
 test('Pass correct sections prop with other values', () => {
-    smartContentConfigStore.getConfig.mockReturnValue({
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({
         datasourceListKey: 'pages_list',
         datasourceResourceKey: 'pages',
         datasourceAdapter: 'table',
@@ -188,7 +189,7 @@ test('Pass correct sections prop with other values', () => {
 
 test('Open and closes the FilterOverlay when the icon is clicked', async() => {
     const user = userEvent.setup();
-    smartContentConfigStore.getConfig.mockReturnValue({
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({
         datasourceResourceKey: 'pages',
         datasourceAdapter: 'table',
         tags: false,
@@ -266,4 +267,24 @@ test('Pass the loading prop to the MultiItemSelection if list or categories are 
     renderSmartContent({store: smartContentStore});
 
     expect(document.querySelector('.loader')).toBeInTheDocument();
+});
+
+test('Should call the overridden handleFilterClick of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedSmartContent extends SmartContent {
+        handleFilterClick = overrideSpy;
+    }
+
+    render(
+        <ExtendedSmartContent
+            defaultValue={defaultValue}
+            fieldLabel="Test"
+            store={new SmartContentStore('content')}
+        />
+    );
+    await user.click(getButtonByIcon('su-filter'));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

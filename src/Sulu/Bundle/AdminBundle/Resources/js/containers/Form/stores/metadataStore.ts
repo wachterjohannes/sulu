@@ -1,12 +1,20 @@
 import {toJS} from 'mobx';
 import metadataStore from '../../../stores/metadataStore';
-import type {Schema, SchemaTypes} from '../types';
+import type {Schema, SchemaType, SchemaTypes} from '../types';
 
 export const FORM_TYPE = 'form';
 
+type FormConfiguration = {
+    blockSchema: Record<string, any> | null,
+    typeConfiguration: Record<string, any>,
+};
+
 class MetadataStore {
-    getSchemaTypes(formKey: string, metadataOptions?: Record<string, any> | null | undefined): Promise<SchemaTypes | null | undefined> {
-        return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions)
+    getSchemaTypes(
+        formKey: string,
+        metadataOptions?: Record<string, any> | null | undefined
+    ): Promise<SchemaTypes | null | undefined> {
+        return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions || undefined)
             .then((configuration) => {
                 const {defaultType, types} = configuration;
 
@@ -16,7 +24,7 @@ class MetadataStore {
 
                 return {
                     defaultType,
-                    types: Object.keys(types).reduce((transformedTypes, key) => {
+                    types: Object.keys(types).reduce<{[key: string]: SchemaType}>((transformedTypes, key) => {
                         transformedTypes[key] = {
                             key,
                             title: types[key].title || key,
@@ -28,9 +36,13 @@ class MetadataStore {
             });
     }
 
-    getSchema(formKey: string, type?: string | null | undefined, metadataOptions?: Record<string, any> | null | undefined): Promise<Schema> {
-        return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions)
-            .then((configuration) => {
+    getSchema(
+        formKey: string,
+        type?: string | null | undefined,
+        metadataOptions?: Record<string, any> | null | undefined
+    ): Promise<Schema> {
+        return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions || undefined)
+            .then((configuration): FormConfiguration | Promise<FormConfiguration> => {
                 const typeConfiguration = this.getTypeConfiguration(configuration, type, formKey);
 
                 if (!typeConfiguration && type) {
@@ -104,7 +116,7 @@ class MetadataStore {
         return form;
     }
 
-    hasGlobalBlock(typeConfiguration: {form: Record<string, any>}) {
+    hasGlobalBlock(typeConfiguration: Record<string, any>): boolean {
         return undefined !== Object.keys(typeConfiguration.form).find((schemaFieldKey) => {
             if (typeConfiguration.form[schemaFieldKey].type === 'section') {
                 return this.hasGlobalBlock({form: typeConfiguration.form[schemaFieldKey].items});
@@ -126,8 +138,12 @@ class MetadataStore {
         });
     }
 
-    getJsonSchema(formKey: string, type?: string | null | undefined, metadataOptions?: Record<string, any> | null | undefined): Promise<Record<string, any>> {
-        return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions)
+    getJsonSchema(
+        formKey: string,
+        type?: string | null | undefined,
+        metadataOptions?: Record<string, any> | null | undefined
+    ): Promise<Record<string, any>> {
+        return metadataStore.loadMetadata(FORM_TYPE, formKey, metadataOptions || undefined)
             .then((configuration) => {
                 const typeConfiguration = this.getTypeConfiguration(configuration, type, formKey);
 
@@ -158,7 +174,7 @@ class MetadataStore {
             );
         }
 
-        return configuration.types ? configuration.types[type] : configuration;
+        return configuration.types ? configuration.types[type as string] : configuration;
     }
 }
 

@@ -130,7 +130,7 @@ jest.mock('../../../../containers/Form/stores/metadataStore', () => ({
     getJsonSchema: jest.fn().mockReturnValue(Promise.resolve({})),
 }));
 
-function createCopyLocaleToolbarAction(locales, options = {}) {
+function createCopyLocaleToolbarAction(locales?: Array<string>, options = {}) {
     const resourceStore = new ResourceStore('test');
     const formStore = new ResourceFormStore(resourceStore, 'test');
     const router = new Router({});
@@ -225,8 +225,7 @@ test('Return no dialog if no id is set', () => {
 test('Throw error if no locale is given', () => {
     const copyLocaleToolbarAction = createCopyLocaleToolbarAction(['en']);
     copyLocaleToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    copyLocaleToolbarAction.resourceFormStore.resourceStore.locale = undefined;
+    (copyLocaleToolbarAction.resourceFormStore.resourceStore as any).locale = undefined;
 
     expect(() => copyLocaleToolbarAction.getNode()).toThrow('locale');
 });
@@ -234,8 +233,7 @@ test('Throw error if no locale is given', () => {
 test('Throw error if no available locales are given', () => {
     const copyLocaleToolbarAction = createCopyLocaleToolbarAction();
     copyLocaleToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    copyLocaleToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (copyLocaleToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
 
     expect(() => copyLocaleToolbarAction.getNode()).toThrow('locales');
 });
@@ -243,8 +241,7 @@ test('Throw error if no available locales are given', () => {
 test('Close dialog when cancel button of dialog is clicked', () => {
     const copyLocaleToolbarAction = createCopyLocaleToolbarAction(['en', 'de']);
     copyLocaleToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    copyLocaleToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (copyLocaleToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
     copyLocaleToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = copyLocaleToolbarAction.getToolbarItemConfig();
@@ -278,15 +275,13 @@ test('Close dialog when cancel button of dialog is clicked', () => {
 
 test('Close dialog and show success message when onClose from CopyLocaleDialog is called with true', async() => {
     const postPromise = Promise.resolve();
-    ResourceRequester.post.mockReturnValue(postPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
 
     const copyLocaleToolbarAction = createCopyLocaleToolbarAction(['en', 'de', 'fr']);
     copyLocaleToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    copyLocaleToolbarAction.resourceFormStore.resourceKey = 'snippets';
+    (copyLocaleToolbarAction.resourceFormStore as any).resourceKey = 'snippets';
     const locale = copyLocaleToolbarAction.resourceFormStore.resourceStore.locale;
-    // @ts-ignore
-    locale.get.mockReturnValue('en');
+    (locale!.get as jest.Mock).mockReturnValue('en');
     copyLocaleToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = copyLocaleToolbarAction.getToolbarItemConfig();
@@ -328,7 +323,7 @@ test('Close dialog and show success message when onClose from CopyLocaleDialog i
     }));
 });
 
-test('Close dialog and show success message when onClose from CopyLocaleDialog is called with true (with additional fields)', async() => { // eslint-disable-line max-len
+test('Close dialog and show success message when onClose from CopyLocaleDialog is called with true (with additional fields)', async() => {
     const formMetadata = {
         ...FORM,
         title: {
@@ -340,18 +335,16 @@ test('Close dialog and show success message when onClose from CopyLocaleDialog i
             colSpan: 6,
         },
     };
-    metadataStore.getSchema.mockReturnValue(Promise.resolve(formMetadata));
+    (metadataStore.getSchema as jest.Mock).mockReturnValue(Promise.resolve(formMetadata));
 
     const postPromise = Promise.resolve();
-    ResourceRequester.post.mockReturnValue(postPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
 
     const copyLocaleToolbarAction = createCopyLocaleToolbarAction(['en', 'de', 'fr']);
     copyLocaleToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    copyLocaleToolbarAction.resourceFormStore.resourceKey = 'snippets';
+    (copyLocaleToolbarAction.resourceFormStore as any).resourceKey = 'snippets';
     const locale = copyLocaleToolbarAction.resourceFormStore.resourceStore.locale;
-    // @ts-ignore
-    locale.get.mockReturnValue('en');
+    (locale!.get as jest.Mock).mockReturnValue('en');
     copyLocaleToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = copyLocaleToolbarAction.getToolbarItemConfig();
@@ -400,8 +393,7 @@ test('Close dialog and show success message when onClose from CopyLocaleDialog i
 test('Close the dialog and rebuild the target locales when the locale is switched', () => {
     const resourceStore = new ResourceStore('test', 3);
     const locale = observable.box('de');
-    // @ts-ignore
-    resourceStore.locale = locale;
+    (resourceStore as any).locale = locale;
     const router = new Router({});
     const copyLocaleToolbarAction = new CopyLocaleToolbarAction(
         new ResourceFormStore(resourceStore, 'test'),
@@ -426,8 +418,7 @@ test('Close the dialog and rebuild the target locales when the locale is switche
 test('Stop following the locale when destroyed', () => {
     const resourceStore = new ResourceStore('test', 3);
     const locale = observable.box('de');
-    // @ts-ignore
-    resourceStore.locale = locale;
+    (resourceStore as any).locale = locale;
     const router = new Router({});
     const copyLocaleToolbarAction = new CopyLocaleToolbarAction(
         new ResourceFormStore(resourceStore, 'test'),

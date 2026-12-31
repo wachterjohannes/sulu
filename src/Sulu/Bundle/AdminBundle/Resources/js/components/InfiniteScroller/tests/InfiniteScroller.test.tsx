@@ -2,7 +2,8 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import React from 'react';
 import InfiniteScroller from '../InfiniteScroller';
 
-window.getComputedStyle = jest.fn();
+const getComputedStyleMock = jest.fn();
+window.getComputedStyle = getComputedStyleMock;
 
 jest.mock('debounce', () => jest.fn((callback) => callback));
 
@@ -16,7 +17,7 @@ jest.mock('../../../utils/Translator', () => ({
 }));
 
 test('InfiniteScroller traverses the dom upwards until it finds a scroll container', () => {
-    window.getComputedStyle.mockReturnValue({
+    getComputedStyleMock.mockReturnValue({
         'overflow-y': 'auto',
     });
 
@@ -59,7 +60,7 @@ test('InfiniteScroller traverses the dom upwards until it finds a scroll contain
 });
 
 test('InfiniteScroller should call onPageChange if the the bottom of the content is reached', () => {
-    window.getComputedStyle.mockReturnValue({
+    getComputedStyleMock.mockReturnValue({
         'overflow-y': 'auto',
     });
 
@@ -83,12 +84,8 @@ test('InfiniteScroller should call onPageChange if the the bottom of the content
         throw new Error('Expected rendered scroller');
     }
 
-    const scrollContainerRectSpy = jest.spyOn(scrollable, 'getBoundingClientRect').mockImplementation(() => ({
-        bottom: 260,
-    }));
-    const elementRectSpy = jest.spyOn(section, 'getBoundingClientRect').mockImplementation(() => ({
-        bottom: 300,
-    }));
+    const scrollContainerRectSpy = jest.spyOn(scrollable, 'getBoundingClientRect').mockReturnValue({bottom: 260} as DOMRect);
+    const elementRectSpy = jest.spyOn(section, 'getBoundingClientRect').mockReturnValue({bottom: 300} as DOMRect);
 
     fireEvent.scroll(scrollable);
 
@@ -98,7 +95,7 @@ test('InfiniteScroller should call onPageChange if the the bottom of the content
 });
 
 test('InfiniteScroller should unbind scroll and resize event on unmount', () => {
-    window.getComputedStyle.mockReturnValue({
+    getComputedStyleMock.mockReturnValue({
         'overflow-y': 'auto',
     });
 
@@ -153,7 +150,7 @@ test('InfiniteScroller should unbind scroll and resize event on unmount', () => 
 });
 
 test('InfiniteScroller should show a loader when the loading prop is set to true', () => {
-    window.getComputedStyle.mockReturnValue({
+    getComputedStyleMock.mockReturnValue({
         'overflow-y': 'auto',
     });
 
@@ -175,7 +172,7 @@ test('InfiniteScroller should show a loader when the loading prop is set to true
 });
 
 test('InfiniteScroller should show an info message when the last page has been reached', () => {
-    window.getComputedStyle.mockReturnValue({
+    getComputedStyleMock.mockReturnValue({
         'overflow-y': 'auto',
     });
 
@@ -194,4 +191,28 @@ test('InfiniteScroller should show an info message when the last page has been r
     );
 
     expect(asFragment()).toMatchSnapshot();
+});
+
+test('Subclasses can override members', () => {
+    getComputedStyleMock.mockReturnValue({});
+    const addEventListenerSpy = jest.spyOn(HTMLElement.prototype, 'addEventListener');
+    class CustomInfiniteScroller extends InfiniteScroller {
+        isScrollable = (element: HTMLElement) => element.id === 'custom';
+    }
+
+    render(
+        <div id="custom">
+            <div>
+                <CustomInfiniteScroller currentPage={1} onPageChange={jest.fn()} totalPages={2}>
+                    <div />
+                </CustomInfiniteScroller>
+            </div>
+        </div>
+    );
+
+    const index = addEventListenerSpy.mock.calls.findIndex(([type, , options]) => {
+        return type === 'scroll' && options === false;
+    });
+    expect(addEventListenerSpy.mock.contexts[index]).toBe(document.getElementById('custom'));
+    addEventListenerSpy.mockRestore();
 });

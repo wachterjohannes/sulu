@@ -231,3 +231,17 @@ test('The component should call the callback when the snackbar is clicked', asyn
     await user.click(screen.getByRole('button', {name: /sulu_admin.warning/i}));
     expect(onSnackbarClick).toHaveBeenCalled();
 });
+
+test('A subclass can override close', async() => {
+    const spy = jest.fn();
+    class ExtendedOverlay extends (Overlay as any) {
+        close = spy;
+    }
+    const Component = ExtendedOverlay as unknown as typeof Overlay;
+    const user = userEvent.setup();
+    render(<Component onClose={jest.fn()} open={true} title="Title">Content</Component>);
+
+    await user.click(screen.getByLabelText('su-times'));
+
+    expect(spy).toHaveBeenCalled();
+});

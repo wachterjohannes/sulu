@@ -1,3 +1,4 @@
+/** @jest-environment ./tests/js/viennaEnvironment.js */
 import React from 'react';
 import log from 'loglevel';
 import moment from 'moment-timezone';

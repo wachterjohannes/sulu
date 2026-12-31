@@ -6,6 +6,7 @@ import Router from '../../../../services/Router';
 import List from '../../../../views/List';
 import {ResourceRequester} from '../../../../services';
 import RestoreVersionItemAction from '../../itemActions/RestoreVersionItemAction';
+import type {ReactNode} from 'react';
 
 jest.mock('../../../../utils/Translator');
 
@@ -40,7 +41,7 @@ function createItemAction(options = {}) {
     return new RestoreVersionItemAction(listStore, list, router, undefined, undefined, options);
 }
 
-function openDialog(itemAction: RestoreVersionItemAction, rerender: (node: React$Node) => void) {
+function openDialog(itemAction: RestoreVersionItemAction, rerender: (node: ReactNode) => void) {
     const onClick = itemAction.getItemActionConfig({version: 1234567}).onClick;
     if (!onClick) {
         throw new Error('The onClick callback should not be undefined in this case');
@@ -106,11 +107,11 @@ test('Close dialog if it is canceled', async() => {
 
 test('Send request and navigate to "success_view" if dialog is confirmed', async() => {
     const user = userEvent.setup();
-    let resolvePost = () => {};
-    const postPromise = new Promise((resolve) => {
+    let resolvePost: () => void = () => {};
+    const postPromise = new Promise<void>((resolve) => {
         resolvePost = resolve;
     });
-    ResourceRequester.post.mockReturnValue(postPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
 
     const itemAction = createItemAction({success_view: 'sulu_page.page_edit_form'});
     itemAction.router.attributes = {id: 'page-id', locale: 'de', webspace: 'sulu'};

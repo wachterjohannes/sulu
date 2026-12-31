@@ -1,6 +1,8 @@
 import React from 'react';
-import {SortableHandle} from 'react-sortable-hoc';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import sortableHandleStyles from './sortableHandle.scss';
 
-export default SortableHandle(() => <Icon className={sortableHandleStyles.sortableHandle} name="su-more" />);
+export default extendable(function SortableHandle() {
+    return <Icon className={sortableHandleStyles.sortableHandle} name="su-more" />;
+});

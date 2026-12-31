@@ -27,6 +27,6 @@ test('Render search component', () => {
     const router = new Router({});
     render(<Search route={router.route} router={router} />);
 
-    expect(SearchContainer).toHaveBeenLastCalledWith(expect.objectContaining({router}), {});
+    expect(SearchContainer).toHaveBeenLastCalledWith(expect.objectContaining({router}), undefined);
     expect(toolbarStorePool.setToolbarConfig).toHaveBeenCalledWith('default', {});
 });

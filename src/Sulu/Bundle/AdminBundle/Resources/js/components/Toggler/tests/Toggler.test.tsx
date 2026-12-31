@@ -45,7 +45,7 @@ test('The component pass the props correctly to the generic checkbox', () => {
         </Toggler>
     );
 
-    const togglerInput = screen.queryByDisplayValue('my-value');
+    const togglerInput = screen.getByDisplayValue<HTMLInputElement>('my-value');
     expect(togglerInput.value).toBe('my-value');
     expect(togglerInput.name).toBe('my-name');
     expect(togglerInput).toBeChecked();

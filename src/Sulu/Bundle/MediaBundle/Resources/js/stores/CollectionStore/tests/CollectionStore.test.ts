@@ -7,14 +7,14 @@ jest.mock('sulu-admin-bundle/services/ResourceRequester', () => ({
 }));
 
 test('Do not send request without defined collectionId', () => {
-    const locale = observable.box();
+    const locale = observable.box<any>();
     new CollectionStore(undefined, locale);
 
     expect(ResourceRequester.get).not.toHaveBeenCalled();
 });
 
 test('After loading the collection info should be set', (done) => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         id: 2,
         title: 'test',
         _embedded: {
@@ -44,7 +44,7 @@ test('After loading the collection info should be set', (done) => {
 });
 
 test.each([true, false])('Should have a locked value of %s', (locked, done) => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         id: 2,
         title: 'test',
         locked,
@@ -72,7 +72,7 @@ test('Should return an empty permission object if still loading', () => {
 });
 
 test('Should return an empty permission object if no permissions are given', (done) => {
-    ResourceRequester.get.mockReturnValue(Promise.resolve({
+    (ResourceRequester.get as jest.Mock).mockReturnValue(Promise.resolve({
         id: 2,
         title: 'test',
         _embedded: {

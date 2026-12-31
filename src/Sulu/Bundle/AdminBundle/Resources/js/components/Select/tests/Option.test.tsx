@@ -28,7 +28,7 @@ test('A click on the component should fire the callback', async() => {
     const clickSpy = jest.fn();
     render(<Option onClick={clickSpy}>My option</Option>);
 
-    const button = screen.queryByText('My option');
+    const button = screen.getByText('My option');
     await user.click(button);
 
     expect(clickSpy).toHaveBeenCalled();
@@ -39,7 +39,7 @@ test('A hover on the component should fire the callback', async() => {
     const requestFocusSpy = jest.fn();
     render(<Option requestFocus={requestFocusSpy}>My option</Option>);
 
-    const item = screen.queryByRole('listitem');
+    const item = screen.getByRole('listitem');
     await user.hover(item);
 
     expect(requestFocusSpy).toHaveBeenCalled();

@@ -1,73 +1,69 @@
 import React from 'react';
-import {observer} from 'mobx-react';
+import {extendable} from '../../compat/extendable';
 import SingleAutoCompleteComponent from '../../components/SingleAutoComplete';
 import SearchStore from '../../stores/SearchStore';
 import SingleSelectionStore from '../../stores/SingleSelectionStore';
 
-type Props<T> = {
+type Props = {
     disabled: boolean,
     displayProperty: string,
     id?: string,
     options: Record<string, any>,
     searchProperties: Array<string>,
-    selectionStore: SingleSelectionStore<T>,
+    selectionStore: SingleSelectionStore<string | number>,
 };
 
-@observer
-class SingleAutoComplete<T extends string | number> extends React.Component<Props<T>> {
-    static defaultProps = {
+interface SingleAutoCompleteSelf {
+    searchStore: SearchStore,
+    handleChange: (value?: Record<string, any> | null | undefined) => void,
+    handleSearch: (query: string) => void,
+}
+
+export default extendable(function SingleAutoComplete(props: Props, self: SingleAutoCompleteSelf) {
+    const {
+        disabled,
+        displayProperty,
+        id,
+        searchProperties,
+        selectionStore,
+    } = props;
+
+    return (
+        <SingleAutoCompleteComponent
+            disabled={disabled}
+            displayProperty={displayProperty}
+            id={id}
+            loading={self.searchStore.loading || selectionStore.loading}
+            onChange={self.handleChange}
+            onSearch={self.handleSearch}
+            searchProperties={searchProperties}
+            suggestions={self.searchStore.searchResults}
+            value={selectionStore.item}
+        />
+    );
+}, {
+    defaultProps: {
         disabled: false,
         options: {},
-    };
+    },
+    setup(self) {
+        self.handleChange = (value?: Record<string, any> | null | undefined) => {
+            const {selectionStore} = self.props;
+            selectionStore.set(value as Record<string, any>);
+            self.searchStore.clearSearchResults();
+        };
 
-    searchStore: SearchStore;
+        self.handleSearch = (query: string) => {
+            self.searchStore.search(query);
+        };
 
-    constructor(props: Props<T>) {
-        super(props);
+        const {options, selectionStore, searchProperties} = self.props;
 
-        const {options, selectionStore, searchProperties} = this.props;
-
-        this.searchStore = new SearchStore(
+        self.searchStore = new SearchStore(
             selectionStore.resourceKey,
             searchProperties,
             options,
             selectionStore.locale
         );
-    }
-
-    handleChange = (value?: Record<string, any> | null | undefined) => {
-        const {selectionStore} = this.props;
-        selectionStore.set(value);
-        this.searchStore.clearSearchResults();
-    };
-
-    handleSearch = (query: string) => {
-        this.searchStore.search(query);
-    };
-
-    render() {
-        const {
-            disabled,
-            displayProperty,
-            id,
-            searchProperties,
-            selectionStore,
-        } = this.props;
-
-        return (
-            <SingleAutoCompleteComponent
-                disabled={disabled}
-                displayProperty={displayProperty}
-                id={id}
-                loading={this.searchStore.loading || selectionStore.loading}
-                onChange={this.handleChange}
-                onSearch={this.handleSearch}
-                searchProperties={searchProperties}
-                suggestions={this.searchStore.searchResults}
-                value={selectionStore.item}
-            />
-        );
-    }
-}
-
-export default SingleAutoComplete;
+    },
+});

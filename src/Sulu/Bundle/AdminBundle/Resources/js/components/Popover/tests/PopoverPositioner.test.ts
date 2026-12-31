@@ -31,9 +31,7 @@ const getCroppedDimensionsArguments = (croppedDimensionsArguments = {}) => {
         mergedCroppedDimensionsArguments.verticalOffset,
         mergedCroppedDimensionsArguments.centerChildOffsetTop,
         mergedCroppedDimensionsArguments.alignOnVerticalEdges,
-        mergedCroppedDimensionsArguments.windowWidth,
-        mergedCroppedDimensionsArguments.windowHeight,
-    ];
+    ] as const;
 };
 
 test('The positioner should return the correct dimensions when the popover fits into the screen', () => {

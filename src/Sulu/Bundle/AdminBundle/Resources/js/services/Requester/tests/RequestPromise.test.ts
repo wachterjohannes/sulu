@@ -2,11 +2,10 @@ import RequestPromise from '../RequestPromise';
 
 test('Cancel request when abort is called', () => {
     const requestPromise = new RequestPromise(function() {});
-    const abortController = {
+    const abortController: any = {
         abort: jest.fn(),
     };
 
-    // @ts-ignore
     requestPromise.setAbortController(abortController);
     requestPromise.abort();
 
@@ -15,13 +14,12 @@ test('Cancel request when abort is called', () => {
 
 test('Passing promises via then should also have the AbortController set', () => {
     const requestPromise = new RequestPromise(function(resolve) {
-        resolve();
+        resolve(undefined);
     });
-    const abortController = {
+    const abortController: any = {
         abort: jest.fn(),
     };
 
-    // @ts-ignore
     requestPromise.setAbortController(abortController);
     requestPromise.abort();
 
@@ -34,11 +32,10 @@ test('Passing promises via catch should also have the AbortController set', () =
     const requestPromise = new RequestPromise(function(resolve, reject) {
         reject();
     });
-    const abortController = {
+    const abortController: any = {
         abort: jest.fn(),
     };
 
-    // @ts-ignore
     requestPromise.setAbortController(abortController);
     requestPromise.abort();
 

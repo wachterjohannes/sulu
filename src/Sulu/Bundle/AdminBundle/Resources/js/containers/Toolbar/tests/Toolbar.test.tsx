@@ -91,7 +91,7 @@ beforeEach(() => {
     window.ResizeObserver = jest.fn(function() {
         this.observe = jest.fn();
         this.disconnect = jest.fn();
-    });
+    }) as any;
 
     toolbarStoreMock = {
         disableAll: false,
@@ -314,4 +314,22 @@ test('Remove last error if close button on snackbar is clicked', async() => {
     await user.click(screen.getByLabelText('error-snackbar-close'));
 
     expect(toolbarStoreMock.errors).toHaveLength(0);
+});
+
+test('Should call "handleErrorSnackbarCloseClick" overridden by a subclass', async() => {
+    const spy = jest.fn();
+    class ExtendedToolbar extends Toolbar {
+        handleErrorSnackbarCloseClick = spy;
+    }
+
+    toolbarStoreMock.getLocaleConfig.mockReturnValue(undefined);
+    toolbarStoreMock.getBackButtonConfig.mockReturnValue({});
+    toolbarStoreMock.errors.push('Something went wrong');
+    (toolbarStorePool.createStore as jest.Mock).mockReturnValue(toolbarStoreMock);
+
+    render(<ExtendedToolbar storeKey="testStore" />);
+    await userEvent.click(screen.getByLabelText('error-snackbar-close'));
+
+    expect(spy).toHaveBeenCalled();
+    expect(toolbarStoreMock.errors).toHaveLength(1);
 });

@@ -279,7 +279,7 @@ test('Should save ResourceFormStore and call onConfirm callback on submit of For
     const formStore = new ResourceFormStore(new ResourceStore('test'), 'test');
     const confirmSpy = jest.fn();
     const savePromise = Promise.resolve();
-    formStore.save.mockReturnValueOnce(savePromise);
+    (formStore.save as jest.Mock).mockReturnValueOnce(savePromise);
 
     renderFormOverlay({
         formStore,
@@ -312,7 +312,7 @@ test('Should display Snackbar with generic message if an error happens while sav
     const user = userEvent.setup();
     const formStore = new ResourceFormStore(new ResourceStore('test'), 'test');
     const confirmSpy = jest.fn();
-    formStore.save.mockImplementationOnce(() => Promise.reject('error'));
+    (formStore.save as jest.Mock).mockImplementationOnce(() => Promise.reject('error'));
 
     renderFormOverlay({
         formStore,
@@ -330,7 +330,7 @@ test('Should display Snackbar with message from server if an error happens while
     const user = userEvent.setup();
     const formStore = new ResourceFormStore(new ResourceStore('test'), 'test');
     const confirmSpy = jest.fn();
-    formStore.save.mockImplementationOnce(() => Promise.reject({
+    (formStore.save as jest.Mock).mockImplementationOnce(() => Promise.reject({
         code: 100,
         detail: 'URL is already assigned to another page.',
     }));

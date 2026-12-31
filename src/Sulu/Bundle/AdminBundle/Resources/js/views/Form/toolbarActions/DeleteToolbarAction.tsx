@@ -9,10 +9,10 @@ import {translate} from '../../../utils';
 import {ResourceFormStore} from '../../../containers/Form';
 import Router from '../../../services/Router';
 import ResourceStore from '../../../stores/ResourceStore';
-import Form from '../Form';
 import {ERROR_CODE_DEPENDANT_RESOURCES_FOUND, ERROR_CODE_REFERENCING_RESOURCES_FOUND} from '../../../constants';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
 import type {DependantResourcesData, ReferencingResourcesData} from '../../../types';
+import type {FormView} from '../Form';
 
 export default class DeleteToolbarAction extends AbstractFormToolbarAction {
     @observable showDialog: boolean = false;
@@ -29,10 +29,10 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
-        options: { [key: string]: unknown },
+        options: {[key: string]: unknown},
         parentResourceStore: ResourceStore
     ) {
         const {
@@ -204,7 +204,7 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
                     this.deleteLocale = true;
                     this.showDialog = true;
                 }),
-                type: 'button',
+                type: 'button' as const,
             };
         } else {
             // Regular delete mode
@@ -217,7 +217,7 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
                         this.deleteLocale = false;
                         this.showDialog = true;
                     }),
-                    type: 'button',
+                    type: 'button' as const,
                 };
             }
 
@@ -229,7 +229,7 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
                     this.deleteLocale = false;
                     this.showDialog = true;
                 }),
-                type: 'button',
+                type: 'button' as const,
             };
         }
     }
@@ -241,7 +241,7 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
 
         const {router_attributes_to_back_view: routerAttributesToBackView} = this.options;
 
-        const backViewAttributes = {locale: locale ? locale.get() : undefined};
+        const backViewAttributes: Record<string, unknown> = {locale: locale ? locale.get() : undefined};
         if (routerAttributesToBackView) {
             if (typeof routerAttributesToBackView !== 'object') {
                 throw new Error('The "router_attributes_to_back_view" option must be an object!');
@@ -249,7 +249,7 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
 
             Object.keys(routerAttributesToBackView).forEach((key) => {
                 const attributeKey = routerAttributesToBackView[key];
-                const attributeName = isNaN(key) ? key : routerAttributesToBackView[key];
+                const attributeName = isNaN(Number(key)) ? key : routerAttributesToBackView[key];
 
                 if (typeof attributeKey !== 'string' || typeof attributeName !== 'string') {
                     throw new Error('The value of the "router_attributes_to_back_view" option must be a string!');
@@ -263,7 +263,7 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
     };
 
     @action delete = (force: boolean = false) => {
-        const options: { [key: string]: any } = {deleteLocale: this.deleteLocale};
+        const options: {[key: string]: any} = {deleteLocale: this.deleteLocale};
 
         if (force) {
             options.force = true;

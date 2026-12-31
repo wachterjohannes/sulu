@@ -92,3 +92,30 @@ test('Call callback with index when result is clicked', async() => {
 
     expect(clickSpy).toHaveBeenCalledWith(5);
 });
+
+test('Call handleClick of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomSearchResult extends SearchResult {
+        handleClick = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    const clickSpy = jest.fn();
+
+    render(
+        <CustomSearchResult
+            description="Description"
+            icon={undefined}
+            image="/image.jpg"
+            index={5}
+            locale="de"
+            onClick={clickSpy}
+            resource="Page"
+            title="Result"
+        />
+    );
+
+    await user.click(screen.getByRole('button'));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

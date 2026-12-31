@@ -8,8 +8,9 @@ import Field from '../Field';
 import fieldRegistry from '../registries/fieldRegistry';
 import FormInspector from '../FormInspector';
 import ResourceFormStore from '../stores/ResourceFormStore';
+import type {FieldTypeProps} from '../types';
 
-let fieldTypeProps = [];
+let fieldTypeProps: Array<FieldTypeProps<any>> = [];
 
 jest.mock('../../../services/Router/Router', () => jest.fn());
 
@@ -46,7 +47,7 @@ function createFieldType(type = 'text') {
 
 function mockFieldType(type = 'text') {
     const FieldType = createFieldType(type);
-    fieldRegistry.get.mockReturnValue(FieldType);
+    (fieldRegistry.get as jest.Mock).mockReturnValue(FieldType);
 
     return FieldType;
 }
@@ -80,7 +81,7 @@ beforeEach(() => {
     fieldTypeProps = [];
     conditionDataProviderRegistry.clear();
     mockFieldType();
-    fieldRegistry.getOptions.mockReturnValue(undefined);
+    (fieldRegistry.getOptions as jest.Mock).mockReturnValue(undefined);
 });
 
 test('Render correct label with correct field type', () => {
@@ -186,7 +187,7 @@ test('Render a field with a error collection', () => {
 });
 
 test('Pass correct props to FieldType', () => {
-    const router = new Router();
+    const router = new Router({} as any);
     const formInspector = createFormInspector();
     const successSpy = jest.fn();
 
@@ -335,7 +336,7 @@ test('Pass disabled flag to FieldType if disabledCondition with conditionDataPro
 });
 
 test('Merge with options from fieldRegistry before passing props to FieldType', () => {
-    fieldRegistry.getOptions.mockReturnValue({
+    (fieldRegistry.getOptions as jest.Mock).mockReturnValue({
         option: 'value',
     });
 
@@ -439,13 +440,13 @@ test('Call onSuccess callback when field calls onSuccess', () => {
         schemaPath: '/test',
     });
 
-    getFieldTypeProps().onSuccess();
+    getFieldTypeProps().onSuccess!();
 
     expect(successSpy).toHaveBeenCalled();
 });
 
 test('Do not render anything if field does not exist and onInvalid is set to ignore', () => {
-    fieldRegistry.get.mockImplementation(() => {
+    (fieldRegistry.get as jest.Mock).mockImplementation(() => {
         throw new Error();
     });
 
@@ -479,11 +480,11 @@ test('Call onFocus callback when Field gets focus', () => {
     const target = new EventTarget();
     const dispatchEventSpy = jest.spyOn(target, 'dispatchEvent');
 
-    getFieldTypeProps().onFocus(target);
+    getFieldTypeProps().onFocus!(target);
 
     expect(dispatchEventSpy).toHaveBeenCalled();
 
-    const dispatchedEvent = dispatchEventSpy.mock.calls[0][0];
+    const dispatchedEvent = dispatchEventSpy.mock.calls[0][0] as CustomEvent;
 
     expect(dispatchedEvent.type).toBe('sulu.focus');
     expect(dispatchedEvent.bubbles).toBe(true);

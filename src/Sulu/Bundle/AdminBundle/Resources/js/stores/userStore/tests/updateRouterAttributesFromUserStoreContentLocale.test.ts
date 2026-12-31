@@ -5,8 +5,7 @@ import userStore from '../userStore';
 jest.mock('../userStore', () => ({}));
 
 test('Should not update locale attribute when route is not localized', () => {
-    // @ts-ignore
-    userStore.contentLocale = 'fr';
+    (userStore as any).contentLocale = 'fr';
 
     const unlocalizedRoute = new Route({
         name: 'unlocalized_route',
@@ -20,8 +19,7 @@ test('Should not update locale attribute when route is not localized', () => {
 });
 
 test('Should not update locale attribute when locale was explicit set', () => {
-    // @ts-ignore
-    userStore.contentLocale = 'fr';
+    (userStore as any).contentLocale = 'fr';
 
     const localizedRoute = new Route({
         name: 'localized_route',
@@ -40,8 +38,7 @@ test('Should not update locale attribute when locale was explicit set', () => {
 });
 
 test('Should not update locale attribute when user store locale is not available for current route', () => {
-    // @ts-ignore
-    userStore.contentLocale = 'ru';
+    (userStore as any).contentLocale = 'ru';
 
     const localizedRoute = new Route({
         name: 'localized_route',
@@ -58,8 +55,7 @@ test('Should not update locale attribute when user store locale is not available
 });
 
 test('Should update locale attribute from user store when not explicit set', () => {
-    // @ts-ignore
-    userStore.contentLocale = 'fr';
+    (userStore as any).contentLocale = 'fr';
 
     const localizedRoute = new Route({
         name: 'localized_route',
@@ -76,8 +72,7 @@ test('Should update locale attribute from user store when not explicit set', () 
 });
 
 test('Should update locale attribute from user store when view does not define specified locales', () => {
-    // @ts-ignore
-    userStore.contentLocale = 'es';
+    (userStore as any).contentLocale = 'es';
 
     const localizedRouteWithoutDefaultLocales = new Route({
         name: 'localized_route_without_locales_defined',

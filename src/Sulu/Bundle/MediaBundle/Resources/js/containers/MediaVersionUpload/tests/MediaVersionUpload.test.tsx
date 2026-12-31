@@ -176,7 +176,7 @@ test('Should update resourceStore and call onSuccess after SingleMediaUpload has
 });
 
 test('Should open and close crop overlay', async() => {
-    ResourceRequester.get.mockReturnValueOnce(Promise.resolve({adminUrl: 'image.jpg', isImage: true}));
+    (ResourceRequester.get as jest.Mock).mockReturnValueOnce(Promise.resolve({adminUrl: 'image.jpg', isImage: true}));
     const resourceStore = new ResourceStore('media', 4, {locale: observable.box('de')});
     const user = userEvent.setup();
     resourceStore.loading = false;
@@ -221,7 +221,7 @@ test('Should open and close focus point overlay', async() => {
 });
 
 test('Should close focus point overlay and call onSuccess when confirmed', async() => {
-    ResourceRequester.get.mockReturnValueOnce(
+    (ResourceRequester.get as jest.Mock).mockReturnValueOnce(
         Promise.resolve({adminUrl: 'image.jpg', url: 'image.jpg', isImage: true})
     );
     const resourceStore = new ResourceStore('media', 4, {locale: observable.box('de')});
@@ -277,7 +277,7 @@ test('Should call update method of MediaUploadStore if a file was dropped', asyn
     const testId = 1;
     const testFile = new File(['test'], 'test.jpg', {type: 'image/jpeg'});
     const user = userEvent.setup();
-    const resourceStore = new ResourceStore('test', testId, {locale: observable.box()});
+    const resourceStore = new ResourceStore('test', testId, {locale: observable.box<any>()});
 
     resourceStore.set('id', testId);
     resourceStore.loading = false;
@@ -295,7 +295,7 @@ test('Should call update method of MediaUploadStore if a file was dropped', asyn
 test('Should call updatePreviewImage method of MediaUploadStore if a new preview image is uploaded', async() => {
     const testId = 1;
     const testFile = new File(['test'], 'test.jpg', {type: 'image/jpeg'});
-    const resourceStore = new ResourceStore('test', testId, {locale: observable.box()});
+    const resourceStore = new ResourceStore('test', testId, {locale: observable.box<any>()});
     const successSpy = jest.fn();
     const user = userEvent.setup();
 
@@ -321,7 +321,7 @@ test(
     'Should call deletePreviewImage method of MediaUploadStore if the button to delete a preview is clicked',
     async() => {
         const testId = 1;
-        const resourceStore = new ResourceStore('test', testId, {locale: observable.box()});
+        const resourceStore = new ResourceStore('test', testId, {locale: observable.box<any>()});
         const successSpy = jest.fn();
         const user = userEvent.setup();
 
@@ -351,7 +351,7 @@ test(
     'Should not call deletePreviewImage method of MediaUploadStore if the delete preview dialog is cancelled',
     async() => {
         const testId = 1;
-        const resourceStore = new ResourceStore('test', testId, {locale: observable.box()});
+        const resourceStore = new ResourceStore('test', testId, {locale: observable.box<any>()});
         const successSpy = jest.fn();
         const user = userEvent.setup();
 
@@ -371,3 +371,20 @@ test(
         expect(successSpy).not.toHaveBeenCalled();
     }
 );
+
+test('Should call a member overridden by a subclass of MediaVersionUpload', async() => {
+    const user = userEvent.setup();
+    const resourceStore = new ResourceStore('media', 4, {locale: observable.box('de')});
+    resourceStore.loading = false;
+    resourceStore.data.adminUrl = 'image.jpg';
+    resourceStore.data.isImage = true;
+    const spy = jest.fn();
+    class CustomMediaVersionUpload extends MediaVersionUpload {
+        handleFocusPointButtonClick = spy;
+    }
+
+    render(<CustomMediaVersionUpload onSuccess={undefined} resourceStore={resourceStore} />);
+    await user.click(screen.getByRole('button', {name: /sulu_media.set_focus_point/}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
+});

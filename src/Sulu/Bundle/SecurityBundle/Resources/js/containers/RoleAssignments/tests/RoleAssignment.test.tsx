@@ -3,6 +3,7 @@ import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RoleAssignment from '../RoleAssignment';
 import type {Localization} from 'sulu-admin-bundle/stores';
+import type {ComponentType} from 'react';
 
 jest.mock('sulu-admin-bundle/utils/Translator');
 
@@ -16,7 +17,7 @@ function getDisplayButton(container: HTMLElement): HTMLElement {
     return displayButton;
 }
 
-function renderRoleAssignment(props: Record<string, any> = {}) {
+function renderRoleAssignment(props: Record<string, any> = {}, Component: ComponentType<any> = RoleAssignment) {
     const body = document.body;
     const table = document.createElement('table');
     const tbody = document.createElement('tbody');
@@ -28,7 +29,7 @@ function renderRoleAssignment(props: Record<string, any> = {}) {
     table.appendChild(tbody);
     body.appendChild(table);
 
-    return render(<RoleAssignment {...props} />, {container: tbody});
+    return render(<Component {...props} />, {container: tbody});
 }
 
 test('Render component', () => {
@@ -42,7 +43,7 @@ test('Render component', () => {
         locales: ['de'],
     };
 
-    const localizations: Array<Localization> = [
+    const localizations: Array<Localization & {localization: string}> = [
         {
             country: '',
             default: '1',
@@ -81,7 +82,7 @@ test('Render component in disabled state', () => {
         locales: ['de'],
     };
 
-    const localizations: Array<Localization> = [
+    const localizations: Array<Localization & {localization: string}> = [
         {
             country: '',
             default: '1',
@@ -122,7 +123,7 @@ test('The component should trigger the change callback', async() => {
         locales: ['de'],
     };
 
-    const localizations: Array<Localization> = [
+    const localizations: Array<Localization & {localization: string}> = [
         {
             country: '',
             default: '1',
@@ -161,4 +162,22 @@ test('The component should trigger the change callback', async() => {
         locales: ['de', 'en'],
     };
     expect(onChangeSpy).toHaveBeenCalledWith(expectedValue);
+});
+
+test('Call handleChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomRoleAssignment extends RoleAssignment {
+        handleChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    renderRoleAssignment({
+        localizations: [{locale: 'en'}, {locale: 'de'}],
+        onChange: jest.fn(),
+        value: {id: 1, locales: [], role: {id: 5, name: 'Role Name 5', system: 'Sulu'}},
+    }, CustomRoleAssignment);
+    await user.click(getDisplayButton(document.body));
+    await user.click(screen.getByRole('button', {name: 'en'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

@@ -1,14 +1,11 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import ContactDetailsComponent from '../../../components/ContactDetails';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 import type {ContactDetailsValue} from '../../../components/ContactDetails/types';
 
-export default class ContactDetails extends React.Component<FieldTypeProps<ContactDetailsValue>> {
-    render() {
-        const {onChange, onFinish, value} = this.props;
-
-        return (
-            <ContactDetailsComponent onBlur={onFinish} onChange={onChange} value={value !== null ? value : undefined} />
-        );
-    }
-}
+export default extendable(function ContactDetails({onChange, onFinish, value}: FieldTypeProps<ContactDetailsValue>) {
+    return (
+        <ContactDetailsComponent onBlur={onFinish} onChange={onChange} value={value !== null ? value : undefined} />
+    );
+});

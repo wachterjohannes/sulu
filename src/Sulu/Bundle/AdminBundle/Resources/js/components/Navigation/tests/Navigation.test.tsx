@@ -81,7 +81,7 @@ test('The component should render with all available props and handle clicks cor
 
     expect(container).toMatchSnapshot();
 
-    await user.click(screen.queryByLabelText('su-stick-right'));
+    await user.click(screen.getByLabelText('su-stick-right'));
     expect(handlePinClick).toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', {name: /John Travolta/}));
@@ -195,4 +195,35 @@ test('The expanded prop should be set correct automatically when children change
 
     expect(screen.queryByText(/Contact 1/)).not.toBeInTheDocument();
     expect(screen.getByText(/Setting 1/)).toBeInTheDocument();
+});
+
+test('Subclasses can override members', async() => {
+    const user = userEvent.setup();
+    const expandSpy = jest.fn();
+    class CustomNavigation extends Navigation {
+        setExpandedChild = (value: any) => {
+            expandSpy(value);
+            this.expandedChild = value;
+        };
+    }
+
+    render(
+        <CustomNavigation
+            onItemClick={jest.fn()}
+            onLogoutClick={jest.fn()}
+            onProfileClick={jest.fn()}
+            suluVersion="2.0.0"
+            suluVersionLink="http://link.com"
+            title="sulu.rocks"
+            userImage={undefined}
+            username="John"
+        >
+            <Navigation.Item title="Contacts" value="contacts">
+                <Navigation.Item title="Contact 1" value="contact_1" />
+            </Navigation.Item>
+        </CustomNavigation>
+    );
+    await user.click(screen.getByText('Contacts'));
+    expect(expandSpy).toHaveBeenLastCalledWith('contacts');
+    expect(screen.getByText('Contact 1')).toBeInTheDocument();
 });

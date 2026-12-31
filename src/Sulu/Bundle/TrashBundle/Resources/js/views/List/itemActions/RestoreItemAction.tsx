@@ -8,6 +8,7 @@ import jsonpointer from 'json-pointer';
 import RestoreFormOverlay from '../../../containers/RestoreFormOverlay';
 import type {RestoreConfiguration} from '../../../types';
 import type {ReactNode} from 'react';
+import type {ItemActionConfig} from 'sulu-admin-bundle/containers/List/types';
 
 export default class RestoreItemAction extends AbstractListItemAction {
     static restoreConfigurationMapping: {[resourceKey: string]: RestoreConfiguration} = {};
@@ -73,7 +74,7 @@ export default class RestoreItemAction extends AbstractListItemAction {
             }));
     };
 
-    getItemActionConfig(item?: Record<string, any> | null | undefined) {
+    getItemActionConfig(item?: Record<string, any> | null | undefined): ItemActionConfig {
         return {
             icon: 'su-process',
             onClick: item?.id ? () => this.handleRestoreClick(item.id, item?.resourceKey) : undefined,

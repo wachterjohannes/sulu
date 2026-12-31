@@ -414,3 +414,27 @@ test('Should destroy listStore and autorun when unmounted', () => {
     expect(listStore.destroy).toHaveBeenCalledWith();
     expect(selectionDisposerSpy).toHaveBeenCalledWith();
 });
+
+test('Should call the overridden handleConfirm of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedSingleListOverlay extends SingleListOverlay {
+        handleConfirm = overrideSpy;
+    }
+
+    render(
+        <ExtendedSingleListOverlay
+            adapter="table"
+            listKey="snippets"
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+            resourceKey="snippets"
+            title="Selection"
+        />
+    );
+    await user.click(screen.getByLabelText('confirm'));
+
+    expect(overrideSpy).toHaveBeenCalled();
+});

@@ -1,20 +1,19 @@
 import React from 'react';
+import {extendable} from '../../../compat/extendable';
 import ColorPickerComponent from '../../../components/ColorPicker';
 import type {FieldTypeProps} from '../../../types';
 
-export default class ColorPicker extends React.Component<FieldTypeProps<string | null | undefined>> {
-    render() {
-        const {dataPath, disabled, error, onChange, onFinish, value} = this.props;
+export default extendable(function ColorPicker(props: FieldTypeProps<string | null | undefined>) {
+    const {dataPath, disabled, error, onChange, onFinish, value} = props;
 
-        return (
-            <ColorPickerComponent
-                disabled={!!disabled}
-                id={dataPath}
-                onBlur={onFinish}
-                onChange={onChange}
-                valid={!error}
-                value={value}
-            />
-        );
-    }
-}
+    return (
+        <ColorPickerComponent
+            disabled={!!disabled}
+            id={dataPath}
+            onBlur={onFinish}
+            onChange={onChange}
+            valid={!error}
+            value={value}
+        />
+    );
+});

@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, computed, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {ImageRectangleSelection, Loader, Overlay, SingleSelect} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import MediaFormatStore from '../../stores/MediaFormatStore';
@@ -18,183 +18,202 @@ type Props = {
     open: boolean,
 };
 
-@observer
-class CropOverlay extends React.Component<Props> {
-    @observable rawFormats: Array<Record<string, any>> | null | undefined;
-    @observable formatKey: string | null | undefined;
-    @observable changedFormatCroppings: Map<string, Record<string, any>> = new Map();
-    @observable dirty: boolean;
-    mediaFormatStore: MediaFormatStore;
+interface CropOverlaySelf {
+    rawFormats: Array<Record<string, any>> | null | undefined,
+    formatKey: string | null | undefined,
+    changedFormatCroppings: Map<string, SelectionData>,
+    dirty: boolean,
+    mediaFormatStore: MediaFormatStore,
+    readonly currentSelection: SelectionData | undefined,
+    readonly availableFormats: Array<Record<string, any>>,
+    readonly selectedFormat: Record<string, any> | undefined,
+    convertSelectionToFormatOptions(selection?: SelectionData | null | undefined): MediaFormat | Record<string, never>,
+    convertFormatOptionsToSelection(formatOption?: MediaFormat | null | undefined): SelectionData | undefined,
+    handleClose: () => void,
+    handleConfirm: () => void,
+    handleFormatChange: (formatKey: string) => void,
+    handleSelectionChange: (currentSelection: SelectionData) => void,
+}
 
-    constructor(props: Props) {
-        super(props);
+const CropOverlay = extendable(function CropOverlay(props: Props, self: CropOverlaySelf) {
+    const {availableFormats, mediaFormatStore, selectedFormat} = self;
+    const {image, open} = props;
 
-        const {id, locale} = this.props;
+    return (
+        <Overlay
+            confirmDisabled={self.changedFormatCroppings.size <= 0}
+            confirmLoading={self.mediaFormatStore.saving}
+            confirmText={translate('sulu_admin.save')}
+            onClose={self.handleClose}
+            onConfirm={self.handleConfirm}
+            open={open}
+            size="large"
+            title={translate('sulu_media.define_crops')}
+        >
+            {availableFormats
+                ? <div className={cropOverlayStyles.cropOverlayContainer}>
+                    <div className={cropOverlayStyles.formatSelect}>
+                        <SingleSelect onChange={self.handleFormatChange} value={self.formatKey}>
+                            {availableFormats.map((format) => (
+                                <SingleSelect.Option key={format.key} value={format.key}>
+                                    {format.title +
+                                        (mediaFormatStore.getFormatOptions(format.key)
+                                            ? ' (' + translate('sulu_media.cropped') + ')'
+                                            : ''
+                                        )
+                                    }
+                                </SingleSelect.Option>
+                            ))}
+                        </SingleSelect>
+                    </div>
+                    {selectedFormat && !mediaFormatStore.loading &&
+                        <Fragment>
+                            <ImageRectangleSelection
+                                image={image}
+                                minHeight={selectedFormat.scale.y}
+                                minWidth={selectedFormat.scale.x}
+                                onChange={self.handleSelectionChange}
+                                value={self.currentSelection}
+                            />
+                            <p>({translate('sulu_media.double_click_crop_and_maximize')})</p>
+                        </Fragment>
+                    }
+                </div>
+                : <Loader />
+            }
+        </Overlay>
+    );
+}, {
+    setup(self) {
+        self.changedFormatCroppings = new Map();
 
-        this.mediaFormatStore = new MediaFormatStore(id, locale);
-    }
-
-    @computed get currentSelection() {
-        const {formatKey} = this;
-
-        if (!formatKey) {
-            return undefined;
-        }
-
-        if (this.changedFormatCroppings.has(formatKey)) {
-            return this.changedFormatCroppings.get(formatKey);
-        }
-
-        return this.convertFormatOptionsToSelection(
-            this.mediaFormatStore.getFormatOptions(formatKey)
-        );
-    }
-
-    @computed get availableFormats(): Array<Record<string, any>> {
-        if (!this.rawFormats) {
-            return [];
-        }
-
-        return this.rawFormats.filter((format) => !format.internal);
-    }
-
-    @computed get selectedFormat() {
-        if (!this.availableFormats) {
-            throw new Error('Cannot access format as long as formats have not finished loading!');
-        }
-
-        const format = this.availableFormats.find((format) => format.key === this.formatKey);
-
-        if (!format) {
-            return undefined;
-        }
-
-        return format;
-    }
-
-    componentDidMount() {
-        formatStore.loadFormats().then(action((formats) => {
-            this.rawFormats = formats;
-            this.formatKey = this.availableFormats.length > 0 ? this.availableFormats[0].key : undefined;
-        }));
-    }
-
-    convertSelectionToFormatOptions(selection?: SelectionData | null | undefined) {
-        if (!selection) {
-            return {};
-        }
-
-        const cropX = Math.max(0, Math.floor(selection.left));
-        const cropY = Math.max(0, Math.floor(selection.top));
-        const cropRight = Math.max(cropX, Math.ceil(selection.left + selection.width));
-        const cropBottom = Math.max(cropY, Math.ceil(selection.top + selection.height));
-
-        return {
-            cropX,
-            cropY,
-            cropWidth: cropRight - cropX,
-            cropHeight: cropBottom - cropY,
-        };
-    }
-
-    convertFormatOptionsToSelection(formatOption?: MediaFormat | null | undefined) {
-        if (!formatOption) {
-            return undefined;
-        }
-
-        return {
-            left: formatOption.cropX,
-            top: formatOption.cropY,
-            width: formatOption.cropWidth,
-            height: formatOption.cropHeight,
-        };
-    }
-
-    @action handleClose = () => {
-        this.props.onClose();
-        this.changedFormatCroppings.clear();
-    };
-
-    handleConfirm = () => {
-        const {onConfirm} = this.props;
-
-        const formatOptions = {};
-        this.changedFormatCroppings.forEach((formatOption, formatKey) => {
-            formatOptions[formatKey] = this.convertSelectionToFormatOptions(formatOption);
+        self.handleClose = action(() => {
+            self.props.onClose();
+            self.changedFormatCroppings.clear();
         });
 
-        this.mediaFormatStore.updateFormatOptions(formatOptions).then(action(() => {
-            onConfirm();
-            this.changedFormatCroppings.clear();
-        }));
-    };
+        self.handleConfirm = () => {
+            const {onConfirm} = self.props;
 
-    @action handleFormatChange = (formatKey: string) => {
-        this.formatKey = formatKey;
-    };
+            const formatOptions = {};
+            self.changedFormatCroppings.forEach((formatOption, formatKey) => {
+                formatOptions[formatKey] = self.convertSelectionToFormatOptions(formatOption);
+            });
 
-    @action handleSelectionChange = (currentSelection: Record<string, any>) => {
-        const {formatKey} = this;
+            self.mediaFormatStore.updateFormatOptions(formatOptions).then(action(() => {
+                onConfirm();
+                self.changedFormatCroppings.clear();
+            }));
+        };
 
-        if (!formatKey) {
-            throw new Error(
-                'It is not possible to change the selection without a selected format. '
-                + 'This should not happen and is likely a bug.'
+        self.handleFormatChange = action((formatKey: string) => {
+            self.formatKey = formatKey;
+        });
+
+        self.handleSelectionChange = action((currentSelection: SelectionData) => {
+            const {formatKey} = self;
+
+            if (!formatKey) {
+                throw new Error(
+                    'It is not possible to change the selection without a selected format. '
+                    + 'This should not happen and is likely a bug.'
+                );
+            }
+
+            self.changedFormatCroppings.set(formatKey, currentSelection);
+        });
+
+        const {id, locale} = self.props;
+
+        self.mediaFormatStore = new MediaFormatStore(id, locale);
+    },
+    methods: {
+        get currentSelection(): SelectionData | undefined {
+            const {formatKey} = this;
+
+            if (!formatKey) {
+                return undefined;
+            }
+
+            if (this.changedFormatCroppings.has(formatKey)) {
+                return this.changedFormatCroppings.get(formatKey);
+            }
+
+            return this.convertFormatOptionsToSelection(
+                this.mediaFormatStore.getFormatOptions(formatKey)
             );
-        }
+        },
 
-        this.changedFormatCroppings.set(formatKey, currentSelection);
-    };
+        get availableFormats(): Array<Record<string, any>> {
+            if (!this.rawFormats) {
+                return [];
+            }
 
-    render() {
-        const {availableFormats, mediaFormatStore, selectedFormat} = this;
-        const {image, open} = this.props;
+            return this.rawFormats.filter((format) => !format.internal);
+        },
 
-        return (
-            <Overlay
-                confirmDisabled={this.changedFormatCroppings.size <= 0}
-                confirmLoading={this.mediaFormatStore.saving}
-                confirmText={translate('sulu_admin.save')}
-                onClose={this.handleClose}
-                onConfirm={this.handleConfirm}
-                open={open}
-                size="large"
-                title={translate('sulu_media.define_crops')}
-            >
-                {availableFormats
-                    ? <div className={cropOverlayStyles.cropOverlayContainer}>
-                        <div className={cropOverlayStyles.formatSelect}>
-                            <SingleSelect onChange={this.handleFormatChange} value={this.formatKey}>
-                                {availableFormats.map((format) => (
-                                    <SingleSelect.Option key={format.key} value={format.key}>
-                                        {format.title +
-                                            (mediaFormatStore.getFormatOptions(format.key)
-                                                ? ' (' + translate('sulu_media.cropped') + ')'
-                                                : ''
-                                            )
-                                        }
-                                    </SingleSelect.Option>
-                                ))}
-                            </SingleSelect>
-                        </div>
-                        {selectedFormat && !mediaFormatStore.loading &&
-                            <Fragment>
-                                <ImageRectangleSelection
-                                    image={image}
-                                    minHeight={selectedFormat.scale.y}
-                                    minWidth={selectedFormat.scale.x}
-                                    onChange={this.handleSelectionChange}
-                                    value={this.currentSelection}
-                                />
-                                <p>({translate('sulu_media.double_click_crop_and_maximize')})</p>
-                            </Fragment>
-                        }
-                    </div>
-                    : <Loader />
-                }
-            </Overlay>
-        );
-    }
-}
+        get selectedFormat(): Record<string, any> | undefined {
+            if (!this.availableFormats) {
+                throw new Error('Cannot access format as long as formats have not finished loading!');
+            }
+
+            const format = this.availableFormats.find((format) => format.key === this.formatKey);
+
+            if (!format) {
+                return undefined;
+            }
+
+            return format;
+        },
+
+        componentDidMount() {
+            formatStore.loadFormats().then(action((formats) => {
+                this.rawFormats = formats;
+                this.formatKey = this.availableFormats.length > 0 ? this.availableFormats[0].key : undefined;
+            }));
+        },
+
+        convertSelectionToFormatOptions(selection?: SelectionData | null | undefined) {
+            if (!selection) {
+                return {};
+            }
+
+            const cropX = Math.max(0, Math.floor(selection.left));
+            const cropY = Math.max(0, Math.floor(selection.top));
+            const cropRight = Math.max(cropX, Math.ceil(selection.left + selection.width));
+            const cropBottom = Math.max(cropY, Math.ceil(selection.top + selection.height));
+
+            return {
+                cropX,
+                cropY,
+                cropWidth: cropRight - cropX,
+                cropHeight: cropBottom - cropY,
+            };
+        },
+
+        convertFormatOptionsToSelection(formatOption?: MediaFormat | null | undefined) {
+            if (!formatOption) {
+                return undefined;
+            }
+
+            return {
+                left: formatOption.cropX,
+                top: formatOption.cropY,
+                width: formatOption.cropWidth,
+                height: formatOption.cropHeight,
+            };
+        },
+    },
+});
+
+decorate(CropOverlay, {
+    rawFormats: observable,
+    formatKey: observable,
+    changedFormatCroppings: observable,
+    dirty: observable,
+    currentSelection: computed,
+    availableFormats: computed,
+    selectedFormat: computed,
+});
 
 export default CropOverlay;

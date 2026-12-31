@@ -5,7 +5,7 @@ import React from 'react';
 import ResourceLocator from '../ResourceLocator';
 
 function getInput() {
-    return screen.getByRole('textbox');
+    return screen.getByRole<HTMLInputElement>('textbox');
 }
 
 function getFixedPrefix(container) {
@@ -486,4 +486,19 @@ test('ResourceLocator should not call onChange on blur when the value does not c
     getInput().focus();
     getInput().blur();
     expect(onChange).not.toHaveBeenCalled();
+});
+
+test('Call handleChange of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomResourceLocator extends ResourceLocator {
+        handleChange = overrideSpy;
+    }
+
+    const onChange = jest.fn();
+    const locale = observable.box('en');
+    render(<CustomResourceLocator locale={locale} mode="tree_leaf_edit" onChange={onChange} value="/url" />);
+
+    replaceInputValue('');
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

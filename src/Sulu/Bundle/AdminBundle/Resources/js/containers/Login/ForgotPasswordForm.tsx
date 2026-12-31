@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, extendObservable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import {translate} from '../../utils/index';
 import Button from '../../components/Button/index';
 import Input from '../../components/Input/index';
@@ -16,89 +16,97 @@ type Props = {
     success: boolean,
 };
 
-@observer
-class ForgotPasswordForm extends React.Component<Props> {
-    static defaultProps = {
+type Self = {
+    handleSubmit: (event: React.SyntheticEvent<HTMLFormElement>) => void,
+    handleUserChange: (user?: string | null | undefined) => void,
+    inputRef: HTMLInputElement | null | undefined,
+    props: Props,
+    setInputRef: (ref?: HTMLInputElement | null | undefined) => void,
+    submitButtonDisabled: boolean,
+    user: string | null | undefined,
+};
+
+export default extendable(function ForgotPasswordForm(props: Props, self: Self) {
+    const {success} = props;
+
+    return (
+        <Fragment>
+            <Header small={success}>
+                {translate(success ? 'sulu_admin.forgot_password_success' : 'sulu_admin.forgot_password')}
+            </Header>
+            <form className={formStyles.form} onSubmit={self.handleSubmit}>
+                <fieldset>
+                    <label className={formStyles.inputField}>
+                        <div className={formStyles.labelText}>
+                            {translate('sulu_admin.username_or_email')}
+                        </div>
+                        <Input
+                            autocomplete="username"
+                            icon="su-user"
+                            inputRef={self.setInputRef}
+                            onChange={self.handleUserChange}
+                            value={self.user}
+                        />
+                    </label>
+                    <div className={formStyles.buttons}>
+                        <Button onClick={props.onChangeForm} skin="link">
+                            {translate('sulu_admin.back_to_login')}
+                        </Button>
+                        <Button
+                            disabled={self.submitButtonDisabled}
+                            loading={props.loading}
+                            skin="primary"
+                            type="submit"
+                        >
+                            {props.success
+                                ? translate('sulu_admin.reset_resend') : translate('sulu_admin.reset')
+                            }
+                        </Button>
+                    </div>
+                </fieldset>
+            </form>
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         loading: false,
         success: false,
-    };
+    },
+    methods: {
+        get submitButtonDisabled(): boolean {
+            return !this.user;
+        },
 
-    @observable inputRef: any | null | undefined;
+        componentDidMount() {
+            if (this.inputRef) {
+                this.inputRef.focus();
+            }
+        },
+    },
+    setup(self) {
+        extendObservable(self, {
+            inputRef: undefined,
+            user: undefined,
+        });
 
-    @observable user: string | null | undefined;
+        self.setInputRef = action((ref?: HTMLInputElement | null | undefined) => {
+            self.inputRef = ref;
+        });
 
-    @computed get submitButtonDisabled(): boolean {
-        return !this.user;
-    }
+        self.handleUserChange = action((user?: string | null | undefined) => {
+            self.user = user;
+        });
 
-    @action setInputRef = (ref?: any | null | undefined) => {
-        this.inputRef = ref;
-    };
+        self.handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
+            event.preventDefault();
 
-    componentDidMount() {
-        if (this.inputRef) {
-            this.inputRef.focus();
-        }
-    }
+            if (!self.user) {
+                return;
+            }
 
-    @action handleUserChange = (user?: string | null | undefined) => {
-        this.user = user;
-    };
+            const {onSubmit} = self.props;
 
-    handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (!this.user) {
-            return;
-        }
-
-        const {onSubmit} = this.props;
-
-        onSubmit({user: this.user});
-    };
-
-    render() {
-        const {success} = this.props;
-
-        return (
-            <Fragment>
-                <Header small={success}>
-                    {translate(success ? 'sulu_admin.forgot_password_success' : 'sulu_admin.forgot_password')}
-                </Header>
-                <form className={formStyles.form} onSubmit={this.handleSubmit}>
-                    <fieldset>
-                        <label className={formStyles.inputField}>
-                            <div className={formStyles.labelText}>
-                                {translate('sulu_admin.username_or_email')}
-                            </div>
-                            <Input
-                                autocomplete="username"
-                                icon="su-user"
-                                inputRef={this.setInputRef}
-                                onChange={this.handleUserChange}
-                                value={this.user}
-                            />
-                        </label>
-                        <div className={formStyles.buttons}>
-                            <Button onClick={this.props.onChangeForm} skin="link">
-                                {translate('sulu_admin.back_to_login')}
-                            </Button>
-                            <Button
-                                disabled={this.submitButtonDisabled}
-                                loading={this.props.loading}
-                                skin="primary"
-                                type="submit"
-                            >
-                                {this.props.success
-                                    ? translate('sulu_admin.reset_resend') : translate('sulu_admin.reset')
-                                }
-                            </Button>
-                        </div>
-                    </fieldset>
-                </form>
-            </Fragment>
-        );
-    }
-}
-
-export default ForgotPasswordForm;
+            onSubmit({user: self.user});
+        };
+    },
+});

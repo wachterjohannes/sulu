@@ -43,7 +43,7 @@ export default class CopyToolbarAction extends AbstractFormToolbarAction {
                 onClick: action(() => {
                     this.showCopyDialog = true;
                 }),
-                type: 'button',
+                type: 'button' as const,
             };
         }
     }

@@ -25,10 +25,10 @@ test('Clicking dropdown items should call the corresponding callback', async() =
         </DropdownButton>
     );
 
-    const dropdownButton = screen.queryByText('Add');
+    const dropdownButton = screen.getByText('Add');
     await user.click(dropdownButton);
 
-    const option1 = screen.queryByText('Option 1');
+    const option1 = screen.getByText('Option 1');
     await user.click(option1);
 
     expect(option1ClickSpy).toHaveBeenCalled();
@@ -38,9 +38,29 @@ test('Clicking dropdown items should call the corresponding callback', async() =
     option2ClickSpy.mockReset();
 
     await user.click(dropdownButton);
-    const option2 = screen.queryByText('Option 2');
+    const option2 = screen.getByText('Option 2');
     await user.click(option2);
 
     expect(option1ClickSpy).not.toHaveBeenCalled();
     expect(option2ClickSpy).toHaveBeenCalled();
+});
+
+test('An extension should be able to override a handler', async() => {
+    const user = userEvent.setup();
+    const clickSpy = jest.fn();
+
+    const ExtendedDropdownButton = class extends (DropdownButton as any) {
+        handleButtonClick = clickSpy;
+    } as unknown as typeof DropdownButton;
+
+    render(
+        <ExtendedDropdownButton label="Add">
+            <DropdownButton.Item onClick={jest.fn()}>Option 1</DropdownButton.Item>
+        </ExtendedDropdownButton>
+    );
+
+    await user.click(screen.getByText('Add'));
+
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Option 1')).not.toBeInTheDocument();
 });

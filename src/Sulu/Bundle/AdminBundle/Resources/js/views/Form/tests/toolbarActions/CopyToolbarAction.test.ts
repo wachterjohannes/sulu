@@ -133,8 +133,7 @@ test('Include data of conditionDataProviderRegistry when evaluating passed visib
 test('Display confirmation dialog when button is clicked', () => {
     const copyToolbarAction = createCopyToolbarAction();
     copyToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    copyToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (copyToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
     copyToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = copyToolbarAction.getToolbarItemConfig();
@@ -166,8 +165,7 @@ test('Display confirmation dialog when button is clicked', () => {
 test('Close confirmation dialog when onCancel callback is fired', () => {
     const copyToolbarAction = createCopyToolbarAction();
     copyToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    copyToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (copyToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
     copyToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = copyToolbarAction.getToolbarItemConfig();
@@ -200,14 +198,12 @@ test('Close confirmation dialog when onCancel callback is fired', () => {
 
 test('Copy resource when confirmation dialog is confirmed', () => {
     const copyPromise = Promise.resolve({id: 'copied-id', webspace: 'copied-webspace'});
-    ResourceRequester.post.mockReturnValue(copyPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(copyPromise);
 
     const copyToolbarAction = createCopyToolbarAction();
     copyToolbarAction.resourceFormStore.resourceStore.id = 3;
-    // @ts-ignore
-    copyToolbarAction.resourceFormStore.resourceKey = 'pages';
-    // @ts-ignore
-    copyToolbarAction.resourceFormStore.resourceStore.locale.get.mockReturnValue('en');
+    (copyToolbarAction.resourceFormStore as any).resourceKey = 'pages';
+    (copyToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
     copyToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
     const toolbarItemConfig = copyToolbarAction.getToolbarItemConfig();

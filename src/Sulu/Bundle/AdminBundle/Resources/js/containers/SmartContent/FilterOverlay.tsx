@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, autorun, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, autorun, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Button from '../../components/Button';
 import Toggler from '../../components/Toggler';
 import Number from '../../components/Number';
@@ -32,418 +32,467 @@ type Props = {
     types: Array<Type>,
 };
 
-@observer
-class FilterOverlay extends React.Component<Props> {
-    @observable dataSource: Record<string, any> | null | undefined;
-    @observable includeSubElements: boolean | null | undefined;
-    @observable categories: Array<Record<string, any>> | null | undefined;
-    @observable categoryOperator: Conjunction | null | undefined;
-    @observable tags: Array<string | number> | null | undefined;
-    @observable tagOperator: Conjunction | null | undefined;
-    @observable types: Array<string> | null | undefined;
-    @observable audienceTargeting: boolean | null | undefined;
-    @observable sortBy: string | null | undefined;
-    @observable sortOrder: SortOrder | null | undefined;
-    @observable limit: number | null | undefined;
-    @observable presentation: string | null | undefined;
-    @observable showDataSourceDialog: boolean = false;
-    @observable showCategoryDialog: boolean = false;
-    updateFilterCriteriaDisposer: () => void;
-    tagSelectionStore: MultiSelectionStore<string | number>;
-    tagSelectionStoreDisposer: () => void;
+interface FilterOverlaySelf {
+    dataSource: Record<string, any> | null | undefined,
+    includeSubElements: boolean | null | undefined,
+    categories: Array<Record<string, any>> | null | undefined,
+    categoryOperator: Conjunction | null | undefined,
+    tags: Array<string | number> | null | undefined,
+    tagOperator: Conjunction | null | undefined,
+    types: Array<string> | null | undefined,
+    audienceTargeting: boolean | null | undefined,
+    sortBy: string | null | undefined,
+    sortOrder: SortOrder | null | undefined,
+    limit: number | null | undefined,
+    presentation: string | null | undefined,
+    showDataSourceDialog: boolean,
+    showCategoryDialog: boolean,
+    updateFilterCriteriaDisposer: () => void,
+    tagSelectionStore: MultiSelectionStore<string | number>,
+    tagSelectionStoreDisposer: () => void,
+    updateFilterCriteria: (smartContentStore: SmartContentStore) => void,
+    handleConfirm: () => void,
+    resetFilterCriteria: () => void,
+    handleConfirmDataSourceDialog: (dataSource: Record<string, any>) => void,
+    handleDataSourceButtonClick: () => void,
+    handleCloseDataSourceDialog: () => void,
+    handleCategoryButtonClick: () => void,
+    handleCloseCategoryDialog: () => void,
+    handleIncludeSubElementsChange: (includeSubElementsChange: boolean) => void,
+    handleConfirmCategoryDialog: (categories: Array<Record<string, any>>) => void,
+    handleCategoryOperatorChange: (categoryOperator: string | number) => void,
+    handleTagOperatorChange: (tagOperator: string | number) => void,
+    handleTypesChange: (type: Array<string>) => void,
+    handleAudienceTargetingChange: (audienceTargeting: boolean) => void,
+    handleSortByChange: (sortBy: string | number) => void,
+    handleSortOrderChange: (sortOrder: string | number) => void,
+    handlePresentationChange: (presentation: string | number) => void,
+    handleLimitChange: (limit?: number | null | undefined) => void,
+}
 
-    constructor(props: Props) {
-        super(props);
+const FilterOverlay = extendable(function FilterOverlay(props: Props, self: FilterOverlaySelf) {
+    const {
+        categoryRootKey,
+        dataSourceAdapter,
+        dataSourceListKey,
+        dataSourceResourceKey,
+        onClose,
+        open,
+        presentations,
+        sections,
+        smartContentStore,
+        sortings,
+        title,
+        types,
+    } = props;
 
-        this.updateFilterCriteriaDisposer = autorun(() => this.updateFilterCriteria(this.props.smartContentStore));
-        this.tagSelectionStore = new MultiSelectionStore('tags', this.tags || [], undefined, 'ids');
-        this.tagSelectionStoreDisposer = autorun(() => {
-            this.tags = this.tagSelectionStore.items.map((item) => item.id);
-        });
-    }
-
-    componentWillUnmount() {
-        this.updateFilterCriteriaDisposer();
-        this.tagSelectionStoreDisposer();
-    }
-
-    @action updateFilterCriteria = (smartContentStore: SmartContentStore) => {
-        this.dataSource = smartContentStore.dataSource;
-        this.includeSubElements = smartContentStore.includeSubElements;
-        this.categories = smartContentStore.categories;
-        this.categoryOperator = smartContentStore.categoryOperator;
-        this.tags = smartContentStore.tags;
-        this.types = smartContentStore.types;
-        this.tagOperator = smartContentStore.tagOperator;
-        this.audienceTargeting = smartContentStore.audienceTargeting;
-        this.sortBy = smartContentStore.sortBy;
-        this.sortOrder = smartContentStore.sortOrder;
-        this.presentation = smartContentStore.presentation;
-        this.limit = smartContentStore.limit;
-    };
-
-    @action handleConfirm = () => {
-        const {onClose, smartContentStore} = this.props;
-
-        smartContentStore.audienceTargeting = this.audienceTargeting;
-        smartContentStore.categories = this.categories;
-        smartContentStore.categoryOperator = this.categoryOperator;
-        smartContentStore.dataSource = this.dataSource;
-        smartContentStore.includeSubElements = this.includeSubElements;
-        smartContentStore.limit = this.limit;
-        smartContentStore.sortBy = this.sortBy;
-        smartContentStore.sortOrder = this.sortOrder;
-        smartContentStore.tagOperator = this.tagOperator;
-        smartContentStore.tags = this.tags;
-        smartContentStore.types = this.types;
-        smartContentStore.presentation = this.presentation;
-
-        onClose();
-    };
-
-    @action resetFilterCriteria = () => {
-        const {defaultValue} = this.props;
-
-        this.dataSource = defaultValue.dataSource;
-        this.includeSubElements = defaultValue.includeSubFolders;
-        this.categories = defaultValue.categories;
-        this.categoryOperator = defaultValue.categoryOperator;
-        this.tags = defaultValue.tags;
-        this.types = defaultValue.types;
-        this.tagOperator = defaultValue.tagOperator;
-        this.audienceTargeting = defaultValue.audienceTargeting;
-        this.sortBy = defaultValue.sortBy;
-        this.sortOrder = defaultValue.sortMethod;
-        this.presentation = defaultValue.presentAs;
-        this.limit = defaultValue.limitResult;
-    };
-
-    @action handleConfirmDataSourceDialog = (dataSource: Record<string, any>) => {
-        this.dataSource = dataSource;
-        this.showDataSourceDialog = false;
-    };
-
-    @action handleDataSourceButtonClick = () => {
-        this.showDataSourceDialog = true;
-    };
-
-    @action handleCloseDataSourceDialog = () => {
-        this.showDataSourceDialog = false;
-    };
-
-    @action handleCategoryButtonClick = () => {
-        this.showCategoryDialog = true;
-    };
-
-    @action handleCloseCategoryDialog = () => {
-        this.showCategoryDialog = false;
-    };
-
-    @action handleIncludeSubElementsChange = (includeSubElementsChange: boolean) => {
-        this.includeSubElements = includeSubElementsChange;
-    };
-
-    @action handleConfirmCategoryDialog = (categories: Array<Record<string, any>>) => {
-        this.categories = categories;
-        this.showCategoryDialog = false;
-    };
-
-    @action handleCategoryOperatorChange = (categoryOperator: string | number) => {
-        if (categoryOperator !== 'or' && categoryOperator !== 'and') {
-            throw new Error(
-                'The tag operator must either be "or" or "and", but "' + categoryOperator + '" was given.'
-                + ' This should not happen and is likely a bug.'
-            );
-        }
-
-        this.categoryOperator = categoryOperator;
-    };
-
-    @action handleTagOperatorChange = (tagOperator: string | number) => {
-        if (tagOperator !== 'or' && tagOperator !== 'and') {
-            throw new Error(
-                'The tag operator must either be "or" or "and", but "' + tagOperator + '" was given.'
-                + ' This should not happen and is likely a bug.'
-            );
-        }
-
-        this.tagOperator = tagOperator;
-    };
-
-    @action handleTypesChange = (type: Array<string>) => {
-        this.types = type;
-    };
-
-    @action handleAudienceTargetingChange = (audienceTargeting: boolean) => {
-        this.audienceTargeting = audienceTargeting;
-    };
-
-    @action handleSortByChange = (sortBy: string | number) => {
-        if (sortBy !== undefined && typeof sortBy !== 'string') {
-            throw new Error(
-                'The field for sorting must be a string or undefined, but "' + sortBy + '" was given.'
-                + ' This should not happen and is likely a bug.'
-            );
-        }
-
-        this.sortBy = sortBy;
-    };
-
-    @action handleSortOrderChange = (sortOrder: string | number) => {
-        if (sortOrder !== 'asc' && sortOrder !== 'desc') {
-            throw new Error(
-                'The sort order is only allowed to be "asc" or "desc", but "' + sortOrder + '" was given.'
-                + ' This should not happen and is likely a bug.'
-            );
-        }
-        this.sortOrder = sortOrder;
-    };
-
-    @action handlePresentationChange = (presentation: string | number) => {
-        if (typeof presentation !== 'string') {
-            throw new Error(
-                'The presentation must be represented as a string, but "' + presentation + '" was given.'
-                + ' This should not happen and is likely a bug.'
-            );
-        }
-
-        this.presentation = presentation;
-    };
-
-    @action handleLimitChange = (limit?: number | null | undefined) => {
-        this.limit = limit;
-    };
-
-    render() {
-        const {
-            categoryRootKey,
-            dataSourceAdapter,
-            dataSourceListKey,
-            dataSourceResourceKey,
-            onClose,
-            open,
-            presentations,
-            sections,
-            smartContentStore,
-            sortings,
-            title,
-            types,
-        } = this.props;
-
-        return (
-            <Fragment>
-                <Overlay
-                    actions={[
-                        {
-                            title: translate('sulu_admin.reset'),
-                            onClick: this.resetFilterCriteria,
-                        },
-                    ]}
-                    confirmText={translate('sulu_admin.confirm')}
-                    onClose={onClose}
-                    onConfirm={this.handleConfirm}
-                    open={open}
-                    size="small"
-                    title={title}
-                >
-                    <div className={filterOverlayStyles.content}>
-                        {sections.includes('datasource') &&
-                            <section className={filterOverlayStyles.section}>
-                                <h3>{translate('sulu_admin.data_source')}</h3>
-                                <div className={filterOverlayStyles.source}>
-                                    <Button
-                                        className={filterOverlayStyles.sourceButton}
-                                        onClick={this.handleDataSourceButtonClick}
-                                    >
-                                        {translate('sulu_admin.choose_data_source')}
-                                    </Button>
-                                    <Toggler
-                                        checked={this.includeSubElements || false}
-                                        onChange={this.handleIncludeSubElementsChange}
-                                    >
-                                        {translate('sulu_admin.include_sub_elements')}
-                                    </Toggler>
-                                </div>
-                                <label className={filterOverlayStyles.description}>
-                                    {/* TODO do not hardcode "title" */}
-                                    {translate('sulu_admin.data_source')}: {this.dataSource && this.dataSource.title}
-                                </label>
-                            </section>
-                        }
-
-                        {sections.includes('categories') &&
-                            <section className={filterOverlayStyles.section}>
-                                <h3>{translate('sulu_admin.filter_by_categories')}</h3>
-                                <div className={filterOverlayStyles.categories}>
-                                    <Button onClick={this.handleCategoryButtonClick}>
-                                        {translate('sulu_admin.choose_categories')}
-                                    </Button>
-                                    <div className={filterOverlayStyles.categoriesSelect}>
-                                        <SingleSelect
-                                            onChange={this.handleCategoryOperatorChange}
-                                            value={this.categoryOperator}
-                                        >
-                                            <SingleSelect.Option value="or">
-                                                {translate('sulu_admin.any_category_description')}
-                                            </SingleSelect.Option>
-                                            <SingleSelect.Option value="and">
-                                                {translate('sulu_admin.all_categories_description')}
-                                            </SingleSelect.Option>
-                                        </SingleSelect>
-                                    </div>
-                                </div>
-                                <label className={filterOverlayStyles.description}>
-                                    {translate('sulu_category.categories')}: {this.categories &&
-                                        this.categories.map((category) => category.name).join(', ')
-                                    }
-                                </label>
-                            </section>
-                        }
-
-                        {sections.includes('tags') &&
-                            <section className={filterOverlayStyles.section}>
-                                <h3>{translate('sulu_admin.filter_by_tags')}</h3>
-                                <div className={filterOverlayStyles.tags}>
-                                    <div className={filterOverlayStyles.tagsAutoComplete}>
-                                        <MultiAutoComplete
-                                            displayProperty="name"
-                                            idProperty="id"
-                                            searchProperties={['name']}
-                                            selectionStore={this.tagSelectionStore}
-                                        />
-                                    </div>
-                                    <div className={filterOverlayStyles.tagsSelect}>
-                                        <SingleSelect onChange={this.handleTagOperatorChange} value={this.tagOperator}>
-                                            <SingleSelect.Option value="or">
-                                                {translate('sulu_admin.any_tag_description')}
-                                            </SingleSelect.Option>
-                                            <SingleSelect.Option value="and">
-                                                {translate('sulu_admin.all_tags_description')}
-                                            </SingleSelect.Option>
-                                        </SingleSelect>
-                                    </div>
-                                </div>
-                            </section>
-                        }
-
-                        {sections.includes('types') &&
-                            <section className={filterOverlayStyles.section}>
-                                <h3>{translate('sulu_admin.filter_by_types')}</h3>
-                                <div className={filterOverlayStyles.types}>
-                                    <MultiSelect
-                                        allSelectedText={translate('sulu_admin.all_types')}
-                                        noneSelectedText={translate('sulu_admin.no_types')}
-                                        onChange={this.handleTypesChange}
-                                        values={this.types || []}
-                                    >
-                                        {types.map((type) => (
-                                            <MultiSelect.Option key={type.value} value={type.value}>
-                                                {type.name}
-                                            </MultiSelect.Option>
-                                        ))}
-                                    </MultiSelect>
-                                </div>
-                            </section>
-                        }
-
-                        {sections.includes('audienceTargeting') &&
-                            <section className={filterOverlayStyles.section}>
-                                <h3>{translate('sulu_admin.target_groups')}</h3>
-                                <Toggler
-                                    checked={this.audienceTargeting || false}
-                                    onChange={this.handleAudienceTargetingChange}
+    return (
+        <Fragment>
+            <Overlay
+                actions={[
+                    {
+                        title: translate('sulu_admin.reset'),
+                        onClick: self.resetFilterCriteria,
+                    },
+                ]}
+                confirmText={translate('sulu_admin.confirm')}
+                onClose={onClose}
+                onConfirm={self.handleConfirm}
+                open={open}
+                size="small"
+                title={title}
+            >
+                <div className={filterOverlayStyles.content}>
+                    {sections.includes('datasource') &&
+                        <section className={filterOverlayStyles.section}>
+                            <h3>{translate('sulu_admin.data_source')}</h3>
+                            <div className={filterOverlayStyles.source}>
+                                <Button
+                                    className={filterOverlayStyles.sourceButton}
+                                    onClick={self.handleDataSourceButtonClick}
                                 >
-                                    {translate('sulu_admin.use_target_groups')}
+                                    {translate('sulu_admin.choose_data_source')}
+                                </Button>
+                                <Toggler
+                                    checked={self.includeSubElements || false}
+                                    onChange={self.handleIncludeSubElementsChange}
+                                >
+                                    {translate('sulu_admin.include_sub_elements')}
                                 </Toggler>
-                            </section>
-                        }
+                            </div>
+                            <label className={filterOverlayStyles.description}>
+                                {/* TODO do not hardcode "title" */}
+                                {translate('sulu_admin.data_source')}: {self.dataSource && self.dataSource.title}
+                            </label>
+                        </section>
+                    }
 
-                        {sections.includes('sorting') &&
-                            <section className={filterOverlayStyles.section}>
-                                <h3>{translate('sulu_admin.sort_by')}</h3>
-                                <div className={filterOverlayStyles.sorting}>
-                                    <div className={filterOverlayStyles.sortColumn}>
-                                        <SingleSelect onChange={this.handleSortByChange} value={this.sortBy}>
-                                            {sortings.map((sorting, index) => (
-                                                <SingleSelect.Option key={index} value={sorting.name}>
-                                                    {translate(sorting.value)}
-                                                </SingleSelect.Option>
-                                            ))}
-                                        </SingleSelect>
-                                    </div>
-                                    <div className={filterOverlayStyles.sortOrder}>
-                                        <SingleSelect onChange={this.handleSortOrderChange} value={this.sortOrder}>
-                                            <SingleSelect.Option value="asc">
-                                                {translate('sulu_admin.ascending')}
-                                            </SingleSelect.Option>
-                                            <SingleSelect.Option value="desc">
-                                                {translate('sulu_admin.descending')}
-                                            </SingleSelect.Option>
-                                        </SingleSelect>
-                                    </div>
+                    {sections.includes('categories') &&
+                        <section className={filterOverlayStyles.section}>
+                            <h3>{translate('sulu_admin.filter_by_categories')}</h3>
+                            <div className={filterOverlayStyles.categories}>
+                                <Button onClick={self.handleCategoryButtonClick}>
+                                    {translate('sulu_admin.choose_categories')}
+                                </Button>
+                                <div className={filterOverlayStyles.categoriesSelect}>
+                                    <SingleSelect
+                                        onChange={self.handleCategoryOperatorChange}
+                                        value={self.categoryOperator}
+                                    >
+                                        <SingleSelect.Option value="or">
+                                            {translate('sulu_admin.any_category_description')}
+                                        </SingleSelect.Option>
+                                        <SingleSelect.Option value="and">
+                                            {translate('sulu_admin.all_categories_description')}
+                                        </SingleSelect.Option>
+                                    </SingleSelect>
                                 </div>
-                            </section>
-                        }
+                            </div>
+                            <label className={filterOverlayStyles.description}>
+                                {translate('sulu_category.categories')}: {self.categories &&
+                                    self.categories.map((category) => category.name).join(', ')
+                                }
+                            </label>
+                        </section>
+                    }
 
-                        {sections.includes('presentation') &&
-                            <section className={filterOverlayStyles.section}>
-                                <h3>{translate('sulu_admin.present_as')}</h3>
-                                <div className={filterOverlayStyles.presentation}>
-                                    <SingleSelect onChange={this.handlePresentationChange} value={this.presentation}>
-                                        {Object.keys(presentations).map((presentationKey) => (
-                                            <SingleSelect.Option key={presentationKey} value={presentationKey}>
-                                                {presentations[presentationKey]}
+                    {sections.includes('tags') &&
+                        <section className={filterOverlayStyles.section}>
+                            <h3>{translate('sulu_admin.filter_by_tags')}</h3>
+                            <div className={filterOverlayStyles.tags}>
+                                <div className={filterOverlayStyles.tagsAutoComplete}>
+                                    <MultiAutoComplete
+                                        displayProperty="name"
+                                        idProperty="id"
+                                        searchProperties={['name']}
+                                        selectionStore={self.tagSelectionStore}
+                                    />
+                                </div>
+                                <div className={filterOverlayStyles.tagsSelect}>
+                                    <SingleSelect onChange={self.handleTagOperatorChange} value={self.tagOperator}>
+                                        <SingleSelect.Option value="or">
+                                            {translate('sulu_admin.any_tag_description')}
+                                        </SingleSelect.Option>
+                                        <SingleSelect.Option value="and">
+                                            {translate('sulu_admin.all_tags_description')}
+                                        </SingleSelect.Option>
+                                    </SingleSelect>
+                                </div>
+                            </div>
+                        </section>
+                    }
+
+                    {sections.includes('types') &&
+                        <section className={filterOverlayStyles.section}>
+                            <h3>{translate('sulu_admin.filter_by_types')}</h3>
+                            <div className={filterOverlayStyles.types}>
+                                <MultiSelect
+                                    allSelectedText={translate('sulu_admin.all_types')}
+                                    noneSelectedText={translate('sulu_admin.no_types')}
+                                    onChange={self.handleTypesChange}
+                                    values={self.types || []}
+                                >
+                                    {types.map((type) => (
+                                        <MultiSelect.Option key={type.value} value={type.value}>
+                                            {type.name}
+                                        </MultiSelect.Option>
+                                    ))}
+                                </MultiSelect>
+                            </div>
+                        </section>
+                    }
+
+                    {sections.includes('audienceTargeting') &&
+                        <section className={filterOverlayStyles.section}>
+                            <h3>{translate('sulu_admin.target_groups')}</h3>
+                            <Toggler
+                                checked={self.audienceTargeting || false}
+                                onChange={self.handleAudienceTargetingChange}
+                            >
+                                {translate('sulu_admin.use_target_groups')}
+                            </Toggler>
+                        </section>
+                    }
+
+                    {sections.includes('sorting') &&
+                        <section className={filterOverlayStyles.section}>
+                            <h3>{translate('sulu_admin.sort_by')}</h3>
+                            <div className={filterOverlayStyles.sorting}>
+                                <div className={filterOverlayStyles.sortColumn}>
+                                    <SingleSelect onChange={self.handleSortByChange} value={self.sortBy}>
+                                        {sortings.map((sorting, index) => (
+                                            <SingleSelect.Option key={index} value={sorting.name}>
+                                                {translate(sorting.value)}
                                             </SingleSelect.Option>
                                         ))}
                                     </SingleSelect>
                                 </div>
-                            </section>
-                        }
-
-                        {sections.includes('limit') &&
-                            <section className={filterOverlayStyles.section}>
-                                <h3>{translate('sulu_admin.limit_result_to')}</h3>
-                                <div className={filterOverlayStyles.limit}>
-                                    <Number onChange={this.handleLimitChange} value={this.limit} />
+                                <div className={filterOverlayStyles.sortOrder}>
+                                    <SingleSelect onChange={self.handleSortOrderChange} value={self.sortOrder}>
+                                        <SingleSelect.Option value="asc">
+                                            {translate('sulu_admin.ascending')}
+                                        </SingleSelect.Option>
+                                        <SingleSelect.Option value="desc">
+                                            {translate('sulu_admin.descending')}
+                                        </SingleSelect.Option>
+                                    </SingleSelect>
                                 </div>
-                            </section>
-                        }
-                    </div>
-                </Overlay>
-                {!smartContentStore.loading && dataSourceAdapter && dataSourceResourceKey && dataSourceListKey &&
-                    <SingleListOverlay
-                        adapter={dataSourceAdapter}
-                        clearSelectionOnClose={false}
-                        listKey={dataSourceListKey}
-                        locale={smartContentStore.locale}
-                        onClose={this.handleCloseDataSourceDialog}
-                        onConfirm={this.handleConfirmDataSourceDialog}
-                        open={this.showDataSourceDialog}
-                        overlayType="dialog"
-                        preSelectedItem={this.dataSource}
-                        resourceKey={dataSourceResourceKey}
-                        title={translate('sulu_admin.choose_data_source')}
-                    />
-                }
-                {!smartContentStore.loading &&
-                    <MultiListOverlay
-                        adapter="tree_table"
-                        clearSelectionOnClose={false}
-                        listKey="categories"
-                        locale={smartContentStore.locale}
-                        onClose={this.handleCloseCategoryDialog}
-                        onConfirm={this.handleConfirmCategoryDialog}
-                        open={this.showCategoryDialog}
-                        options={{rootKey: categoryRootKey}}
-                        overlayType="dialog"
-                        preSelectedItems={this.categories || []}
-                        resourceKey="categories"
-                        title={translate('sulu_admin.choose_categories')}
-                    />
-                }
-            </Fragment>
-        );
-    }
-}
+                            </div>
+                        </section>
+                    }
+
+                    {sections.includes('presentation') &&
+                        <section className={filterOverlayStyles.section}>
+                            <h3>{translate('sulu_admin.present_as')}</h3>
+                            <div className={filterOverlayStyles.presentation}>
+                                <SingleSelect onChange={self.handlePresentationChange} value={self.presentation}>
+                                    {Object.keys(presentations).map((presentationKey) => (
+                                        <SingleSelect.Option key={presentationKey} value={presentationKey}>
+                                            {presentations[presentationKey]}
+                                        </SingleSelect.Option>
+                                    ))}
+                                </SingleSelect>
+                            </div>
+                        </section>
+                    }
+
+                    {sections.includes('limit') &&
+                        <section className={filterOverlayStyles.section}>
+                            <h3>{translate('sulu_admin.limit_result_to')}</h3>
+                            <div className={filterOverlayStyles.limit}>
+                                <Number onChange={self.handleLimitChange} value={self.limit} />
+                            </div>
+                        </section>
+                    }
+                </div>
+            </Overlay>
+            {!smartContentStore.loading && dataSourceAdapter && dataSourceResourceKey && dataSourceListKey &&
+                <SingleListOverlay
+                    adapter={dataSourceAdapter}
+                    clearSelectionOnClose={false}
+                    listKey={dataSourceListKey}
+                    locale={smartContentStore.locale}
+                    onClose={self.handleCloseDataSourceDialog}
+                    onConfirm={self.handleConfirmDataSourceDialog}
+                    open={self.showDataSourceDialog}
+                    overlayType="dialog"
+                    preSelectedItem={self.dataSource}
+                    resourceKey={dataSourceResourceKey}
+                    title={translate('sulu_admin.choose_data_source')}
+                />
+            }
+            {!smartContentStore.loading &&
+                <MultiListOverlay
+                    adapter="tree_table"
+                    clearSelectionOnClose={false}
+                    listKey="categories"
+                    locale={smartContentStore.locale}
+                    onClose={self.handleCloseCategoryDialog}
+                    onConfirm={self.handleConfirmCategoryDialog}
+                    open={self.showCategoryDialog}
+                    options={{rootKey: categoryRootKey}}
+                    overlayType="dialog"
+                    preSelectedItems={self.categories || []}
+                    resourceKey="categories"
+                    title={translate('sulu_admin.choose_categories')}
+                />
+            }
+        </Fragment>
+    );
+}, {
+    setup(self) {
+        self.updateFilterCriteria = action((smartContentStore: SmartContentStore) => {
+            self.dataSource = smartContentStore.dataSource;
+            self.includeSubElements = smartContentStore.includeSubElements;
+            self.categories = smartContentStore.categories;
+            self.categoryOperator = smartContentStore.categoryOperator;
+            self.tags = smartContentStore.tags;
+            self.types = smartContentStore.types;
+            self.tagOperator = smartContentStore.tagOperator;
+            self.audienceTargeting = smartContentStore.audienceTargeting;
+            self.sortBy = smartContentStore.sortBy;
+            self.sortOrder = smartContentStore.sortOrder;
+            self.presentation = smartContentStore.presentation;
+            self.limit = smartContentStore.limit;
+        });
+
+        self.handleConfirm = action(() => {
+            const {onClose, smartContentStore} = self.props;
+
+            smartContentStore.audienceTargeting = self.audienceTargeting;
+            smartContentStore.categories = self.categories;
+            smartContentStore.categoryOperator = self.categoryOperator;
+            smartContentStore.dataSource = self.dataSource;
+            smartContentStore.includeSubElements = self.includeSubElements;
+            smartContentStore.limit = self.limit;
+            smartContentStore.sortBy = self.sortBy;
+            smartContentStore.sortOrder = self.sortOrder;
+            smartContentStore.tagOperator = self.tagOperator;
+            smartContentStore.tags = self.tags;
+            smartContentStore.types = self.types;
+            smartContentStore.presentation = self.presentation;
+
+            onClose();
+        });
+
+        self.resetFilterCriteria = action(() => {
+            const {defaultValue} = self.props;
+
+            // the default criteria come from "smartContentConfigStore" and contain neither a data source nor categories
+            self.dataSource = defaultValue.dataSource as unknown as undefined;
+            self.includeSubElements = defaultValue.includeSubFolders;
+            self.categories = defaultValue.categories as unknown as undefined;
+            self.categoryOperator = defaultValue.categoryOperator;
+            self.tags = defaultValue.tags;
+            self.types = defaultValue.types;
+            self.tagOperator = defaultValue.tagOperator;
+            self.audienceTargeting = defaultValue.audienceTargeting;
+            self.sortBy = defaultValue.sortBy;
+            self.sortOrder = defaultValue.sortMethod;
+            self.presentation = defaultValue.presentAs;
+            self.limit = defaultValue.limitResult;
+        });
+
+        self.handleConfirmDataSourceDialog = action((dataSource: Record<string, any>) => {
+            self.dataSource = dataSource;
+            self.showDataSourceDialog = false;
+        });
+
+        self.handleDataSourceButtonClick = action(() => {
+            self.showDataSourceDialog = true;
+        });
+
+        self.handleCloseDataSourceDialog = action(() => {
+            self.showDataSourceDialog = false;
+        });
+
+        self.handleCategoryButtonClick = action(() => {
+            self.showCategoryDialog = true;
+        });
+
+        self.handleCloseCategoryDialog = action(() => {
+            self.showCategoryDialog = false;
+        });
+
+        self.handleIncludeSubElementsChange = action((includeSubElementsChange: boolean) => {
+            self.includeSubElements = includeSubElementsChange;
+        });
+
+        self.handleConfirmCategoryDialog = action((categories: Array<Record<string, any>>) => {
+            self.categories = categories;
+            self.showCategoryDialog = false;
+        });
+
+        self.handleCategoryOperatorChange = action((categoryOperator: string | number) => {
+            if (categoryOperator !== 'or' && categoryOperator !== 'and') {
+                throw new Error(
+                    'The tag operator must either be "or" or "and", but "' + categoryOperator + '" was given.'
+                    + ' This should not happen and is likely a bug.'
+                );
+            }
+
+            self.categoryOperator = categoryOperator;
+        });
+
+        self.handleTagOperatorChange = action((tagOperator: string | number) => {
+            if (tagOperator !== 'or' && tagOperator !== 'and') {
+                throw new Error(
+                    'The tag operator must either be "or" or "and", but "' + tagOperator + '" was given.'
+                    + ' This should not happen and is likely a bug.'
+                );
+            }
+
+            self.tagOperator = tagOperator;
+        });
+
+        self.handleTypesChange = action((type: Array<string>) => {
+            self.types = type;
+        });
+
+        self.handleAudienceTargetingChange = action((audienceTargeting: boolean) => {
+            self.audienceTargeting = audienceTargeting;
+        });
+
+        self.handleSortByChange = action((sortBy: string | number) => {
+            if (sortBy !== undefined && typeof sortBy !== 'string') {
+                throw new Error(
+                    'The field for sorting must be a string or undefined, but "' + sortBy + '" was given.'
+                    + ' This should not happen and is likely a bug.'
+                );
+            }
+
+            self.sortBy = sortBy;
+        });
+
+        self.handleSortOrderChange = action((sortOrder: string | number) => {
+            if (sortOrder !== 'asc' && sortOrder !== 'desc') {
+                throw new Error(
+                    'The sort order is only allowed to be "asc" or "desc", but "' + sortOrder + '" was given.'
+                    + ' This should not happen and is likely a bug.'
+                );
+            }
+            self.sortOrder = sortOrder;
+        });
+
+        self.handlePresentationChange = action((presentation: string | number) => {
+            if (typeof presentation !== 'string') {
+                throw new Error(
+                    'The presentation must be represented as a string, but "' + presentation + '" was given.'
+                    + ' This should not happen and is likely a bug.'
+                );
+            }
+
+            self.presentation = presentation;
+        });
+
+        self.handleLimitChange = action((limit?: number | null | undefined) => {
+            self.limit = limit;
+        });
+
+        self.updateFilterCriteriaDisposer = autorun(() => self.updateFilterCriteria(self.props.smartContentStore));
+        self.tagSelectionStore = new MultiSelectionStore('tags', self.tags || [], undefined, 'ids');
+        self.tagSelectionStoreDisposer = autorun(() => {
+            self.tags = self.tagSelectionStore.items.map((item) => item.id);
+        });
+    },
+    methods: {
+        dataSource: undefined,
+        includeSubElements: undefined,
+        categories: undefined,
+        categoryOperator: undefined,
+        tags: undefined,
+        tagOperator: undefined,
+        types: undefined,
+        audienceTargeting: undefined,
+        sortBy: undefined,
+        sortOrder: undefined,
+        limit: undefined,
+        presentation: undefined,
+        showDataSourceDialog: false,
+        showCategoryDialog: false,
+
+        componentWillUnmount() {
+            this.updateFilterCriteriaDisposer();
+            this.tagSelectionStoreDisposer();
+        },
+    },
+});
+
+decorate(FilterOverlay, {
+    dataSource: observable,
+    includeSubElements: observable,
+    categories: observable,
+    categoryOperator: observable,
+    tags: observable,
+    tagOperator: observable,
+    types: observable,
+    audienceTargeting: observable,
+    sortBy: observable,
+    sortOrder: observable,
+    limit: observable,
+    presentation: observable,
+    showDataSourceDialog: observable,
+    showCategoryDialog: observable,
+});
 
 export default FilterOverlay;

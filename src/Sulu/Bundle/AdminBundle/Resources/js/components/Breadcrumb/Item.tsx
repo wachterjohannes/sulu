@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import itemStyles from './item.scss';
 
 type Props = {
@@ -7,33 +8,33 @@ type Props = {
     value?: string | number,
 };
 
-export default class Item extends React.PureComponent<Props> {
-    handleClick = () => {
-        const {
-            value,
-            onClick,
-        } = this.props;
+export default extendable(function Item(props: Props, self) {
+    const {
+        onClick,
+        children,
+    } = props;
 
-        if (onClick) {
-            onClick(value);
-        }
-    };
+    return (
+        <button
+            className={itemStyles.item}
+            disabled={!onClick}
+            onClick={self.handleClick}
+            type="button"
+        >
+            {children}
+        </button>
+    );
+}, {
+    setup(self) {
+        self.handleClick = () => {
+            const {
+                value,
+                onClick,
+            } = self.props;
 
-    render() {
-        const {
-            onClick,
-            children,
-        } = this.props;
-
-        return (
-            <button
-                className={itemStyles.item}
-                disabled={!onClick}
-                onClick={this.handleClick}
-                type="button"
-            >
-                {children}
-            </button>
-        );
-    }
-}
+            if (onClick) {
+                onClick(value);
+            }
+        };
+    },
+});

@@ -1,7 +1,8 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Item from './Item';
 import Section from './Section';
-import type {ReactNode} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 
 type Props = {
     children: ReactNode,
@@ -11,44 +12,43 @@ type Props = {
     value: any | null | undefined,
 };
 
-export default class SingleItemSection extends React.PureComponent<Props> {
-    static defaultProps = {
+export default extendable(function SingleItemSection(props: Props, self) {
+    const {
+        title,
+        children,
+    } = props;
+
+    return (
+        <Section title={title}>
+            {self.cloneChildren(children)}
+        </Section>
+    );
+}, {
+    defaultProps: {
         icon: 'su-check',
-    };
+    },
+    setup(self) {
+        self.handleItemClick = (value?: any) => {
+            self.props.onChange(value);
+        };
 
-    handleItemClick = (value?: any) => {
-        this.props.onChange(value);
-    };
+        self.cloneChildren = (items: ReactNode) => {
+            const {value, icon} = self.props;
 
-    cloneChildren = (items: ReactNode) => {
-        const {value, icon} = this.props;
-
-        return React.Children.map(items, (item) => {
-            if (!item) {
-                return null;
-            }
-
-            return React.cloneElement(
-                item,
-                {
-                    active: value === item.props.value,
-                    onClick: this.handleItemClick,
-                    icon,
+            return React.Children.map(items as Array<ReactElement<any>>, (item) => {
+                if (!item) {
+                    return null;
                 }
-            );
-        });
-    };
 
-    render() {
-        const {
-            title,
-            children,
-        } = this.props;
-
-        return (
-            <Section title={title}>
-                {this.cloneChildren(children)}
-            </Section>
-        );
-    }
-}
+                return React.cloneElement(
+                    item,
+                    {
+                        active: value === item.props.value,
+                        onClick: self.handleItemClick,
+                        icon,
+                    }
+                );
+            });
+        };
+    },
+});

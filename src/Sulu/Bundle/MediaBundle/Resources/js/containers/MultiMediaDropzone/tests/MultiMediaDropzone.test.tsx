@@ -5,11 +5,12 @@ import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MultiMediaDropzone from '../MultiMediaDropzone';
 import MediaUploadStore from '../../../stores/MediaUploadStore';
+import DropzoneOverlay from '../DropzoneOverlay';
 
 jest.useFakeTimers();
 
-let mockedMediaUploadStorePromises = [];
-let mockMediaUploadStoreInstances = [];
+let mockedMediaUploadStorePromises: Array<any> = [];
+let mockMediaUploadStoreInstances: Array<any> = [];
 beforeEach(() => {
     mockedMediaUploadStorePromises = [];
     mockMediaUploadStoreInstances = [];
@@ -90,7 +91,7 @@ test('Render a MultiMediaDropzone', () => {
     const {container} = render(
         <MultiMediaDropzone
             collectionId={3}
-            locale={observable.box()}
+            locale={observable.box<any>()}
             onClose={jest.fn()}
             onOpen={jest.fn()}
             onUpload={jest.fn()}
@@ -108,7 +109,7 @@ test('Render the DropzoneOverlay when the open prop is set to true', () => {
     const {container} = render(
         <MultiMediaDropzone
             collectionId={3}
-            locale={observable.box()}
+            locale={observable.box<any>()}
             onClose={jest.fn()}
             onOpen={jest.fn()}
             onUpload={jest.fn()}
@@ -131,7 +132,7 @@ test('Component pass correct props to Dropzone component', async() => {
             accept="application/json"
             collectionId={3}
             disabled={false}
-            locale={observable.box()}
+            locale={observable.box<any>()}
             onClose={jest.fn()}
             onOpen={jest.fn()}
             onUpload={jest.fn()}
@@ -158,7 +159,7 @@ test('Disable dropzone if disabled prop is set to true', async() => {
         <MultiMediaDropzone
             collectionId={3}
             disabled={false}
-            locale={observable.box()}
+            locale={observable.box<any>()}
             onClose={jest.fn()}
             onOpen={jest.fn()}
             onUpload={jest.fn()}
@@ -175,7 +176,7 @@ test('Disable dropzone if disabled prop is set to true', async() => {
         <MultiMediaDropzone
             collectionId={3}
             disabled={true}
-            locale={observable.box()}
+            locale={observable.box<any>()}
             onClose={jest.fn()}
             onOpen={jest.fn()}
             onUpload={jest.fn()}
@@ -432,4 +433,46 @@ test('Should fire close callback when escape button is pressed', () => {
     expect(closeSpy).not.toHaveBeenCalled();
     Mousetrap.trigger('esc');
     expect(closeSpy).toHaveBeenCalledWith();
+});
+
+test('Should call a member overridden by a subclass of MultiMediaDropzone', () => {
+    const spy = jest.fn();
+    class CustomMultiMediaDropzone extends MultiMediaDropzone {
+        createMediaItems() {
+            spy();
+
+            return super.createMediaItems();
+        }
+    }
+
+    render(
+        <CustomMultiMediaDropzone
+            collectionId={3}
+            locale={observable.box('en')}
+            onClose={jest.fn()}
+            onOpen={jest.fn()}
+            onUpload={jest.fn()}
+            onUploadError={jest.fn()}
+            open={true}
+        >
+            <div />
+        </CustomMultiMediaDropzone>
+    );
+
+    expect(spy).toHaveBeenCalled();
+});
+
+test('Should call a member overridden by a subclass of DropzoneOverlay', async() => {
+    const user = createUser();
+    const spy = jest.fn();
+    class CustomDropzoneOverlay extends DropzoneOverlay {
+        handleClose = spy;
+    }
+
+    render(
+        <CustomDropzoneOverlay onClick={jest.fn()} onClose={jest.fn()} onDragLeave={jest.fn()} open={true} />
+    );
+    await user.click(screen.getByLabelText('su-times'));
+
+    expect(spy).toHaveBeenCalled();
 });

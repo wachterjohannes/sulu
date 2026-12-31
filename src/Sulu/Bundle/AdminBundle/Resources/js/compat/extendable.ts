@@ -9,8 +9,8 @@
  *         setup(self) {
  *             self.handleChange = (event) => self.props.onChange(event.currentTarget.value);
  *         },
- *         // the former methods, extensions can override and call them, componentDidMount and componentWillUnmount are
- *         // called for the function component as well (use effects in the function for everything else)
+ *         // the former methods, extensions can override and call them, componentDidMount, componentDidUpdate(prevProps)
+ *         // and componentWillUnmount are called for the function component as well
  *         methods: {
  *             focus() {...},
  *         },
@@ -24,6 +24,7 @@
  */
 import {Component, createElement, memo, useImperativeHandle, useLayoutEffect, useRef} from '@original/react';
 import type {ReactNode, Ref} from '@original/react';
+import {_setup} from './mobx';
 import {_observableProperty, useObserver} from './mobx-react';
 
 export interface Extendable<P, S> {
@@ -44,29 +45,45 @@ export const extendable = <P extends object, S extends object = any, T extends o
     render: (props: P, self: S & {props: P}) => ReactNode,
     {defaultProps, methods, setup, statics}: ExtendableOptions<P, S, T, D> = {}
 ): Extendable<P, S> & T & {defaultProps: D} => {
-    const Body: any = memo(({$self, $update, ref, ...props}: any) => useObserver(() => render(props, $self), $self));
+    const Body: any = memo(({$self, $update, ...props}: any) => {
+        const previous = useRef<any>(null);
+        // React calls it for subclasses unless only the function rendered, because an observable changed
+        useLayoutEffect(() => {
+            const {current} = previous;
+            previous.current = {$update, props: $self.props};
+            if (current && (!$update || $update === current.$update)) {
+                $self.componentDidUpdate(current.props, $self.state);
+            }
+        });
+
+        return useObserver(() => render(props, $self), $self);
+    });
 
     const Core: any = function(this: any, props: any, context: any) {
         if (this instanceof Core) {
             (Component as any).call(this, props, context);
-            setup && setup(this);
+            _setup(this, proto, () => setup && setup(this));
 
             return;
         }
 
+        const {ref} = props;
+        if ('ref' in props) {
+            props = {...props};
+            delete props.ref;
+        }
         const instance = useRef<any>(null);
         if (instance.current) {
             instance.current.props = props;
         } else {
             instance.current = new Core(props);
         }
-        useImperativeHandle(props.ref, () => instance.current, []);
-        // React calls the methods of subclasses
+        // React calls the methods of subclasses; refs are set after mounting and removed before unmounting
         useLayoutEffect(() => {
             instance.current.componentDidMount();
-
-            return () => instance.current.componentWillUnmount();
         }, []);
+        useImperativeHandle(ref, () => instance.current, []);
+        useLayoutEffect(() => () => instance.current.componentWillUnmount(), []);
 
         return createElement(Body, {...props, $self: instance.current});
     };
@@ -106,6 +123,21 @@ export const extendable = <P extends object, S extends object = any, T extends o
 
     return Object.assign(Core, {defaultProps}, statics) as any;
 };
+
+export type GenericExtendable<F extends (...args: any[]) => ReactNode> = F & {displayName?: string, prototype: any};
+
+/**
+ * "extendable" for components with type parameters like "<Checkbox<number> />". TypeScript prefers the construct signature
+ * of "Extendable" in JSX, which fixes the parameters to their constraints, so this type only has the call signature.
+ */
+export const extendableGeneric = extendable as unknown as <
+    F extends (props: any, ...rest: any[]) => ReactNode,
+    T extends object = object,
+    D extends Partial<Parameters<F>[0]> = object,
+>(
+    render: F,
+    options?: ExtendableOptions<Parameters<F>[0], any, T, D>
+) => GenericExtendable<F> & T & {defaultProps: D};
 
 /**
  * Adds behaviour to the mounting and unmounting of any component, "self" is its instance. This is the only class

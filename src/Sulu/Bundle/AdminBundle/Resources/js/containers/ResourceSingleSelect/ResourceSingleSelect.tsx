@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, computed, decorate, observable} from 'mobx';
+import {extendableGeneric} from '../../compat/extendable';
 import ResourceListStore from '../../stores/ResourceListStore';
 import Loader from '../../components/Loader';
 import SingleSelect from '../../components/SingleSelect';
@@ -20,90 +20,101 @@ type Props<T> = {
     value: T | null | undefined,
 };
 
-@observer
-class ResourceSingleSelect<T extends string | number> extends React.Component<Props<T>> {
-    static defaultProps = {
+interface ResourceSingleSelectSelf {
+    resourceListStore: ResourceListStore,
+    showEditOverlay: boolean,
+    readonly data: Array<Record<string, any>>,
+    handleReset: () => void,
+    handleEdit: () => void,
+    handleEditOverlayClose: () => void,
+}
+
+const ResourceSingleSelect = extendableGeneric(function ResourceSingleSelect<T extends string | number>(
+    props: Props<T>,
+    ...[self]: Array<ResourceSingleSelectSelf>
+) {
+    const {disabled, displayProperty, editable, idProperty, onChange, overlayTitle, value} = props;
+
+    if (self.resourceListStore.loading) {
+        return <Loader size={30} />;
+    }
+
+    return (
+        <Fragment>
+            <SingleSelect disabled={disabled} onChange={onChange} value={value}>
+                <SingleSelect.Action onClick={self.handleReset}>
+                    {translate('sulu_admin.please_choose')}
+                </SingleSelect.Action>
+                {self.data.map((object, index) => ((
+                    <SingleSelect.Option key={index} value={object[idProperty]}>
+                        {object[displayProperty]}
+                    </SingleSelect.Option>
+                ) as ReactElement<ComponentProps<typeof SingleSelect.Option>>))}
+                {editable && <SingleSelect.Divider />}
+                {editable &&
+                    <SingleSelect.Action onClick={self.handleEdit}>
+                        {translate('sulu_admin.edit')}
+                    </SingleSelect.Action>
+                }
+            </SingleSelect>
+            {editable &&
+                <EditOverlay
+                    displayProperty={displayProperty}
+                    idProperty={idProperty}
+                    onClose={self.handleEditOverlayClose}
+                    open={self.showEditOverlay}
+                    resourceListStore={self.resourceListStore}
+                    title={overlayTitle}
+                />
+            }
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         editable: false,
         requestParameters: {},
-    };
+    },
+    setup(self) {
+        self.handleReset = () => {
+            const {onChange} = self.props;
 
-    resourceListStore: ResourceListStore;
-    @observable showEditOverlay: boolean = false;
+            onChange(undefined);
+        };
 
-    @computed get data(): Array<Record<string, any>> {
-        const {displayProperty} = this.props;
-        return this.resourceListStore.data.concat()
-            .sort((data1, data2) => data1[displayProperty] < data2[displayProperty] ? -1 : 1);
-    }
+        self.handleEdit = action(() => {
+            self.showEditOverlay = true;
+        });
 
-    constructor(props: Props<T>) {
-        super(props);
+        self.handleEditOverlayClose = action(() => {
+            self.showEditOverlay = false;
+        });
 
         const {
             idProperty,
             resourceKey,
             requestParameters,
-        } = this.props;
+        } = self.props;
 
         // sending an empty limit to the server will disable pagination
         const parameters = {limit: '', ...requestParameters};
 
-        this.resourceListStore = new ResourceListStore(resourceKey, parameters, idProperty);
-    }
+        self.resourceListStore = new ResourceListStore(resourceKey, parameters, idProperty);
+    },
+    methods: {
+        showEditOverlay: false,
 
-    handleReset = () => {
-        const {onChange} = this.props;
+        get data(): Array<Record<string, any>> {
+            const {displayProperty} = this.props;
+            return this.resourceListStore.data.concat()
+                .sort((data1, data2) => data1[displayProperty] < data2[displayProperty] ? -1 : 1);
+        },
+    },
+});
 
-        onChange(undefined);
-    };
-
-    @action handleEdit = () => {
-        this.showEditOverlay = true;
-    };
-
-    @action handleEditOverlayClose = () => {
-        this.showEditOverlay = false;
-    };
-
-    render() {
-        const {disabled, displayProperty, editable, idProperty, onChange, overlayTitle, value} = this.props;
-
-        if (this.resourceListStore.loading) {
-            return <Loader size={30} />;
-        }
-
-        return (
-            <Fragment>
-                <SingleSelect disabled={disabled} onChange={onChange} value={value}>
-                    <SingleSelect.Action onClick={this.handleReset}>
-                        {translate('sulu_admin.please_choose')}
-                    </SingleSelect.Action>
-                    {this.data.map((object, index) => ((
-                        <SingleSelect.Option key={index} value={object[idProperty]}>
-                            {object[displayProperty]}
-                        </SingleSelect.Option>
-                    ) as ReactElement<ComponentProps<typeof SingleSelect.Option>>))}
-                    {editable && <SingleSelect.Divider />}
-                    {editable &&
-                        <SingleSelect.Action onClick={this.handleEdit}>
-                            {translate('sulu_admin.edit')}
-                        </SingleSelect.Action>
-                    }
-                </SingleSelect>
-                {editable &&
-                    <EditOverlay
-                        displayProperty={displayProperty}
-                        idProperty={idProperty}
-                        onClose={this.handleEditOverlayClose}
-                        open={this.showEditOverlay}
-                        resourceListStore={this.resourceListStore}
-                        title={overlayTitle}
-                    />
-                }
-            </Fragment>
-        );
-    }
-}
+decorate(ResourceSingleSelect, {
+    showEditOverlay: observable,
+    data: computed,
+});
 
 export default ResourceSingleSelect;

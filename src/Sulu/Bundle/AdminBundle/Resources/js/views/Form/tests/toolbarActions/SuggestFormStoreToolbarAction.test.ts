@@ -143,11 +143,10 @@ test('Throw error if suggestionFormKey option is missing', () => {
 test('Generate and apply directly when no content exists', async() => {
     const action = createSuggestFormStoreToolbarAction();
     action.resourceFormStore.resourceStore.data = {};
-    // @ts-ignore
     action.resourceFormStore.change = jest.fn();
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockResolvedValue({title: 'Generated title'});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockResolvedValue({title: 'Generated title'});
 
     const config = action.getToolbarItemConfig();
     await config.onClick();
@@ -162,18 +161,16 @@ test('Open the dialog and start generating immediately when content exists, with
     const action = createSuggestFormStoreToolbarAction({formKey: 'test_options_form'});
     action.resourceFormStore.resourceStore.id = 5;
     action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockResolvedValue({title: 'Suggested title'});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockResolvedValue({title: 'Suggested title'});
 
     const config = action.getToolbarItemConfig();
     await config.onClick();
 
     expect(action.showDialog).toBe(true);
-    // @ts-ignore
-    expect(action.originalFormStore.data).toEqual({title: 'Existing title'});
+    expect(action.originalFormStore!.data).toEqual({title: 'Existing title'});
     expect(memoryFormStoreFactory.createFromFormKey).toHaveBeenCalledWith(
         'test_options_form',
         {optimize: true},
@@ -186,8 +183,7 @@ test('Open the dialog and start generating immediately when content exists, with
         content: {title: 'Existing title'},
         data: {optimize: true},
     }));
-    // @ts-ignore
-    expect(action.suggestionFormStore.data).toEqual({title: 'Suggested title'});
+    expect(action.suggestionFormStore!.data).toEqual({title: 'Suggested title'});
     expect(action.resourceFormStore.data.title).toBe('Existing title');
 });
 
@@ -195,7 +191,6 @@ test('Insert writes the suggestion into the resource form store, closes, and kee
     const user = userEvent.setup();
     const action = createSuggestFormStoreToolbarAction();
     action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-    // @ts-ignore
     action.resourceFormStore.change = jest.fn();
     action.showDialog = true;
     action.originalFormStore = memoryFormStoreFactory.createFromFormKey(
@@ -216,9 +211,7 @@ test('Insert writes the suggestion into the resource form store, closes, and kee
     expect(action.showDialog).toBe(false);
     // left alone on purpose, same reasoning as the Cancel case: the Dialog is still fading out
     // and would otherwise repaint mid-transition into an empty, disabled-looking state
-    // @ts-ignore
     expect(action.suggestionFormStore.data).toEqual({title: 'Suggested title'});
-    // @ts-ignore
     expect(action.originalFormStore.data).toEqual({title: 'Existing title'});
 });
 
@@ -227,8 +220,7 @@ test('Regenerate re-fetches without closing the dialog', async() => {
     const action = createSuggestFormStoreToolbarAction();
     action.resourceFormStore.resourceStore.id = 5;
     action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
     action.showDialog = true;
     action.originalFormStore = memoryFormStoreFactory.createFromFormKey(
         'test_suggestion_form',
@@ -239,8 +231,8 @@ test('Regenerate re-fetches without closing the dialog', async() => {
         {title: 'First suggestion'}
     );
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockResolvedValue({title: 'Second suggestion'});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockResolvedValue({title: 'Second suggestion'});
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: /Regenerate/}));
@@ -259,8 +251,7 @@ test('Regenerate blanks the suggestion fields while the new response is in fligh
     const action = createSuggestFormStoreToolbarAction();
     action.resourceFormStore.resourceStore.id = 5;
     action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
     action.showDialog = true;
     action.originalFormStore = memoryFormStoreFactory.createFromFormKey(
         'test_suggestion_form',
@@ -271,16 +262,15 @@ test('Regenerate blanks the suggestion fields while the new response is in fligh
         {title: 'First suggestion'}
     );
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
     let resolveRequest: (response: {title: string}) => void = () => {};
-    Requester.post.mockReturnValue(new Promise((resolve) => {
+    (Requester.post as jest.Mock).mockReturnValue(new Promise((resolve) => {
         resolveRequest = resolve;
     }));
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: /Regenerate/}));
 
-    // @ts-ignore
     expect(action.suggestionFormStore.data).toEqual({title: undefined});
     expect(action.hasSuggestion).toBe(false);
     expect(action.loading).toBe(true);
@@ -288,7 +278,6 @@ test('Regenerate blanks the suggestion fields while the new response is in fligh
     resolveRequest({title: 'Second suggestion'});
     await waitFor(() => expect(action.loading).toBe(false));
 
-    // @ts-ignore
     expect(action.suggestionFormStore.data).toEqual({title: 'Second suggestion'});
     expect(action.hasSuggestion).toBe(true);
     expect(action.loading).toBe(false);
@@ -308,9 +297,8 @@ test('Temporary error while generating keeps the dialog open with a snackbar', a
     );
 
     const error = new Error('Test Error');
-    // @ts-ignore
-    error.json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.ai_request_failed'});
-    Requester.post.mockRejectedValue(error);
+    (error as any).json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.ai_request_failed'});
+    (Requester.post as jest.Mock).mockRejectedValue(error);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: /Regenerate/}));
@@ -342,9 +330,8 @@ test('Account limit error while generating closes the dialog with a terminal err
     );
 
     const error = new Error('Test Error');
-    // @ts-ignore
-    error.json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.out_of_credits'});
-    Requester.post.mockRejectedValue(error);
+    (error as any).json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.out_of_credits'});
+    (Requester.post as jest.Mock).mockRejectedValue(error);
 
     render(action.getNode());
     await user.click(screen.getByRole('button', {name: /Regenerate/}));
@@ -382,7 +369,6 @@ test('Cancel closes the dialog without clearing its content mid-transition', asy
     // the stores are left alone here on purpose: the Dialog component keeps rendering its
     // "children" prop until its own CSS close transition ends, so clearing them at this point
     // would repaint the still-visible dialog into an empty, disabled state mid-fade
-    // @ts-ignore
     expect(action.originalFormStore.data).toEqual({title: 'Existing title'});
     expect(originalFormStore.destroy).not.toHaveBeenCalled();
 });
@@ -391,8 +377,7 @@ test('Opening the dialog again destroys stores left over from the previous sessi
     const action = createSuggestFormStoreToolbarAction();
     action.resourceFormStore.resourceStore.id = 5;
     action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
 
     const staleOriginalFormStore = memoryFormStoreFactory.createFromFormKey(
         'test_suggestion_form',
@@ -405,15 +390,14 @@ test('Opening the dialog again destroys stores left over from the previous sessi
     action.originalFormStore = staleOriginalFormStore;
     action.suggestionFormStore = staleSuggestionFormStore;
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockResolvedValue({title: 'Suggested title'});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockResolvedValue({title: 'Suggested title'});
 
     const config = action.getToolbarItemConfig();
     await config.onClick();
 
     expect(staleOriginalFormStore.destroy).toHaveBeenCalled();
     expect(staleSuggestionFormStore.destroy).toHaveBeenCalled();
-    // @ts-ignore
     expect(action.originalFormStore.data).toEqual({title: 'Existing title'});
 });
 
@@ -422,8 +406,7 @@ test('Insert stays disabled until a suggestion has loaded, even once the store e
     const action = createSuggestFormStoreToolbarAction();
     action.resourceFormStore.resourceStore.id = 5;
     action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
     action.showDialog = true;
     action.originalFormStore = memoryFormStoreFactory.createFromFormKey(
         'test_suggestion_form',
@@ -436,8 +419,8 @@ test('Insert stays disabled until a suggestion has loaded, even once the store e
     const {rerender} = render(action.getNode());
     expect(screen.getByRole('button', {name: 'Insert'})).toBeDisabled();
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockResolvedValue({title: 'Suggested title'});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockResolvedValue({title: 'Suggested title'});
     await user.click(screen.getByRole('button', {name: /Regenerate/}));
     await waitFor(() => expect(action.hasSuggestion).toBe(true));
 
@@ -456,8 +439,7 @@ test('Insert stays disabled while the suggestion store is still loading, even af
     // SchemaFormStoreDecorator.changeMultiple() defers through its own "when(innerFormStore)"
     // guard, so a response can set hasSuggestion=true before the suggestion store has actually
     // finished loading and applied it - confirmDisabled must keep checking the store itself too
-    // @ts-ignore
-    action.suggestionFormStore.loading = true;
+    (action.suggestionFormStore as any).loading = true;
     action.hasSuggestion = true;
 
     const {rerender} = render(action.getNode());
@@ -470,23 +452,19 @@ test('Regenerate waits for the optimize form store to finish loading before send
     const action = createSuggestFormStoreToolbarAction({formKey: 'test_options_form'});
     action.resourceFormStore.resourceStore.id = 5;
     action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockResolvedValue({title: 'Suggested title'});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockResolvedValue({title: 'Suggested title'});
 
     // the optimize form's own schema resolves later than the click, reproducing the live race:
     // a real "getSchema" call that has not answered yet when generate() builds the request body
     let resolveSchema: (schema: Record<string, any>) => void = () => {};
-    // @ts-ignore
-    metadataStore.getSchema.mockImplementationOnce(() => new Promise((resolve) => {
+    (metadataStore.getSchema as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => {
         resolveSchema = resolve;
     }));
-    // @ts-ignore
-    metadataStore.getJsonSchema.mockImplementationOnce(() => Promise.resolve(undefined));
-    // @ts-ignore
-    memoryFormStoreFactory.createFromFormKey.mockImplementationOnce((formKey, data) =>
+    (metadataStore.getJsonSchema as jest.Mock).mockImplementationOnce(() => Promise.resolve(undefined));
+    (memoryFormStoreFactory.createFromFormKey as jest.Mock).mockImplementationOnce((formKey, data) =>
         new SchemaFormStoreDecorator(
             (schema, jsonSchema) => new MemoryFormStore(data || {}, schema, jsonSchema),
             formKey
@@ -515,17 +493,15 @@ test('Regenerate waits for the optimize form store to finish loading before send
 test('Regenerate falls through to a warning if the options form never finishes loading', async() => {
     jest.useFakeTimers();
 
-    // @ts-ignore
     let defaultCreateFromFormKey;
 
     try {
         const action = createSuggestFormStoreToolbarAction({formKey: 'test_options_form'});
         action.resourceFormStore.resourceStore.id = 5;
         action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-        // @ts-ignore
-        action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+        action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
 
-        symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
+        (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
 
         // the options form's schema request failed without ever settling (SchemaFormStoreDecorator
         // has no error state), so "loading" would otherwise stay true forever. Keyed by formKey
@@ -534,22 +510,20 @@ test('Regenerate falls through to a warning if the options form never finishes l
         const stuckFormStore = {data: {}, loading: true, destroy: jest.fn()};
         const recreatedFormStore = {data: {optimize: true}, loading: false, destroy: jest.fn()};
         let optionsFormStoreCalls = 0;
-        defaultCreateFromFormKey = memoryFormStoreFactory.createFromFormKey.getMockImplementation();
-        memoryFormStoreFactory.createFromFormKey.mockImplementation((formKey, data) => {
+        defaultCreateFromFormKey = (memoryFormStoreFactory.createFromFormKey as jest.Mock).getMockImplementation();
+        (memoryFormStoreFactory.createFromFormKey as jest.Mock).mockImplementation((formKey, data) => {
             if (formKey === 'test_options_form') {
                 optionsFormStoreCalls += 1;
 
                 return optionsFormStoreCalls === 1 ? stuckFormStore : recreatedFormStore;
             }
 
-            // @ts-ignore
             return defaultCreateFromFormKey(formKey, data);
         });
 
         const config = action.getToolbarItemConfig();
         const clickPromise = config.onClick();
 
-        // @ts-ignore - not in the outdated jest flow-typed stub, but supported since Jest 27
         await jest.advanceTimersByTimeAsync(10000);
         await clickPromise;
 
@@ -565,8 +539,7 @@ test('Regenerate falls through to a warning if the options form never finishes l
     } finally {
         jest.useRealTimers();
         // clearMocks resets calls/instances between tests but not a persistent mockImplementation
-        // @ts-ignore
-        memoryFormStoreFactory.createFromFormKey.mockImplementation(defaultCreateFromFormKey);
+        (memoryFormStoreFactory.createFromFormKey as jest.Mock).mockImplementation(defaultCreateFromFormKey);
     }
 });
 
@@ -575,8 +548,7 @@ test('Insert stays disabled if a regenerate fails after a suggestion had already
     const action = createSuggestFormStoreToolbarAction();
     action.resourceFormStore.resourceStore.id = 5;
     action.resourceFormStore.resourceStore.data = {title: 'Existing title'};
-    // @ts-ignore
-    action.resourceFormStore.locale.get = jest.fn().mockReturnValue('en');
+    action.resourceFormStore.locale!.get = jest.fn().mockReturnValue('en');
     action.showDialog = true;
     action.originalFormStore = memoryFormStoreFactory.createFromFormKey(
         'test_suggestion_form',
@@ -584,8 +556,8 @@ test('Insert stays disabled if a regenerate fails after a suggestion had already
     );
     action.suggestionFormStore = memoryFormStoreFactory.createFromFormKey('test_suggestion_form', {});
 
-    symfonyRouting.generate.mockReturnValue('/test/5?locale=en');
-    Requester.post.mockResolvedValueOnce({title: 'First suggestion'});
+    (symfonyRouting.generate as jest.Mock).mockReturnValue('/test/5?locale=en');
+    (Requester.post as jest.Mock).mockResolvedValueOnce({title: 'First suggestion'});
 
     const {rerender} = render(action.getNode());
     await user.click(screen.getByRole('button', {name: /Regenerate/}));
@@ -596,9 +568,8 @@ test('Insert stays disabled if a regenerate fails after a suggestion had already
     expect(screen.getByRole('button', {name: 'Insert'})).toBeEnabled();
 
     const error = new Error('Test Error');
-    // @ts-ignore
-    error.json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.ai_request_failed'});
-    Requester.post.mockRejectedValueOnce(error);
+    (error as any).json = jest.fn().mockResolvedValue({messageKey: 'sulu_ai.ai_request_failed'});
+    (Requester.post as jest.Mock).mockRejectedValueOnce(error);
 
     await user.click(screen.getByRole('button', {name: /Regenerate/}));
     await waitFor(() => expect(action.hasSuggestion).toBe(false));
@@ -617,7 +588,6 @@ test('Insert only writes properties the suggestion actually answered, leaving th
         ],
     });
     action.resourceFormStore.resourceStore.data = {title: 'Existing title', article: 'Existing article'};
-    // @ts-ignore
     action.resourceFormStore.change = jest.fn();
     action.showDialog = true;
     action.originalFormStore = memoryFormStoreFactory.createFromFormKey(
@@ -639,7 +609,6 @@ test('Insert only writes properties the suggestion actually answered, leaving th
     // expect.anything() does not match undefined, so a plain not.toHaveBeenCalledWith() check
     // here would pass whether "/article" was skipped entirely or called with undefined - check
     // the actual calls instead
-    // @ts-ignore
-    const articleCalls = action.resourceFormStore.change.mock.calls.filter(([path]) => path === '/article');
+    const articleCalls = (action.resourceFormStore.change as jest.Mock).mock.calls.filter(([path]) => path === '/article');
     expect(articleCalls).toHaveLength(0);
 });

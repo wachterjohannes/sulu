@@ -12,7 +12,7 @@ jest.mock('../../RectangleSelection', () => jest.fn((props) => (
     </div>
 )));
 
-const imageInstances = [];
+const imageInstances: Array<MockImage> = [];
 const OriginalImage = global.Image;
 
 class MockImage {
@@ -63,7 +63,7 @@ function loadImage(index = 0, naturalWidth = 1920, naturalHeight = 1080) {
 }
 
 function getLatestRectangleSelectionProps() {
-    return RectangleSelection.mock.calls[RectangleSelection.mock.calls.length - 1][0];
+    return jest.mocked(RectangleSelection).mock.lastCall![0];
 }
 
 test('The component should render with image source', () => {
@@ -174,3 +174,23 @@ test.each([
         expect(getLatestRectangleSelectionProps().minWidth).toEqual(expectedMinWidth);
     }
 );
+
+test('Subclasses can override members', () => {
+    const changeSpy = jest.fn();
+    class CustomImageRectangleSelection extends ImageRectangleSelection {
+        scaledHorizontalToNatural = () => 7;
+    }
+
+    render(
+        <CustomImageRectangleSelection
+            containerHeight={360}
+            containerWidth={640}
+            image="//:0"
+            onChange={changeSpy}
+        />
+    );
+    loadImage();
+    getLatestRectangleSelectionProps().onChange({height: 10, left: 1, top: 20, width: 2});
+
+    expect(changeSpy).toHaveBeenCalledWith({height: 30, left: 7, top: 60, width: 7});
+});

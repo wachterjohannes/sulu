@@ -6,10 +6,10 @@ import Dialog from '../../../components/Dialog';
 import ResourceRequester from '../../../services/ResourceRequester';
 import {translate} from '../../../utils/Translator';
 import {ResourceFormStore} from '../../../containers/Form';
-import Form from '../Form';
 import Router from '../../../services/Router';
 import ResourceStore from '../../../stores/ResourceStore';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
+import type {FormView} from '../Form';
 
 export default class DeleteDraftToolbarAction extends AbstractFormToolbarAction {
     @observable showDeleteDraftDialog = false;
@@ -17,7 +17,7 @@ export default class DeleteDraftToolbarAction extends AbstractFormToolbarAction 
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
         options: {[key: string]: unknown},
@@ -87,7 +87,7 @@ export default class DeleteDraftToolbarAction extends AbstractFormToolbarAction 
                 onClick: action(() => {
                     this.showDeleteDraftDialog = true;
                 }),
-                type: 'button',
+                type: 'button' as const,
             };
         }
     }

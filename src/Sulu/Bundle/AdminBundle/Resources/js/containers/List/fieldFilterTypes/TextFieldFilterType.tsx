@@ -2,7 +2,6 @@ import React from 'react';
 import Input from '../../../components/Input';
 import AbstractFieldFilterType from './AbstractFieldFilterType';
 
-
 class TextFieldFilterType extends AbstractFieldFilterType<{eq: string} | null | undefined> {
     handleChange = (value?: string | null | undefined) => {
         const {onChange} = this;

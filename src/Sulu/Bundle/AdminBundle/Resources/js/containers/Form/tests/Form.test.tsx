@@ -7,6 +7,7 @@ import Form from '../Form';
 import Router from '../../../services/Router';
 import ResourceStore from '../../../stores/ResourceStore';
 import ResourceFormStore from '../stores/ResourceFormStore';
+import type {FormStoreInterface} from '../types';
 
 const mockReact = require('react');
 let mockRendererProps: Record<string, any> = {};
@@ -142,7 +143,7 @@ jest.mock('../../../stores/ResourceStore', () => jest.fn(function(resourceKey, i
     this.loading = false;
 }));
 
-function renderForm(props: Record<string, any> = {}, store?: Record<string, any>) {
+function renderForm(props: Record<string, any> = {}, store?: FormStoreInterface) {
     const formRef = React.createRef<any>();
     const formStore = store || new ResourceFormStore(new ResourceStore('snippet', '1'), 'snippet');
     const view = render(
@@ -256,7 +257,7 @@ test('Should call onError callback', () => {
     const errorSpy = jest.fn();
     const submitSpy = jest.fn();
     const store = new ResourceFormStore(new ResourceStore('snippet', '1'), 'snippet');
-    store.validate.mockReturnValue(false);
+    (store.validate as jest.Mock).mockReturnValue(false);
     store.errors = {error1: {}};
     const {form} = renderForm({
         onError: errorSpy,
@@ -274,7 +275,7 @@ test('Should call onError callback', () => {
 test('Should work when errors occurs but no onError callback is given', () => {
     const submitSpy = jest.fn();
     const store = new ResourceFormStore(new ResourceStore('snippet', '1'), 'snippet');
-    store.validate.mockReturnValue(false);
+    (store.validate as jest.Mock).mockReturnValue(false);
     store.errors = {error1: {}};
     const {form} = renderForm({
         onSubmit: submitSpy,
@@ -306,7 +307,7 @@ test('Should validate form before calling finish handlers when a field has finis
     form.formInspector.addFinishFieldHandler(handler1);
 
     let validateCalled = false;
-    store.validate.mockImplementation(() => validateCalled = true);
+    (store.validate as jest.Mock).mockImplementation(() => validateCalled = true);
     await user.click(screen.getByLabelText('renderer-finish'));
 });
 
@@ -326,7 +327,7 @@ test('Call finish handlers with dataPath and schemaPath when a field has finishe
 });
 
 test('Should pass data, onSuccess, router and schema to Renderer', () => {
-    const router = new Router();
+    const router = new Router({} as any);
     const store = new ResourceFormStore(new ResourceStore('snippet', '1'), 'snippet');
     const successSpy = jest.fn();
 
@@ -451,7 +452,7 @@ test('Should show a GhostDialog and copy the content if the confirm button is cl
     expect(formStore.copyFromLocale).toHaveBeenCalledWith('en', {});
 });
 
-test('Should show a GhostDialog and copy the content if the confirm button is clicked (with additional fields)', async() => { // eslint-disable-line max-len
+test('Should show a GhostDialog and copy the content if the confirm button is clicked (with additional fields)', async() => {
     const user = userEvent.setup();
     const resourceStore = new ResourceStore('snippet', '1', {locale: observable.box('de')});
     resourceStore.data.availableLocales = ['en'];

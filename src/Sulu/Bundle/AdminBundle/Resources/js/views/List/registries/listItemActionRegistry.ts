@@ -1,7 +1,7 @@
 import AbstractListItemAction from '../itemActions/AbstractListItemAction';
 
 class ListItemActionRegistry {
-    listItemActions: {[name: string]: Class<AbstractListItemAction>} = {};
+    listItemActions: {[name: string]: typeof AbstractListItemAction} = {};
 
     constructor() {
         this.clear();
@@ -11,7 +11,7 @@ class ListItemActionRegistry {
         this.listItemActions = {};
     }
 
-    add(name: string, item: Class<AbstractListItemAction>) {
+    add(name: string, item: typeof AbstractListItemAction) {
         if (name in this.listItemActions) {
             throw new Error('The key "' + name + '" has already been used for another ItemAction!');
         }

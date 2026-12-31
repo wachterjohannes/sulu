@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import bankCardPreviewStyles from './bankCardPreview.scss';
 
 type Props = {
@@ -7,19 +8,15 @@ type Props = {
     iban: string,
 };
 
-export default class BankCardPreview extends React.Component<Props> {
-    render() {
-        const {bankName, bic, iban} = this.props;
+export default extendable(function BankCardPreview({bankName, bic, iban}: Props) {
+    return (
+        <section className={bankCardPreviewStyles.bankCardPreview}>
+            <div className={bankCardPreviewStyles.bankName}>
+                <strong>{bankName || '\u00a0'}</strong>
+            </div>
 
-        return (
-            <section className={bankCardPreviewStyles.bankCardPreview}>
-                <div className={bankCardPreviewStyles.bankName}>
-                    <strong>{bankName || '\u00a0'}</strong>
-                </div>
-
-                {iban}<br />
-                {bic}
-            </section>
-        );
-    }
-}
+            {iban}<br />
+            {bic}
+        </section>
+    );
+});

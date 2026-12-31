@@ -322,3 +322,20 @@ test('Should navigate to defined route on back button click', () => {
     toolbarConfig.backButton.onClick();
     expect(router.restore).toHaveBeenCalledWith('sulu_media.overview', {locale: 'de'});
 });
+
+test('Should call a member overridden by a subclass of MediaHistory', async() => {
+    const user = userEvent.setup();
+    const MediaHistory: typeof import('../MediaHistory').default = require('../MediaHistory').default;
+    const ResourceStore = require('sulu-admin-bundle/stores').ResourceStore;
+    const resourceStore = new ResourceStore('media', '1', {locale: observable.box('de')});
+    resourceStore.data.versions = {'1': {version: 1, active: false, created: '2020-01-01', url: '/1'}};
+    const spy = jest.fn();
+    class CustomMediaHistory extends MediaHistory {
+        handleShowClick = spy;
+    }
+
+    render(<CustomMediaHistory resourceStore={resourceStore} route={{} as any} router={createRouter() as any} />);
+    await user.click(getVersionButton(1, 'su-eye'));
+
+    expect(spy).toHaveBeenCalled();
+});

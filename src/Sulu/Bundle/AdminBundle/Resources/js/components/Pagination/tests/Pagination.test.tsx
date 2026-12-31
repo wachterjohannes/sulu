@@ -415,3 +415,21 @@ test('Change callback should not be called if input value is equal to currentPag
     await user.type(input, '[Enter]');
     expect(changeSpy).not.toHaveBeenCalled();
 });
+
+test('A subclass can override handleNextClick', async() => {
+    const spy = jest.fn();
+    class ExtendedPagination extends (Pagination as any) {
+        handleNextClick = spy;
+    }
+    const Component = ExtendedPagination as unknown as typeof Pagination;
+    const user = userEvent.setup();
+    render(
+        <Component currentLimit={10} currentPage={1} onLimitChange={jest.fn()} onPageChange={jest.fn()} totalPages={5}>
+            <p>Test</p>
+        </Component>
+    );
+
+    await user.click(screen.getByLabelText('su-angle-right'));
+
+    expect(spy).toHaveBeenCalled();
+});

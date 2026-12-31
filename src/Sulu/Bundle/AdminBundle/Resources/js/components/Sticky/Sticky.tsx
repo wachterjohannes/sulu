@@ -1,6 +1,6 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {action, observable} from 'mobx';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import stickyStyles from './sticky.scss';
 import type {ReactNode} from 'react';
 
@@ -11,68 +11,70 @@ type Props = {
     top: number,
 };
 
-@observer
-class Sticky extends React.Component<Props> {
-    static defaultProps = {
+interface StickySelf {
+    intersectionObserver: IntersectionObserver | null | undefined,
+    isSticky: boolean,
+    props: Props,
+    setStickySentinelRef: (ref?: any) => void,
+    stickySentinelRef: any,
+}
+
+const Sticky = extendable(function Sticky({
+    children,
+    top,
+}: Props, self: StickySelf) {
+    return (
+        <>
+            <div
+                className={stickyStyles.stickySentinel}
+                ref={self.setStickySentinelRef}
+                style={{top: (0 - top - 1)}}
+            />
+
+            <div className={stickyStyles.sticky} style={{top}}>
+                {children(self.isSticky)}
+            </div>
+        </>
+    );
+}, {
+    defaultProps: {
         top: 0,
-    };
+    },
+    methods: {
+        componentWillUnmount() {
+            if (this.intersectionObserver) {
+                this.intersectionObserver.disconnect();
+            }
+        },
+    },
+    setup(self) {
+        self.isSticky = false;
 
-    intersectionObserver: IntersectionObserver | null | undefined;
+        self.setStickySentinelRef = (ref?: any) => {
+            self.stickySentinelRef = ref;
 
-    constructor(props: Props) {
-        super(props);
+            if (!self.stickySentinelRef || !self.intersectionObserver) {
+                return;
+            }
+
+            self.intersectionObserver.observe(self.stickySentinelRef);
+        };
 
         if (typeof IntersectionObserver !== 'undefined') {
-            this.intersectionObserver = new IntersectionObserver((records) => {
+            self.intersectionObserver = new IntersectionObserver((records) => {
                 for (const record of records) {
                     action(() => {
-                        this.isSticky = !record.isIntersecting;
+                        self.isSticky = !record.isIntersecting;
                     })();
                 }
             }, {});
         }
-    }
+    },
+});
 
-    componentWillUnmount() {
-        if (this.intersectionObserver) {
-            this.intersectionObserver.disconnect();
-        }
-    }
-
-    @observable isSticky: boolean = false;
-
-    @observable stickySentinelRef: any;
-
-    setStickySentinelRef = (ref?: any) => {
-        this.stickySentinelRef = ref;
-
-        if (!this.stickySentinelRef || !this.intersectionObserver) {
-            return;
-        }
-
-        this.intersectionObserver.observe(this.stickySentinelRef);
-    };
-
-    render() {
-        const {
-            children,
-            top,
-        } = this.props;
-
-        return (
-            <>
-                <div
-                    className={stickyStyles.stickySentinel}
-                    ref={this.setStickySentinelRef}
-                    style={{top: (0 - top - 1)}}
-                />
-
-                <div className={stickyStyles.sticky} style={{top}}>
-                    {children(this.isSticky)}
-                </div>
-            </>
-        );
-    }
-}
+decorate(Sticky, {
+    isSticky: observable,
+    stickySentinelRef: observable,
+});
 
 export default Sticky;

@@ -1,7 +1,7 @@
-import {FormatValidator} from 'ajv';
 import validateEmail from '../../Email/validateEmail';
+import type {FormatValidator} from 'ajv/dist/types';
 
-const idnEmailValidator: typeof FormatValidator = (data: string): boolean => {
+const idnEmailValidator: FormatValidator<string> = (data: string): boolean => {
     return validateEmail(data);
 };
 

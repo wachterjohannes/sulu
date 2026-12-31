@@ -1,3 +1,1 @@
-import type {ReactElement} from 'react';
-
-export type WithContainerSizeElement = ReactElement<any> & {containerDidMount?: () => {}};
+export type WithContainerSizeElement = {containerDidMount?: () => void};

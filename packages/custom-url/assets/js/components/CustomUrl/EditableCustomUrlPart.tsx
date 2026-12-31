@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Input} from 'sulu-admin-bundle/components';
 
 type Props = {
@@ -8,16 +9,20 @@ type Props = {
     value: string | null | undefined,
 };
 
-export default class EditableCustomUrlPart extends React.Component<Props> {
-    handleChange = (value?: string | null | undefined) => {
-        const {index, onChange} = this.props;
-
-        onChange(value, index);
-    };
-
-    render() {
-        const {onBlur, value} = this.props;
-
-        return <Input onBlur={onBlur} onChange={this.handleChange} value={value} />;
-    }
+interface EditableCustomUrlPartSelf {
+    handleChange: (value?: string | null | undefined) => void,
 }
+
+export default extendable(function EditableCustomUrlPart(props: Props, self: EditableCustomUrlPartSelf) {
+    const {onBlur, value} = props;
+
+    return <Input onBlur={onBlur} onChange={self.handleChange} value={value} />;
+}, {
+    setup(self) {
+        self.handleChange = (value?: string | null | undefined) => {
+            const {index, onChange} = self.props;
+
+            onChange(value, index);
+        };
+    },
+});

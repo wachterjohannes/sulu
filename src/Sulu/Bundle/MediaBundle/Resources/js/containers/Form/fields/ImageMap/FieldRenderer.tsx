@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Router} from 'sulu-admin-bundle/services';
 import {FormInspector, Renderer} from 'sulu-admin-bundle/containers';
 import type {ErrorCollection} from 'sulu-admin-bundle/types';
@@ -20,46 +21,49 @@ type Props = {
     value: Record<string, any>,
 };
 
-export default class FieldRenderer extends React.Component<Props> {
-    static defaultProps = {
-        showAllErrors: false,
-    };
-
-    handleChange = (name: string, value?: any) => {
-        const {index, onChange} = this.props;
-        onChange(index, name, value);
-    };
-
-    render() {
-        const {
-            data,
-            dataPath,
-            errors,
-            formInspector,
-            onFieldFinish,
-            onSuccess,
-            router,
-            schema,
-            schemaPath,
-            showAllErrors,
-            value,
-        } = this.props;
-
-        return (
-            <Renderer
-                data={data}
-                dataPath={dataPath}
-                errors={errors}
-                formInspector={formInspector}
-                onChange={this.handleChange}
-                onFieldFinish={onFieldFinish}
-                onSuccess={onSuccess}
-                router={router}
-                schema={schema}
-                schemaPath={schemaPath}
-                showAllErrors={showAllErrors}
-                value={value}
-            />
-        );
-    }
+interface FieldRendererSelf {
+    handleChange: (name: string, value?: any) => void,
 }
+
+export default extendable(function FieldRenderer(props: Props, self: FieldRendererSelf) {
+    const {
+        data,
+        dataPath,
+        errors,
+        formInspector,
+        onFieldFinish,
+        onSuccess,
+        router,
+        schema,
+        schemaPath,
+        showAllErrors,
+        value,
+    } = props;
+
+    return (
+        <Renderer
+            data={data}
+            dataPath={dataPath}
+            errors={errors}
+            formInspector={formInspector}
+            onChange={self.handleChange}
+            onFieldFinish={onFieldFinish}
+            onSuccess={onSuccess}
+            router={router}
+            schema={schema}
+            schemaPath={schemaPath}
+            showAllErrors={showAllErrors}
+            value={value}
+        />
+    );
+}, {
+    defaultProps: {
+        showAllErrors: false,
+    },
+    setup(self) {
+        self.handleChange = (name: string, value?: any) => {
+            const {index, onChange} = self.props;
+            onChange(index, name, value);
+        };
+    },
+});

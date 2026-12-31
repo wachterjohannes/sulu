@@ -1,10 +1,11 @@
 import React from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import {translate} from '../../utils/Translator';
 import Icon from '../Icon';
 import snackbarStyles from './snackbar.scss';
+import type {MouseEvent} from 'react';
 
 export type SnackbarType = 'error' | 'warning' | 'info' | 'success';
 
@@ -34,113 +35,125 @@ const ICONS = {
 
 const DEFAULT_SNACKBAR_TYPE: SnackbarType = 'error';
 
-class SnackbarAction extends React.Component<{action: ActionType}> {
-    handleClick = (event: React.SyntheticEvent<HTMLButtonElement>) => {
+function SnackbarAction({action}: {action: ActionType}) {
+    const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
         // nested inside the clickable snackbar, so its own onClick must not be triggered as well
         event.stopPropagation();
 
-        this.props.action.onClick();
+        action.onClick();
     };
 
-    render() {
-        return (
-            <button className={snackbarStyles.action} onClick={this.handleClick} type="button">
-                {this.props.action.label}
-            </button>
-        );
-    }
+    return (
+        <button className={snackbarStyles.action} onClick={handleClick} type="button">
+            {action.label}
+        </button>
+    );
 }
 
-@observer
-class Snackbar extends React.Component<Props> {
-    static defaultProps = {
+interface SnackbarSelf {
+    handleTransitionEnd: () => void,
+    message: string | null | undefined,
+    props: Props,
+    title: string | null | undefined,
+    type: SnackbarType,
+    updateMessage: () => void,
+    updateType: () => void,
+}
+
+const Snackbar = extendable(function Snackbar(
+    {actions, icon, onCloseClick, onClick, skin, visible}: Props,
+    self: SnackbarSelf
+) {
+    const snackbarClass = classNames(
+        snackbarStyles.snackbar,
+        snackbarStyles[self.type],
+        {
+            [snackbarStyles.clickable]: onClick,
+            [snackbarStyles.floating]: skin === 'floating',
+            [snackbarStyles.visible]: visible,
+        }
+    );
+
+    return (
+        <div className={snackbarClass} onClick={onClick} onTransitionEnd={self.handleTransitionEnd} role="button">
+            <Icon className={snackbarStyles.icon} name={icon || ICONS[self.type]} />
+            <div className={snackbarStyles.text}>
+                {
+                    skin === 'static'
+                        ? <>
+                            <strong>{self.title ?? translate('sulu_admin.' + self.type)}</strong>{' - '}
+                        </>
+                        : null
+                }
+                {self.message}
+            </div>
+            {actions && actions.length > 0 &&
+                <div className={snackbarStyles.actions}>
+                    {actions.map((snackbarAction) => (
+                        <SnackbarAction action={snackbarAction} key={snackbarAction.label} />
+                    ))}
+                </div>
+            }
+            {onCloseClick &&
+                <Icon className={snackbarStyles.closeIcon} name="su-times" onClick={onCloseClick} />
+            }
+        </div>
+    );
+}, {
+    defaultProps: {
         skin: 'static',
         visible: true,
-    };
-
-    @observable message: string | null | undefined;
-    @observable title: string | null | undefined;
-    @observable type: SnackbarType = DEFAULT_SNACKBAR_TYPE;
-
-    @action updateMessage = () => {
-        this.message = this.props.message;
-        this.title = this.props.title;
-    };
-
-    @action updateType = () => {
-        this.type = this.props.type;
-    };
-
-    componentDidMount() {
-        this.updateMessage();
-        this.updateType();
-    }
-
-    componentDidUpdate(prevProps: Props) {
-        const {message, type, visible} = this.props;
-
-        if (!visible) {
-            return;
-        }
-
-        if (prevProps.visible !== visible || prevProps.message !== message || prevProps.title !== this.props.title) {
+    },
+    methods: {
+        componentDidMount() {
             this.updateMessage();
-        }
-
-        if (prevProps.visible !== visible || prevProps.type !== type) {
             this.updateType();
-        }
-    }
+        },
 
-    @action handleTransitionEnd = () => {
-        const {visible} = this.props;
+        componentDidUpdate(prevProps: Props) {
+            const {message, type, visible} = this.props;
 
-        if (!visible) {
-            this.message = undefined;
-            this.title = undefined;
-            this.type = DEFAULT_SNACKBAR_TYPE;
-        }
-    };
-
-    render() {
-        const {actions, icon, onCloseClick, onClick, skin, visible} = this.props;
-
-        const snackbarClass = classNames(
-            snackbarStyles.snackbar,
-            snackbarStyles[this.type],
-            {
-                [snackbarStyles.clickable]: onClick,
-                [snackbarStyles.floating]: skin === 'floating',
-                [snackbarStyles.visible]: visible,
+            if (!visible) {
+                return;
             }
-        );
 
-        return (
-            <div className={snackbarClass} onClick={onClick} onTransitionEnd={this.handleTransitionEnd} role="button">
-                <Icon className={snackbarStyles.icon} name={icon || ICONS[this.type]} />
-                <div className={snackbarStyles.text}>
-                    {
-                        skin === 'static'
-                            ? <>
-                                <strong>{this.title ?? translate('sulu_admin.' + this.type)}</strong>{' - '}
-                            </>
-                            : null
-                    }
-                    {this.message}
-                </div>
-                {actions && actions.length > 0 &&
-                    <div className={snackbarStyles.actions}>
-                        {actions.map((snackbarAction) => (
-                            <SnackbarAction action={snackbarAction} key={snackbarAction.label} />
-                        ))}
-                    </div>
-                }
-                {onCloseClick &&
-                    <Icon className={snackbarStyles.closeIcon} name="su-times" onClick={onCloseClick} />
-                }
-            </div>
-        );
-    }
-}
+            if (prevProps.visible !== visible || prevProps.message !== message || prevProps.title !== this.props.title) {
+                this.updateMessage();
+            }
+
+            if (prevProps.visible !== visible || prevProps.type !== type) {
+                this.updateType();
+            }
+        },
+    },
+    setup(self) {
+        self.type = DEFAULT_SNACKBAR_TYPE;
+
+        self.updateMessage = action(() => {
+            self.message = self.props.message;
+            self.title = self.props.title;
+        });
+
+        self.updateType = action(() => {
+            self.type = self.props.type;
+        });
+
+        self.handleTransitionEnd = action(() => {
+            const {visible} = self.props;
+
+            if (!visible) {
+                self.message = undefined;
+                self.title = undefined;
+                self.type = DEFAULT_SNACKBAR_TYPE;
+            }
+        });
+    },
+});
+
+decorate(Snackbar, {
+    message: observable,
+    title: observable,
+    type: observable,
+});
 
 export default Snackbar;

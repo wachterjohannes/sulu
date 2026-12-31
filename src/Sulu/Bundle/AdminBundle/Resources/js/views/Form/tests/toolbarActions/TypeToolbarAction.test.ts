@@ -10,7 +10,7 @@ jest.mock('../../../../stores/ResourceStore', () => jest.fn());
 
 jest.mock('../../../../containers/Form/stores/ResourceFormStore', () => (
     class {
-        data = {};
+        data: Record<string, any> = {};
         resourceStore;
         types = {};
         typesLoading = true;

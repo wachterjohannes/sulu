@@ -8,7 +8,6 @@ import ResourceCheckboxGroup from '../../ResourceCheckboxGroup';
 import AbstractFieldFilterType from './AbstractFieldFilterType';
 import selectionFieldFilterTypeStyles from './selectionFieldFilterType.scss';
 
-
 const TYPE_AUTO_COMPLETE = 'auto_complete';
 const TYPE_SELECT = 'select';
 

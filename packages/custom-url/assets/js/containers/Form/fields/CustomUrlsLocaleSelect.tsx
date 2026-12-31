@@ -1,42 +1,43 @@
 import React from 'react';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {SingleSelect} from 'sulu-admin-bundle/components';
 import {webspaceStore} from 'sulu-page-bundle/stores';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
+import type {Webspace} from 'sulu-page-bundle/stores/webspaceStore/types';
 
-@observer
-class CustomUrlsLocaleSelect extends React.Component<FieldTypeProps<string>> {
-    @computed get webspace() {
-        const {formInspector} = this.props;
+type Self = {
+    get webspace(): Webspace,
+    handleChange: (value: string) => void,
+};
 
-        return webspaceStore.getWebspace(formInspector.options.webspace);
-    }
+export default extendable(function CustomUrlsLocaleSelect({disabled, value}: FieldTypeProps<string>, self: Self) {
+    return (
+        <SingleSelect
+            disabled={!!disabled}
+            onChange={self.handleChange}
+            value={value}
+        >
+            {self.webspace.allLocalizations.map(({localization}) => (
+                <SingleSelect.Option key={localization} value={localization}>
+                    {localization}
+                </SingleSelect.Option>
+            ))}
+        </SingleSelect>
+    );
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
 
-    handleChange = (value: string) => {
-        const {onChange, onFinish} = this.props;
+            onChange(value);
+            onFinish();
+        };
+    },
+    methods: {
+        get webspace(): Webspace {
+            const {formInspector} = this.props;
 
-        onChange(value);
-        onFinish();
-    };
-
-    render() {
-        const {disabled, value} = this.props;
-
-        return (
-            <SingleSelect
-                disabled={!!disabled}
-                onChange={this.handleChange}
-                value={value}
-            >
-                {this.webspace.allLocalizations.map(({localization}) => (
-                    <SingleSelect.Option key={localization} value={localization}>
-                        {localization}
-                    </SingleSelect.Option>
-                ))}
-            </SingleSelect>
-        );
-    }
-}
-
-export default CustomUrlsLocaleSelect;
+            return webspaceStore.getWebspace(formInspector.options.webspace);
+        },
+    },
+});

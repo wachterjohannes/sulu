@@ -14,7 +14,7 @@ export default class BadgeStore {
     routerAttributesToRequest: Record<string, any>;
     tabViewRoute: Route;
     @observable value: string | null | undefined = null;
-    routeChangeDisposer: () => {};
+    routeChangeDisposer: () => void;
 
     constructor(
         router: Router,
@@ -56,7 +56,7 @@ export default class BadgeStore {
         Object.keys(routerAttributesToRequest)
             .forEach((routerAttributeKey) => {
                 const requestAttributeKey = routerAttributesToRequest[routerAttributeKey];
-                const attributeName = isNaN(routerAttributeKey)
+                const attributeName = isNaN(Number(routerAttributeKey))
                     ? routerAttributeKey
                     : requestAttributeKey;
 
@@ -104,7 +104,7 @@ export default class BadgeStore {
         Requester.get(this.url).then((response: Record<string, any>) => {
             this.setData(response);
         });
-    }, 3000, true);
+    }, 3000, {immediate: true});
 
     responseHook: HandleResponseHook = (response: Response, options?: Record<string, any> | null | undefined) => {
         if (!options || typeof options.method === 'undefined') {

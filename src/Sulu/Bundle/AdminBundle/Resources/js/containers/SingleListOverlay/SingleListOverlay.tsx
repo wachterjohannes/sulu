@@ -1,9 +1,10 @@
 import React from 'react';
 import {autorun, comparer, computed, observable, reaction} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from '../../compat/extendable';
 import ListStore from '../../containers/List/stores/ListStore';
 import ListOverlay from '../ListOverlay';
 import type {IObservableValue} from 'mobx';
+import type {ObservableOptions} from '../List/types';
 import type {OverlayType} from '../ListOverlay';
 
 const USER_SETTINGS_KEY = 'single_list_overlay';
@@ -17,7 +18,7 @@ type Props = {
     excludedIds: Array<string | number>,
     itemDisabledCondition?: string | null | undefined,
     listKey: string,
-    locale?: IObservableValue<string> | null | undefined,
+    locale?: IObservableValue<string | undefined> | null | undefined,
     metadataOptions?: Record<string, any> | null | undefined,
     onClose: () => void,
     onConfirm: (selectedItem: Record<string, any>) => void,
@@ -30,44 +31,88 @@ type Props = {
     title: string,
 };
 
-@observer
-class SingleListOverlay extends React.Component<Props> {
-    static defaultProps = {
+interface SingleListOverlaySelf {
+    page: IObservableValue<number>,
+    listStore: ListStore,
+    excludedIdsDisposer: () => void,
+    changeOptionsDisposer: () => any,
+    selectionDisposer: () => void,
+    handleConfirm: () => void,
+}
+
+export default extendable(function SingleListOverlay(props: Props, self: SingleListOverlaySelf) {
+    const {
+        adapter,
+        allowActivateForDisabledItems,
+        clearSelectionOnClose,
+        confirmLoading,
+        disabledIds,
+        itemDisabledCondition,
+        onClose,
+        open,
+        overlayType,
+        preSelectedItem,
+        reloadOnOpen,
+        title,
+    } = props;
+
+    return (
+        <ListOverlay
+            adapter={adapter}
+            allowActivateForDisabledItems={allowActivateForDisabledItems}
+            clearSelectionOnClose={clearSelectionOnClose}
+            confirmLoading={confirmLoading}
+            disabledIds={disabledIds}
+            itemDisabledCondition={itemDisabledCondition}
+            listStore={self.listStore}
+            onClose={onClose}
+            onConfirm={self.handleConfirm}
+            open={open}
+            overlayType={overlayType}
+            preSelectedItems={preSelectedItem ? [preSelectedItem] : undefined}
+            reloadOnOpen={reloadOnOpen}
+            title={title}
+        />
+    );
+}, {
+    defaultProps: {
         clearSelectionOnClose: false,
         disabledIds: [],
         excludedIds: [],
         overlayType: 'overlay',
-    };
+    },
+    setup(self) {
+        self.page = observable.box(1);
 
-    page: IObservableValue<number> = observable.box(1);
-    listStore: ListStore;
-    excludedIdsDisposer: () => void;
-    changeOptionsDisposer: () => any;
-    selectionDisposer: () => void;
+        self.handleConfirm = () => {
+            if (self.listStore.selections.length > 1) {
+                throw new Error(
+                    'The SingleListOverlay can only handle single selection.'
+                    + 'This should not happen and is likely a bug.'
+                );
+            }
 
-    constructor(props: Props) {
-        super(props);
+            self.props.onConfirm(self.listStore.selections[0]);
+        };
 
         const excludedIds = computed(
-            () => this.props.excludedIds.length ? this.props.excludedIds : undefined,
+            () => self.props.excludedIds.length ? self.props.excludedIds : undefined,
             {equals: comparer.structural}
         );
-        this.excludedIdsDisposer = excludedIds.observe(() => this.listStore.clear());
+        self.excludedIdsDisposer = excludedIds.observe(() => self.listStore.clear());
 
-        const {listKey, locale, metadataOptions, options, preSelectedItem, resourceKey} = this.props;
-        const observableOptions = {};
-        observableOptions.page = this.page;
-        observableOptions.excludedIds = excludedIds;
+        const {listKey, locale, metadataOptions, options, preSelectedItem, resourceKey} = self.props;
+        const observableOptions: ObservableOptions = {page: self.page, excludedIds};
 
         if (locale) {
             observableOptions.locale = locale;
         }
 
-        const initialSelectionIds = [];
+        const initialSelectionIds: Array<string | number> = [];
         if (preSelectedItem) {
             initialSelectionIds.push(preSelectedItem.id);
         }
-        this.listStore = new ListStore(
+        self.listStore = new ListStore(
             resourceKey,
             listKey,
             USER_SETTINGS_KEY,
@@ -77,20 +122,20 @@ class SingleListOverlay extends React.Component<Props> {
             initialSelectionIds
         );
 
-        this.changeOptionsDisposer = reaction(
-            () => this.props.options,
+        self.changeOptionsDisposer = reaction(
+            () => self.props.options,
             (options) => {
                 // reset liststore to reload whole tree instead of children of current active item
-                this.listStore.reset();
+                self.listStore.reset();
                 // set selected items as initialSelectionIds to expand them in case of a tree
-                this.listStore.initialSelectionIds = this.listStore.selectionIds;
-                this.listStore.options = {...this.listStore.options, ...options};
+                self.listStore.initialSelectionIds = self.listStore.selectionIds;
+                self.listStore.options = {...self.listStore.options, ...options};
             },
             {equals: comparer.structural}
         );
 
-        this.selectionDisposer = autorun(() => {
-            const {selections} = this.listStore;
+        self.selectionDisposer = autorun(() => {
+            const {selections} = self.listStore;
 
             if (selections.length <= 1) {
                 return;
@@ -102,64 +147,16 @@ class SingleListOverlay extends React.Component<Props> {
                 return;
             }
 
-            this.listStore.clearSelection();
-            this.listStore.select(selection);
+            self.listStore.clearSelection();
+            self.listStore.select(selection);
         });
-    }
-
-    componentWillUnmount() {
-        this.listStore.destroy();
-        this.excludedIdsDisposer();
-        this.changeOptionsDisposer();
-        this.selectionDisposer();
-    }
-
-    handleConfirm = () => {
-        if (this.listStore.selections.length > 1) {
-            throw new Error(
-                'The SingleListOverlay can only handle single selection.'
-                + 'This should not happen and is likely a bug.'
-            );
-        }
-
-        this.props.onConfirm(this.listStore.selections[0]);
-    };
-
-    render() {
-        const {
-            adapter,
-            allowActivateForDisabledItems,
-            clearSelectionOnClose,
-            confirmLoading,
-            disabledIds,
-            itemDisabledCondition,
-            onClose,
-            open,
-            overlayType,
-            preSelectedItem,
-            reloadOnOpen,
-            title,
-        } = this.props;
-
-        return (
-            <ListOverlay
-                adapter={adapter}
-                allowActivateForDisabledItems={allowActivateForDisabledItems}
-                clearSelectionOnClose={clearSelectionOnClose}
-                confirmLoading={confirmLoading}
-                disabledIds={disabledIds}
-                itemDisabledCondition={itemDisabledCondition}
-                listStore={this.listStore}
-                onClose={onClose}
-                onConfirm={this.handleConfirm}
-                open={open}
-                overlayType={overlayType}
-                preSelectedItems={preSelectedItem ? [preSelectedItem] : undefined}
-                reloadOnOpen={reloadOnOpen}
-                title={title}
-            />
-        );
-    }
-}
-
-export default SingleListOverlay;
+    },
+    methods: {
+        componentWillUnmount() {
+            this.listStore.destroy();
+            this.excludedIdsDisposer();
+            this.changeOptionsDisposer();
+            this.selectionDisposer();
+        },
+    },
+});

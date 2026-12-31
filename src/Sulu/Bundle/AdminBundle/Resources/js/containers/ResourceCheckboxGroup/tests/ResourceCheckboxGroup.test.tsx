@@ -9,7 +9,7 @@ jest.mock('../../../stores/ResourceListStore', () => jest.fn());
 jest.mock('../../../utils/Translator');
 
 function mockResourceListStore(data, loading = false) {
-    (ResourceListStore as any).mockImplementation(function() {
+    (ResourceListStore as any).mockImplementation(function(this: any) {
         this.loading = loading;
         this.data = data;
     });

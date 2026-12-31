@@ -2,6 +2,7 @@ import {act, fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {Requester} from 'sulu-admin-bundle/services';
 import CacheClearToolbarAction from '../CacheClearToolbarAction';
+import type {ReactNode} from 'react';
 
 jest.mock('sulu-admin-bundle/services/Requester', () => ({
     delete: jest.fn(),
@@ -13,7 +14,7 @@ beforeEach(() => {
     jest.clearAllMocks();
 });
 
-function openDialog(cacheClearToolbarAction: CacheClearToolbarAction, rerender: (node: React$Node) => void) {
+function openDialog(cacheClearToolbarAction: CacheClearToolbarAction, rerender: (node: ReactNode) => void) {
     const toolbarItemConfig = cacheClearToolbarAction.getToolbarItemConfig();
     toolbarItemConfig.onClick();
     rerender(cacheClearToolbarAction.getNode());
@@ -77,10 +78,10 @@ test('Call delete when dialog is confirmed', async() => {
     CacheClearToolbarAction.clearCacheEndpoint = '/cache';
 
     let resolveDelete = () => {};
-    const deletePromise = new Promise((resolve) => {
+    const deletePromise = new Promise<void>((resolve) => {
         resolveDelete = resolve;
     });
-    Requester.delete.mockReturnValue(deletePromise);
+    (Requester.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const {rerender} = render(cacheClearToolbarAction.getNode());
     openDialog(cacheClearToolbarAction, rerender);
@@ -110,10 +111,10 @@ test('Call delete when dialog is confirmed with query parameter', async() => {
     CacheClearToolbarAction.clearCacheEndpoint = '/cache';
 
     let resolveDelete = () => {};
-    const deletePromise = new Promise((resolve) => {
+    const deletePromise = new Promise<void>((resolve) => {
         resolveDelete = resolve;
     });
-    Requester.delete.mockReturnValue(deletePromise);
+    (Requester.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const {rerender} = render(cacheClearToolbarAction.getNode());
     openDialog(cacheClearToolbarAction, rerender);

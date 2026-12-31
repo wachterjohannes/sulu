@@ -105,7 +105,7 @@ test('Should pass props correctly to Renderer', () => {
         text: {label: 'Label', type: 'text_line', visible: true},
     };
     const formInspector = createFormInspector();
-    const router = new Router();
+    const router = new Router({} as any);
 
     renderFieldRenderer({
         data,

@@ -1,7 +1,7 @@
 import React from 'react';
-import {observer} from 'mobx-react';
 import debounce from 'debounce';
-import {action, observable, toJS} from 'mobx';
+import {action, extendObservable, toJS} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import {Overlay} from '../../components';
 import Snackbar from '../../components/Snackbar';
 import {Requester} from '../../services';
@@ -11,9 +11,10 @@ import translatorStyles from './translator.scss';
 import Input from './Input';
 import LanguageSelect from './LanguageSelect';
 import type {LanguageType} from './types';
+import type {ComponentType} from 'react';
 
 type Props = {
-    action?: React$ComponentType<Record<string, any>>,
+    action?: ComponentType<any>,
     actionProps?: Record<string, any>,
     contactEmail?: string | null | undefined,
     locale: string,
@@ -42,243 +43,265 @@ type Props = {
     webspaceKey?: string | null | undefined,
 };
 
+type Self = {
+    accountLimit: string | null | undefined,
+    handleClose: () => void,
+    handleConfirm: () => void,
+    handleContactAdminClick: () => void,
+    handleSnackbarCloseClick: () => void,
+    handleSourceLanguageChanged: (locale: string) => void,
+    handleSourceTextChanged: (text: string) => void,
+    handleTargetLanguageChanged: (locale: string) => void,
+    lastResponse: Record<string, any> | undefined,
+    loading: boolean,
+    props: Props,
+    snackbarMessage: { message: string, type: 'error' } | null | undefined,
+    sourceLanguage: string | undefined,
+    sourceSelectedOnce: boolean,
+    sourceText: string | undefined,
+    targetLanguage: string,
+    targetText: string,
+    translateText: () => void,
+};
+
 /**
  * @internal
  */
-@observer
-export default class Translator extends React.Component<Props> {
-    @observable snackbarMessage: { message: string, type: 'error' } | null | undefined = undefined;
-    @observable accountLimit: string | null | undefined = undefined;
-    @observable loading = false;
-    @observable sourceText = '';
-    @observable targetText = '';
-    @observable sourceLanguage = undefined;
-    @observable sourceSelectedOnce = false;
-    @observable targetLanguage = undefined;
-    @observable lastResponse = undefined;
+export default extendable(function Translator(props: Props, self: Self) {
+    const {accountLimit} = self;
+    const {
+        contactEmail,
+        type,
+        sourceLanguages,
+        suggestedLocales,
+        targetLanguages,
+        action: Action,
+        messages: {
+            allLanguages: allLanguagesMessage,
+            contactAdmin: contactAdminMessage,
+            title: titleMessage,
+            insert: insertMessage,
+            detected: detectedMessage,
+            searchLanguages: searchLanguagesMessage,
+            sourceLanguage: sourceLanguageMessage,
+            suggestedLanguages: suggestedLanguagesMessage,
+            targetLanguage: targetLanguageMessage,
+        },
+    } = props;
 
-    @action handleClose = () => {
-        const {onDialogClose} = this.props;
-
-        onDialogClose();
+    const languageSelectMessages = {
+        allLanguages: allLanguagesMessage,
+        searchLanguages: searchLanguagesMessage,
+        suggestedLanguages: suggestedLanguagesMessage,
     };
 
-    @action handleConfirm = () => {
-        const {
-            onConfirm,
-        } = this.props;
+    const actionNode = Action ? (
+        <Action
+            {...(props.actionProps || {})}
+            context={toJS(self.lastResponse)}
+            source="translator"
+        />
+    ) : null;
 
-        // We have to stop the propagation of the event to prevent the focus lose of the input / editor field
-        // @ts-ignore
-        event.stopPropagation();
+    return (
+        <Overlay
+            confirmDisabled={self.targetText === '' || !!self.accountLimit}
+            confirmLoading={self.loading}
+            confirmText={insertMessage}
+            onClose={self.handleClose}
+            onConfirm={self.handleConfirm}
+            onSnackbarCloseClick={self.handleSnackbarCloseClick}
+            open={true}
+            size="small"
+            snackbarMessage={self.snackbarMessage?.message}
+            snackbarType={self.snackbarMessage?.type}
+            title={titleMessage}
+        >
+            {actionNode}
 
-        onConfirm(this.targetText);
-    };
+            <div className={translatorStyles.translator}>
+                <div className={translatorStyles.column}>
+                    <div className={translatorStyles.select}>
+                        <LanguageSelect
+                            ariaLabel={sourceLanguageMessage}
+                            languages={sourceLanguages}
+                            messages={languageSelectMessages}
+                            onChange={self.handleSourceLanguageChanged}
+                            suffix={self.sourceSelectedOnce ? undefined : detectedMessage}
+                            suggestedLocales={suggestedLocales}
+                            value={self.sourceLanguage}
+                        />
+                    </div>
+                    <Input
+                        onChange={self.handleSourceTextChanged}
+                        text={self.sourceText || ''}
+                        type={type}
+                    />
+                </div>
+                <div className={translatorStyles.column}>
+                    <div className={translatorStyles.select}>
+                        <LanguageSelect
+                            ariaLabel={targetLanguageMessage}
+                            languages={targetLanguages}
+                            messages={languageSelectMessages}
+                            onChange={self.handleTargetLanguageChanged}
+                            suggestedLocales={suggestedLocales}
+                            value={self.targetLanguage}
+                        />
+                    </div>
+                    <Input
+                        text={self.targetText}
+                        type={type}
+                    />
+                </div>
+            </div>
+            {accountLimit &&
+                <div className={translatorStyles.accountLimit}>
+                    <Snackbar
+                        actions={contactEmail
+                            ? [{label: contactAdminMessage, onClick: self.handleContactAdminClick}]
+                            : undefined
+                        }
+                        message={translate(accountLimit + '_description')}
+                        title={translate(accountLimit)}
+                        type="error"
+                    />
+                </div>
+            }
+        </Overlay>
+    );
+}, {
+    methods: {
+        componentDidMount: action(function(this: Self) {
+            this.targetLanguage = this.props.locale;
+            this.sourceText = this.props.value;
 
-    @action handleSnackbarCloseClick = () => {
-        this.snackbarMessage = undefined;
-    };
+            this.translateText();
+        }),
+    },
+    setup(self) {
+        extendObservable(self, {
+            snackbarMessage: undefined,
+            accountLimit: undefined,
+            loading: false,
+            sourceText: '',
+            targetText: '',
+            sourceLanguage: undefined,
+            sourceSelectedOnce: false,
+            targetLanguage: undefined,
+            lastResponse: undefined,
+        });
 
-    @action componentDidMount() {
-        this.targetLanguage = this.props.locale;
-        this.sourceText = this.props.value;
+        self.handleClose = action(() => {
+            const {onDialogClose} = self.props;
 
-        this.translateText(this.sourceText);
-    }
+            onDialogClose();
+        });
 
-    @action handleSourceTextChanged = (text: string) => {
-        this.sourceText = text;
+        self.handleConfirm = action(() => {
+            const {
+                onConfirm,
+            } = self.props;
 
-        this.translateText(text);
-    };
+            // We have to stop the propagation of the event to prevent the focus lose of the input / editor field
+            window.event?.stopPropagation();
 
-    handleContactAdminClick = () => {
-        const {contactEmail} = this.props;
+            onConfirm(self.targetText);
+        });
 
-        if (contactEmail) {
-            window.location.href = 'mailto:' + contactEmail;
-        }
-    };
+        self.handleSnackbarCloseClick = action(() => {
+            self.snackbarMessage = undefined;
+        });
 
-    translateText = debounce(action(() => {
-        const {
-            url,
-            type,
-            resourceId,
-            resourceKey,
-            webspaceKey,
-            messages: {
-                errorTranslatingText: errorTranslatingTextMessage,
-            },
-        } = this.props;
+        self.handleSourceTextChanged = action((text: string) => {
+            self.sourceText = text;
 
-        if (this.accountLimit) {
-            return;
-        }
+            self.translateText();
+        });
 
-        this.loading = true;
-        this.lastResponse = undefined;
+        self.handleContactAdminClick = () => {
+            const {contactEmail} = self.props;
 
-        return Requester.post(
-            url,
-            {
-                text: this.sourceText,
-                sourceLanguage: this.sourceLanguage,
-                targetLanguage: this.targetLanguage,
+            if (contactEmail) {
+                window.location.href = 'mailto:' + contactEmail;
+            }
+        };
+
+        self.translateText = debounce(action(() => {
+            const {
+                url,
                 type,
                 resourceId,
                 resourceKey,
                 webspaceKey,
+                messages: {
+                    errorTranslatingText: errorTranslatingTextMessage,
+                },
+            } = self.props;
+
+            if (self.accountLimit) {
+                return;
             }
-        ).then(action((data: {
-            response: {
-                sourceLanguage: string,
-                targetLanguage: string,
-                text: string,
-            },
-        }) => {
-            this.loading = false;
-            this.targetText = data.response.text;
-            this.lastResponse = data;
 
-            this.targetLanguage = data.response.targetLanguage.toLowerCase();
-            this.sourceLanguage = data.response.sourceLanguage.toLowerCase();
+            self.loading = true;
+            self.lastResponse = undefined;
 
-            return data;
-        })).catch(action((error) => {
-            this.loading = false;
-            this.lastResponse = {error};
-
-            return readMessageKey(error).then(action((messageKey?: string | null | undefined) => {
-                if (messageKey && ACCOUNT_LIMIT_MESSAGE_KEYS.includes(messageKey)) {
-                    this.accountLimit = messageKey;
-
-                    return;
+            return Requester.post(
+                url,
+                {
+                    text: self.sourceText,
+                    sourceLanguage: self.sourceLanguage,
+                    targetLanguage: self.targetLanguage,
+                    type,
+                    resourceId,
+                    resourceKey,
+                    webspaceKey,
                 }
+            ).then(action((data: {
+                response: {
+                    sourceLanguage: string,
+                    targetLanguage: string,
+                    text: string,
+                },
+            }) => {
+                self.loading = false;
+                self.targetText = data.response.text;
+                self.lastResponse = data;
 
-                this.snackbarMessage = {
-                    message: errorTranslatingTextMessage,
-                    type: 'error',
-                };
+                self.targetLanguage = data.response.targetLanguage.toLowerCase();
+                self.sourceLanguage = data.response.sourceLanguage.toLowerCase();
+
+                return data;
+            })).catch(action((error) => {
+                self.loading = false;
+                self.lastResponse = {error};
+
+                return readMessageKey(error).then(action((messageKey?: string | null | undefined) => {
+                    if (messageKey && ACCOUNT_LIMIT_MESSAGE_KEYS.includes(messageKey)) {
+                        self.accountLimit = messageKey;
+
+                        return;
+                    }
+
+                    self.snackbarMessage = {
+                        message: errorTranslatingTextMessage,
+                        type: 'error',
+                    };
+                }));
             }));
-        }));
-    }), 500);
+        }), 500);
 
-    @action handleSourceLanguageChanged = (locale: string) => {
-        this.sourceLanguage = locale;
-        this.sourceSelectedOnce = true;
+        self.handleSourceLanguageChanged = action((locale: string) => {
+            self.sourceLanguage = locale;
+            self.sourceSelectedOnce = true;
 
-        this.translateText(this.sourceText);
-    };
+            self.translateText();
+        });
 
-    @action handleTargetLanguageChanged = (locale: string) => {
-        this.targetLanguage = locale;
+        self.handleTargetLanguageChanged = action((locale: string) => {
+            self.targetLanguage = locale;
 
-        this.translateText(this.sourceText);
-    };
-
-    render() {
-        const {accountLimit} = this;
-        const {
-            contactEmail,
-            type,
-            sourceLanguages,
-            suggestedLocales,
-            targetLanguages,
-            action: Action,
-            messages: {
-                allLanguages: allLanguagesMessage,
-                contactAdmin: contactAdminMessage,
-                title: titleMessage,
-                insert: insertMessage,
-                detected: detectedMessage,
-                searchLanguages: searchLanguagesMessage,
-                sourceLanguage: sourceLanguageMessage,
-                suggestedLanguages: suggestedLanguagesMessage,
-                targetLanguage: targetLanguageMessage,
-            },
-        } = this.props;
-
-        const languageSelectMessages = {
-            allLanguages: allLanguagesMessage,
-            searchLanguages: searchLanguagesMessage,
-            suggestedLanguages: suggestedLanguagesMessage,
-        };
-
-        const actionNode = Action ? (
-            <Action
-                {...(this.props.actionProps || {})}
-                context={toJS(this.lastResponse)}
-                source="translator"
-            />
-        ) : <React.Fragment />;
-
-        return (
-            <Overlay
-                confirmDisabled={this.targetText === '' || !!this.accountLimit}
-                confirmLoading={this.loading}
-                confirmText={insertMessage}
-                onClose={this.handleClose}
-                onConfirm={this.handleConfirm}
-                onSnackbarCloseClick={this.handleSnackbarCloseClick}
-                open={true}
-                size="small"
-                snackbarMessage={this.snackbarMessage?.message}
-                snackbarType={this.snackbarMessage?.type}
-                title={titleMessage}
-            >
-                {actionNode}
-
-                <div className={translatorStyles.translator}>
-                    <div className={translatorStyles.column}>
-                        <div className={translatorStyles.select}>
-                            <LanguageSelect
-                                ariaLabel={sourceLanguageMessage}
-                                languages={sourceLanguages}
-                                messages={languageSelectMessages}
-                                onChange={this.handleSourceLanguageChanged}
-                                suffix={this.sourceSelectedOnce ? undefined : detectedMessage}
-                                suggestedLocales={suggestedLocales}
-                                value={this.sourceLanguage}
-                            />
-                        </div>
-                        <Input
-                            onChange={this.handleSourceTextChanged}
-                            text={this.sourceText || ''}
-                            type={type}
-                        />
-                    </div>
-                    <div className={translatorStyles.column}>
-                        <div className={translatorStyles.select}>
-                            <LanguageSelect
-                                ariaLabel={targetLanguageMessage}
-                                languages={targetLanguages}
-                                messages={languageSelectMessages}
-                                onChange={this.handleTargetLanguageChanged}
-                                suggestedLocales={suggestedLocales}
-                                value={this.targetLanguage}
-                            />
-                        </div>
-                        <Input
-                            text={this.targetText}
-                            type={type}
-                        />
-                    </div>
-                </div>
-                {accountLimit &&
-                    <div className={translatorStyles.accountLimit}>
-                        <Snackbar
-                            actions={contactEmail
-                                ? [{label: contactAdminMessage, onClick: this.handleContactAdminClick}]
-                                : undefined
-                            }
-                            message={translate(accountLimit + '_description')}
-                            title={translate(accountLimit)}
-                            type="error"
-                        />
-                    </div>
-                }
-            </Overlay>
-        );
-    }
-}
+            self.translateText();
+        });
+    },
+});

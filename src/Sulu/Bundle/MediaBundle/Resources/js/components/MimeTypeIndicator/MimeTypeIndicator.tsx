@@ -1,7 +1,9 @@
 import React from 'react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Icon} from 'sulu-admin-bundle/components';
 import MimeTypeMapper from './MimeTypeMapper';
 import mimeTypeIndicatorStyles from './mimeTypeIndicator.scss';
+import type {CSSProperties} from 'react';
 
 type Props = {
     height?: number,
@@ -10,43 +12,35 @@ type Props = {
     width?: number,
 };
 
-export default class MimeTypeIndicator extends React.PureComponent<Props> {
-    static defaultProps = {
-        iconSize: 52,
+export default extendable(function MimeTypeIndicator({height, iconSize, mimeType, width}: Props) {
+    const {
+        icon,
+        backgroundColor,
+    } = MimeTypeMapper.get(mimeType);
+    const mimeTypeStyles: CSSProperties = {
+        color: '#fff',
+        fontSize: iconSize,
+        backgroundColor,
     };
 
-    render() {
-        const {
-            width,
-            height,
-            iconSize,
-            mimeType,
-        } = this.props;
-        const {
-            icon,
-            backgroundColor,
-        } = MimeTypeMapper.get(mimeType);
-        const mimeTypeStyles = {};
-
-        mimeTypeStyles.color = '#fff';
-        mimeTypeStyles.fontSize = iconSize;
-        mimeTypeStyles.backgroundColor = backgroundColor;
-
-        if (width) {
-            mimeTypeStyles.width = width;
-        }
-
-        if (height) {
-            mimeTypeStyles.height = height;
-        }
-
-        return (
-            <div
-                className={mimeTypeIndicatorStyles.mimeTypeIndicator}
-                style={mimeTypeStyles}
-            >
-                <Icon name={icon} />
-            </div>
-        );
+    if (width) {
+        mimeTypeStyles.width = width;
     }
-}
+
+    if (height) {
+        mimeTypeStyles.height = height;
+    }
+
+    return (
+        <div
+            className={mimeTypeIndicatorStyles.mimeTypeIndicator}
+            style={mimeTypeStyles}
+        >
+            <Icon name={icon} />
+        </div>
+    );
+}, {
+    defaultProps: {
+        iconSize: 52,
+    },
+});

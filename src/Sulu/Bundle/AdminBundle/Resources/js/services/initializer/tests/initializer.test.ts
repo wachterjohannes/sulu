@@ -55,7 +55,7 @@ test('Should initialize when everything works', () => {
     const configPromise = Promise.resolve(configData);
     const routePromise = Promise.resolve(routeData);
 
-    Requester.get.mockImplementation((key) => {
+    (Requester.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'translations_url?locale=en':
                 return translationPromise;
@@ -101,7 +101,7 @@ test('Should initialize and return bundle names', () => {
     const configPromise = Promise.resolve(configData);
     const routePromise = Promise.resolve(routeData);
 
-    Requester.get.mockImplementation((key) => {
+    (Requester.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'translations_url?locale=en':
                 return translationPromise;
@@ -129,7 +129,7 @@ test('Should only initialize translations if no user is logged in', () => {
     };
     const translationPromise = Promise.resolve(translationData);
 
-    Requester.get.mockImplementation((key) => {
+    (Requester.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'translations_url?locale=en':
                 return translationPromise;
@@ -176,7 +176,7 @@ test('Should not reinitialize everything when it was already initialized', () =>
     const configPromise = Promise.resolve(configData);
     const routePromise = Promise.resolve(routeData);
 
-    Requester.get.mockImplementation((key) => {
+    (Requester.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'translations_url?locale=en':
                 return translationPromise;
@@ -212,7 +212,7 @@ test('Should not crash when the config request throws an 401 error', () => {
     const configPromise = Promise.reject({status: 401});
     const routePromise = Promise.resolve();
 
-    Requester.get.mockImplementation((key) => {
+    (Requester.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'translations_url?locale=en':
                 return translationPromise;

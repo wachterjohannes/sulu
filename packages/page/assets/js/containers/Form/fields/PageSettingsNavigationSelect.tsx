@@ -1,45 +1,49 @@
 import React from 'react';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {MultiSelect} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import webspaceStore from '../../../stores/webspaceStore';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
+import type {Webspace} from '../../../stores/webspaceStore/types';
 
-@observer
-class PageSettingsNavigationSelect extends React.Component<FieldTypeProps<Array<string | number>>> {
-    @computed get webspace() {
-        const {formInspector} = this.props;
+type Self = {
+    get webspace(): Webspace,
+    handleChange: (value: Array<string | number>) => void,
+};
 
-        return webspaceStore.getWebspace(formInspector.options.webspace);
-    }
+export default extendable(function PageSettingsNavigationSelect({
+    disabled,
+    value,
+}: FieldTypeProps<Array<string | number>>, self: Self) {
+    return (
+        <MultiSelect
+            allSelectedText={translate('sulu_page.all_navigations')}
+            disabled={!!disabled}
+            noneSelectedText={translate('sulu_page.no_navigation')}
+            onChange={self.handleChange}
+            values={value || []}
+        >
+            {self.webspace.navigations.map(({key, title}) => (
+                <MultiSelect.Option key={key} value={key}>
+                    {title}
+                </MultiSelect.Option>
+            ))}
+        </MultiSelect>
+    );
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
 
-    handleChange = (value: Array<string | number>) => {
-        const {onChange, onFinish} = this.props;
+            onChange(value);
+            onFinish();
+        };
+    },
+    methods: {
+        get webspace(): Webspace {
+            const {formInspector} = this.props;
 
-        onChange(value);
-        onFinish();
-    };
-
-    render() {
-        const {disabled, value} = this.props;
-
-        return (
-            <MultiSelect
-                allSelectedText={translate('sulu_page.all_navigations')}
-                disabled={!!disabled}
-                noneSelectedText={translate('sulu_page.no_navigation')}
-                onChange={this.handleChange}
-                values={value || []}
-            >
-                {this.webspace.navigations.map(({key, title}) => (
-                    <MultiSelect.Option key={key} value={key}>
-                        {title}
-                    </MultiSelect.Option>
-                ))}
-            </MultiSelect>
-        );
-    }
-}
-
-export default PageSettingsNavigationSelect;
+            return webspaceStore.getWebspace(formInspector.options.webspace);
+        },
+    },
+});

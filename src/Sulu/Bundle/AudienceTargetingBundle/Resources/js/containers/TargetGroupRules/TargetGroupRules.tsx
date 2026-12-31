@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Button, ButtonGroup, Table} from 'sulu-admin-bundle/components';
 import {translate} from 'sulu-admin-bundle/utils';
 import ruleRegistry from './registries/ruleRegistry';
@@ -14,135 +14,152 @@ type Props = {
     value: Array<Rule>,
 };
 
-@observer
-class TargetGroupRules extends React.Component<Props> {
-    @observable showOverlay: boolean = false;
-    @observable ruleIndex: number | undefined = undefined;
-    @observable selectedIndices: Array<number> = [];
+type Self = {
+    showOverlay: boolean,
+    ruleIndex: number | undefined,
+    selectedIndices: Array<number>,
+    handlePlusButtonClick: () => void,
+    handleOverlayClose: () => void,
+    handleOverlayConfirm: (rule: Rule) => void,
+    handleRemoveButtonClick: () => void,
+    handleAllSelectionChange: (checked?: boolean | null | undefined) => void,
+    handleSelectionChange: (id: number, checked?: boolean | null | undefined) => void,
+    handleEditClick: (rowId: string | number, index: number) => void,
+};
 
-    @action handlePlusButtonClick = () => {
-        this.showOverlay = true;
-        this.ruleIndex = undefined;
-    };
+const TargetGroupRules = extendable(function TargetGroupRules({value}: Props, self: Self) {
+    const {ruleIndex} = self;
+    return (
+        <Fragment>
+            <div className={targetGroupRulesStyles.buttons}>
+                <ButtonGroup>
+                    <Button icon="su-plus" onClick={self.handlePlusButtonClick} />
+                    <Button
+                        disabled={self.selectedIndices.length === 0}
+                        icon="su-trash-alt"
+                        onClick={self.handleRemoveButtonClick}
+                    />
+                </ButtonGroup>
+            </div>
+            <Table
+                buttons={[
+                    {icon: 'su-pen', onClick: self.handleEditClick},
+                ]}
+                onAllSelectionChange={self.handleAllSelectionChange}
+                onRowSelectionChange={self.handleSelectionChange}
+                selectMode="multiple"
+            >
+                <Table.Header>
+                    <Table.HeaderCell>
+                        {translate('sulu_admin.title')}
+                    </Table.HeaderCell>
+                    <Table.HeaderCell>
+                        {translate('sulu_audience_targeting.assigned_at')}
+                    </Table.HeaderCell>
+                    <Table.HeaderCell>
+                        {translate('sulu_audience_targeting.conditions')}
+                    </Table.HeaderCell>
+                </Table.Header>
+                <Table.Body>
+                    {value.map((rule, index) => (
+                        <Table.Row key={index} selected={self.selectedIndices.includes(index)}>
+                            <Table.Cell>{rule.title}</Table.Cell>
+                            <Table.Cell>{getFrequencyTranslation(rule.frequency)}</Table.Cell>
+                            <Table.Cell>
+                                {rule.conditions
+                                    .map(
+                                        (condition) => condition.type
+                                            ? ruleRegistry.get(condition.type).name
+                                            : undefined
+                                    )
+                                    .filter((conditionType) => conditionType)
+                                    .join(' & ')
+                                }
+                            </Table.Cell>
+                        </Table.Row>
+                    ))}
+                </Table.Body>
+            </Table>
+            <RuleOverlay
+                onClose={self.handleOverlayClose}
+                onConfirm={self.handleOverlayConfirm}
+                open={self.showOverlay}
+                value={ruleIndex !== undefined ? value[ruleIndex] : undefined}
+            />
+        </Fragment>
+    );
+}, {
+    setup(self) {
+        self.handlePlusButtonClick = action(() => {
+            self.showOverlay = true;
+            self.ruleIndex = undefined;
+        });
 
-    @action handleOverlayClose = () => {
-        this.showOverlay = false;
-        this.ruleIndex = undefined;
-    };
+        self.handleOverlayClose = action(() => {
+            self.showOverlay = false;
+            self.ruleIndex = undefined;
+        });
 
-    @action handleOverlayConfirm = (rule: Rule) => {
-        const {onChange, value = []} = this.props;
+        self.handleOverlayConfirm = action((rule) => {
+            const {onChange, value = []} = self.props;
 
-        if (this.ruleIndex === undefined) {
-            onChange([...value, rule]);
-        } else {
-            const newValue = [...value];
-            newValue.splice(this.ruleIndex, 1, rule);
-            onChange(newValue);
-        }
+            if (self.ruleIndex === undefined) {
+                onChange([...value, rule]);
+            } else {
+                const newValue = [...value];
+                newValue.splice(self.ruleIndex, 1, rule);
+                onChange(newValue);
+            }
 
-        this.showOverlay = false;
-        this.ruleIndex = undefined;
-    };
+            self.showOverlay = false;
+            self.ruleIndex = undefined;
+        });
 
-    @action handleRemoveButtonClick = () => {
-        const {onChange, value = []} = this.props;
-        onChange(value.filter((rule, index) => !this.selectedIndices.includes(index)));
-        this.selectedIndices.splice(0, this.selectedIndices.length);
-    };
+        self.handleRemoveButtonClick = action(() => {
+            const {onChange, value = []} = self.props;
+            onChange(value.filter((rule, index) => !self.selectedIndices.includes(index)));
+            self.selectedIndices.splice(0, self.selectedIndices.length);
+        });
 
-    @action handleAllSelectionChange = (checked?: boolean | null | undefined) => {
-        if (!checked) {
-            this.selectedIndices.splice(0, this.selectedIndices.length);
-        } else {
-            const {value} = this.props;
-            value.forEach((rule, index) => {
-                if (!this.selectedIndices.includes(index)) {
-                    this.selectedIndices.push(index);
-                }
-            });
-        }
-    };
+        self.handleAllSelectionChange = action((checked) => {
+            if (!checked) {
+                self.selectedIndices.splice(0, self.selectedIndices.length);
+            } else {
+                const {value} = self.props;
+                value.forEach((rule, index) => {
+                    if (!self.selectedIndices.includes(index)) {
+                        self.selectedIndices.push(index);
+                    }
+                });
+            }
+        });
 
-    @action handleSelectionChange = (id: number, checked?: boolean | null | undefined) => {
-        if (checked && !this.selectedIndices.includes(id)) {
-            this.selectedIndices.push(id);
-        }
+        self.handleSelectionChange = action((id, checked) => {
+            if (checked && !self.selectedIndices.includes(id)) {
+                self.selectedIndices.push(id);
+            }
 
-        if (!checked && this.selectedIndices.includes(id)) {
-            this.selectedIndices.splice(this.selectedIndices.findIndex((value) => value === id), 1);
-        }
-    };
+            if (!checked && self.selectedIndices.includes(id)) {
+                self.selectedIndices.splice(self.selectedIndices.findIndex((value) => value === id), 1);
+            }
+        });
 
-    @action handleEditClick = (rowId: string | number, index: number) => {
-        this.ruleIndex = index;
-        this.showOverlay = true;
-    };
+        self.handleEditClick = action((rowId, index) => {
+            self.ruleIndex = index;
+            self.showOverlay = true;
+        });
+    },
+    methods: {
+        showOverlay: false,
+        ruleIndex: undefined,
+        selectedIndices: [],
+    },
+});
 
-    render() {
-        const {ruleIndex} = this;
-        const {value} = this.props;
-
-        return (
-            <Fragment>
-                <div className={targetGroupRulesStyles.buttons}>
-                    <ButtonGroup>
-                        <Button icon="su-plus" onClick={this.handlePlusButtonClick} />
-                        <Button
-                            disabled={this.selectedIndices.length === 0}
-                            icon="su-trash-alt"
-                            onClick={this.handleRemoveButtonClick}
-                        />
-                    </ButtonGroup>
-                </div>
-                <Table
-                    buttons={[
-                        {icon: 'su-pen', onClick: this.handleEditClick},
-                    ]}
-                    onAllSelectionChange={this.handleAllSelectionChange}
-                    onRowSelectionChange={this.handleSelectionChange}
-                    selectMode="multiple"
-                >
-                    <Table.Header>
-                        <Table.HeaderCell>
-                            {translate('sulu_admin.title')}
-                        </Table.HeaderCell>
-                        <Table.HeaderCell>
-                            {translate('sulu_audience_targeting.assigned_at')}
-                        </Table.HeaderCell>
-                        <Table.HeaderCell>
-                            {translate('sulu_audience_targeting.conditions')}
-                        </Table.HeaderCell>
-                    </Table.Header>
-                    <Table.Body>
-                        {value.map((rule, index) => (
-                            <Table.Row key={index} selected={this.selectedIndices.includes(index)}>
-                                <Table.Cell>{rule.title}</Table.Cell>
-                                <Table.Cell>{getFrequencyTranslation(rule.frequency)}</Table.Cell>
-                                <Table.Cell>
-                                    {rule.conditions
-                                        .map(
-                                            (condition) => condition.type
-                                                ? ruleRegistry.get(condition.type).name
-                                                : undefined
-                                        )
-                                        .filter((conditionType) => conditionType)
-                                        .join(' & ')
-                                    }
-                                </Table.Cell>
-                            </Table.Row>
-                        ))}
-                    </Table.Body>
-                </Table>
-                <RuleOverlay
-                    onClose={this.handleOverlayClose}
-                    onConfirm={this.handleOverlayConfirm}
-                    open={this.showOverlay}
-                    value={ruleIndex !== undefined ? value[ruleIndex] : undefined}
-                />
-            </Fragment>
-        );
-    }
-}
+decorate(TargetGroupRules, {
+    showOverlay: observable,
+    ruleIndex: observable,
+    selectedIndices: observable,
+});
 
 export default TargetGroupRules;

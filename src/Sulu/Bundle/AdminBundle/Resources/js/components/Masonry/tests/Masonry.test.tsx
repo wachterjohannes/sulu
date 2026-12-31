@@ -23,3 +23,16 @@ test('Render a Masonry container with items', () => {
     );
     expect(container).toMatchSnapshot();
 });
+
+test('Subclasses can override members', () => {
+    const updateSpy = jest.fn();
+    class CustomMasonry extends Masonry {
+        handleChildrenUpdates = updateSpy;
+    }
+
+    const {rerender} = render(<CustomMasonry><div key="1" /></CustomMasonry>);
+    expect(updateSpy).not.toHaveBeenCalled();
+
+    rerender(<CustomMasonry><div key="1" /><div key="2" /></CustomMasonry>);
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+});

@@ -214,3 +214,26 @@ test('Events should be called correctly', async() => {
     await user.click(screen.getByTestId('backdrop'));
     expect(handleClose).toHaveBeenCalledTimes(2);
 });
+
+test('An extension should be able to override a method', () => {
+    const cloneSpy = jest.fn();
+
+    const ExtendedArrowMenu = class extends (ArrowMenu as any) {
+        cloneAction(action: any) {
+            cloneSpy(action.props.children);
+
+            return super.cloneAction(action);
+        }
+    } as unknown as typeof ArrowMenu;
+
+    render(
+        <ExtendedArrowMenu anchorElement={<button type="button">Nice button</button>} open={true}>
+            <ArrowMenu.Section>
+                <ArrowMenu.Action onClick={jest.fn()}>Test Action</ArrowMenu.Action>
+            </ArrowMenu.Section>
+        </ExtendedArrowMenu>
+    );
+
+    expect(cloneSpy).toHaveBeenCalledWith('Test Action');
+    expect(screen.getByText('Test Action')).toBeInTheDocument();
+});

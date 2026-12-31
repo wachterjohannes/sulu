@@ -76,8 +76,7 @@ export default class SchemaFormStoreDecorator implements FormStoreInterface {
         when(
             () => !!this.innerFormStore,
             (): void => {
-                // @ts-ignore
-                this.innerFormStore.dirty = dirty;
+                (this.innerFormStore as FormStoreInterface).dirty = dirty;
             }
         );
     }
@@ -199,8 +198,7 @@ export default class SchemaFormStoreDecorator implements FormStoreInterface {
         when(
             () => !!this.innerFormStore,
             (): void => {
-                // @ts-ignore
-                this.innerFormStore.loading = loading;
+                (this.innerFormStore as {loading: boolean}).loading = loading;
             }
         );
     }
@@ -272,10 +270,10 @@ export default class SchemaFormStoreDecorator implements FormStoreInterface {
 
         // the setType method was removed from the FormStoreInterface
         // we still want to call it to keep backwards compatibility if it is defined
-        // @ts-ignore
-        if (this.innerFormStore && typeof this.innerFormStore.setType === 'function') {
-            // @ts-ignore
-            return this.innerFormStore.setType(type);
+        const formStore: (FormStoreInterface & {setType?: (type: string) => void}) | null | undefined
+            = this.innerFormStore;
+        if (formStore && typeof formStore.setType === 'function') {
+            return formStore.setType(type);
         }
     }
 
@@ -290,10 +288,10 @@ export default class SchemaFormStoreDecorator implements FormStoreInterface {
 
         // the setMultiple method was removed from the FormStoreInterface
         // we still want to call it to keep backwards compatibility if it is defined
-        // @ts-ignore
-        if (this.innerFormStore && typeof this.innerFormStore.setMultiple === 'function') {
-            // @ts-ignore
-            this.innerFormStore.setMultiple(data);
+        const formStore: (FormStoreInterface & {setMultiple?: (data: Record<string, any>) => void}) | null | undefined
+            = this.innerFormStore;
+        if (formStore && typeof formStore.setMultiple === 'function') {
+            formStore.setMultiple(data);
         }
     }
 }

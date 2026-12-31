@@ -39,8 +39,28 @@ test('Clicking on a clickable breadcrumb part should call a handler', async() =>
         </Breadcrumb>
     );
 
-    const item = screen.queryByText('Crumb 2');
+    const item = screen.getByText('Crumb 2');
     await user.click(item);
 
     expect(clickSpy).toHaveBeenCalledWith(testValue);
+});
+
+test('An extension should be able to override a handler', async() => {
+    const user = userEvent.setup();
+    const clickSpy = jest.fn();
+
+    const ExtendedBreadcrumb = class extends (Breadcrumb as any) {
+        handleItemClick = clickSpy;
+    } as unknown as typeof Breadcrumb;
+
+    render(
+        <ExtendedBreadcrumb>
+            <Breadcrumb.Item value={1}>Crumb 1</Breadcrumb.Item>
+            <Breadcrumb.Item>Crumb 2</Breadcrumb.Item>
+        </ExtendedBreadcrumb>
+    );
+
+    await user.click(screen.getByText('Crumb 1'));
+
+    expect(clickSpy).toHaveBeenCalledWith(1);
 });

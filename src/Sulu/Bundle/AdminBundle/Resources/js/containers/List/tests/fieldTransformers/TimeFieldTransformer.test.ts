@@ -1,3 +1,4 @@
+/** @jest-environment ./tests/js/viennaEnvironment.js */
 import log from 'loglevel';
 import moment from 'moment-timezone';
 import TimeFieldTransformer from '../../fieldTransformers/TimeFieldTransformer';

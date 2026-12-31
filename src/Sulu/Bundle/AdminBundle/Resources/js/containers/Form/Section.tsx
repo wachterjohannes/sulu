@@ -1,11 +1,10 @@
 import React from 'react';
-import {computed} from 'mobx';
-import {observer} from 'mobx-react';
+import {computed, decorate} from 'mobx';
 import jexl from 'jexl';
+import {extendable} from '../../compat/extendable';
 import Form from '../../components/Form';
 import conditionDataProviderRegistry from './registries/conditionDataProviderRegistry';
 import FormInspector from './FormInspector';
-import Field from './Field';
 import type {ReactNode} from 'react';
 import type {SchemaEntry} from './types';
 
@@ -18,43 +17,52 @@ type Props = {
     schema: SchemaEntry,
 };
 
-@observer
-class Section extends React.Component<Props> {
-    @computed get conditionData() {
-        const {data, dataPath, formInspector} = this.props;
-
-        return conditionDataProviderRegistry.getAll().reduce(
-            function(data, conditionDataProvider) {
-                return {...data, ...conditionDataProvider(data, dataPath, formInspector)};
-            },
-            {...data}
-        );
-    }
-
-    @computed get visible() {
-        const {schema} = this.props;
-
-        if (!schema.visibleCondition) {
-            return true;
-        }
-
-        return jexl.evalSync(schema.visibleCondition, this.conditionData);
-    }
-
-    render() {
-        if (!this.visible) {
-            return null;
-        }
-
-        const {children, name, schema} = this.props;
-        const {colSpan, label} = schema;
-
-        return (
-            <Form.Section colSpan={colSpan} key={name} label={label}>
-                {children}
-            </Form.Section>
-        );
-    }
+interface SectionSelf {
+    readonly conditionData: Record<string, any>,
+    readonly visible: boolean,
 }
+
+const Section = extendable(function Section(props: Props, self: SectionSelf) {
+    if (!self.visible) {
+        return null;
+    }
+
+    const {children, name, schema} = props;
+    const {colSpan, label} = schema;
+
+    return (
+        <Form.Section colSpan={colSpan} key={name} label={label}>
+            {children}
+        </Form.Section>
+    );
+}, {
+    methods: {
+        get conditionData(): Record<string, any> {
+            const {data, dataPath, formInspector} = this.props;
+
+            return conditionDataProviderRegistry.getAll().reduce(
+                function(data, conditionDataProvider) {
+                    return {...data, ...conditionDataProvider(data, dataPath, formInspector)};
+                },
+                {...data}
+            );
+        },
+
+        get visible(): boolean {
+            const {schema} = this.props;
+
+            if (!schema.visibleCondition) {
+                return true;
+            }
+
+            return jexl.evalSync(schema.visibleCondition, this.conditionData);
+        },
+    },
+});
+
+decorate(Section, {
+    conditionData: computed,
+    visible: computed,
+});
 
 export default Section;

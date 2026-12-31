@@ -16,7 +16,7 @@ jest.mock('sulu-admin-bundle/stores', () => ({
 
 jest.mock('sulu-admin-bundle/utils/Translator');
 
-function renderFocusPointOverlay(props: Record<string, any> = {}) {
+function renderFocusPointOverlay(props: any = {}) {
     return render(
         <FocusPointOverlay
             onClose={jest.fn()}
@@ -153,7 +153,7 @@ test('Should save the focus point when confirm button is clicked', async() => {
     };
 
     const savePromise = Promise.resolve({});
-    resourceStore.save.mockReturnValue(savePromise);
+    (resourceStore.save as jest.Mock).mockReturnValue(savePromise);
 
     const {baseElement, rerender} = renderFocusPointOverlay({onConfirm: confirmSpy, resourceStore});
 
@@ -184,4 +184,26 @@ test('Should save the focus point when confirm button is clicked', async() => {
     expect(resourceStore.set).toHaveBeenCalledWith('focusPointX', 0);
     expect(resourceStore.set).toHaveBeenCalledWith('focusPointY', 2);
     expect(confirmSpy).toHaveBeenCalled();
+});
+
+test('Should call a member overridden by a subclass of FocusPointOverlay', async() => {
+    const user = userEvent.setup();
+    const resourceStore = new ResourceStore('media');
+    resourceStore.data = {focusPointX: 2, focusPointY: 1};
+    const spy = jest.fn();
+    class CustomFocusPointOverlay extends FocusPointOverlay {
+        handleClose = spy;
+    }
+
+    render(
+        <CustomFocusPointOverlay
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+            resourceStore={resourceStore}
+        />
+    );
+    await user.click(screen.getByRole('button', {name: 'su-times'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Input from '../Input';
 
 type Props = {
@@ -12,47 +13,49 @@ type Props = {
     value: string | null | undefined,
 };
 
-export default class Phone extends React.PureComponent<Props> {
-    static defaultProps = {
+interface PhoneSelf {
+    handleIconClick: () => void,
+    props: Props,
+}
+
+export default extendable(function Phone({
+    id,
+    valid,
+    disabled,
+    name,
+    placeholder,
+    onBlur,
+    onChange,
+    value,
+}: Props, self: PhoneSelf) {
+    return (
+        <Input
+            disabled={disabled}
+            icon="su-phone"
+            id={id}
+            name={name}
+            onBlur={onBlur}
+            onChange={onChange}
+            onIconClick={(value && value.length > 1) ? self.handleIconClick : undefined}
+            placeholder={placeholder}
+            type="tel"
+            valid={valid}
+            value={value}
+        />
+    );
+}, {
+    defaultProps: {
         disabled: false,
         valid: true,
-    };
+    },
+    setup(self) {
+        self.handleIconClick = () => {
+            const {value} = self.props;
+            if (!value) {
+                return;
+            }
 
-    handleIconClick = () => {
-        const {value} = this.props;
-        if (!value) {
-            return;
-        }
-
-        window.location.assign('tel:' + value);
-    };
-
-    render() {
-        const {
-            id,
-            valid,
-            disabled,
-            name,
-            placeholder,
-            onBlur,
-            onChange,
-            value,
-        } = this.props;
-
-        return (
-            <Input
-                disabled={disabled}
-                icon="su-phone"
-                id={id}
-                name={name}
-                onBlur={onBlur}
-                onChange={onChange}
-                onIconClick={(value && value.length > 1) ? this.handleIconClick : undefined}
-                placeholder={placeholder}
-                type="tel"
-                valid={valid}
-                value={value}
-            />
-        );
-    }
-}
+            window.location.assign('tel:' + value);
+        };
+    },
+});

@@ -28,9 +28,9 @@ test('Should create new BadgeStore', async() => {
     const router = new Router({});
 
     const promise = Promise.resolve({data: 'foo'});
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
-    SymfonyRouting.generate.mockReturnValue('badge-url');
+    jest.mocked(SymfonyRouting.generate).mockReturnValue('badge-url');
 
     const {unmount} = render(
         <Badge
@@ -67,9 +67,9 @@ test('Should pass correct props to badge component', async() => {
     const router = new Router({});
 
     const promise = Promise.resolve('hello');
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
-    SymfonyRouting.generate.mockReturnValue('badge-url');
+    jest.mocked(SymfonyRouting.generate).mockReturnValue('badge-url');
 
     render(
         <Badge
@@ -95,9 +95,9 @@ test('Should not render Badge component if visibleCondition fails', async() => {
     const router = new Router({});
 
     const promise = Promise.resolve({data: 0});
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
-    SymfonyRouting.generate.mockReturnValue('badge-url');
+    jest.mocked(SymfonyRouting.generate).mockReturnValue('badge-url');
 
     render(
         <Badge
@@ -119,4 +119,32 @@ test('Should not render Badge component if visibleCondition fails', async() => {
     await waitFor(() => expect(promise).resolves.toEqual({data: 0}));
 
     expect(screen.queryByText('0')).not.toBeInTheDocument();
+});
+
+test('Should use "badgeVisible" overridden by a subclass', async() => {
+    const promise = Promise.resolve({data: 'foo'});
+    (Requester.get as jest.Mock).mockReturnValue(promise);
+    Requester.handleResponseHooks = [];
+    jest.mocked(SymfonyRouting.generate).mockReturnValue('badge-url');
+
+    const spy = jest.fn().mockReturnValue(false);
+    class ExtendedBadge extends Badge {}
+    Object.defineProperty(ExtendedBadge.prototype, 'badgeVisible', {get: spy});
+
+    render(
+        <ExtendedBadge
+            dataPath="/data"
+            requestParameters={{}}
+            routeName="foo"
+            router={new Router({})}
+            routerAttributesToRequest={{}}
+            tabViewRoute={tabViewRoute}
+            visibleCondition={null}
+        />
+    );
+
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    await promise;
+
+    expect(screen.queryByText('foo')).not.toBeInTheDocument();
 });

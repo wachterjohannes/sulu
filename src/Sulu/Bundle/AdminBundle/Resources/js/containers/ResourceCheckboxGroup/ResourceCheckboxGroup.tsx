@@ -1,7 +1,7 @@
 import React from 'react';
-import {observable, action} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
 import equals from 'fast-deep-equal';
+import {extendableGeneric} from '../../compat/extendable';
 import Checkbox, {CheckboxGroup} from '../../components/Checkbox';
 import ResourceListStore from '../../stores/ResourceListStore';
 import Loader from '../../components/Loader';
@@ -16,82 +16,90 @@ type Props<T extends string | number> = {
     values: Array<T>,
 };
 
-@observer
-class ResourceCheckboxGroup<T extends string | number> extends React.Component<Props<T>> {
-    static defaultProps = {
+interface ResourceCheckboxGroupSelf<T extends string | number> {
+    resourceListStore: ResourceListStore,
+    createResourceListStore: () => void,
+    handleChange: (values: Array<T>) => void,
+}
+
+const ResourceCheckboxGroup = extendableGeneric(function ResourceCheckboxGroup<T extends string | number>(
+    props: Props<T>,
+    ...[self]: Array<ResourceCheckboxGroupSelf<T>>
+) {
+    const {
+        disabled,
+        displayProperty,
+        idProperty,
+        values,
+    } = props;
+
+    if (self.resourceListStore.loading || !self.resourceListStore.data) {
+        return <Loader size={30} />;
+    }
+
+    return (
+        <CheckboxGroup
+            disabled={disabled}
+            onChange={self.handleChange}
+            values={values}
+        >
+            {self.resourceListStore.data.map((object, index) => (
+                <Checkbox key={index} value={object[idProperty]}>
+                    {object[displayProperty]}
+                </Checkbox>
+            ))}
+        </CheckboxGroup>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         idProperty: 'id',
         requestParameters: {},
         values: [],
-    };
+    },
+    setup(self) {
+        self.createResourceListStore = action(() => {
+            const {
+                resourceKey,
+                requestParameters,
+            } = self.props;
 
-    @observable resourceListStore: ResourceListStore;
-
-    constructor(props: Props<T>) {
-        super(props);
-
-        this.createResourceListStore();
-    }
-
-    componentDidUpdate(prevProps: Props<T>) {
-        const {
-            resourceKey,
-            requestParameters,
-        } = this.props;
-
-        if (!equals(prevProps.requestParameters, requestParameters) || prevProps.resourceKey !== resourceKey) {
-            this.createResourceListStore();
-        }
-    }
-
-    @action createResourceListStore = () => {
-        const {
-            resourceKey,
-            requestParameters,
-        } = this.props;
-
-        this.resourceListStore = new ResourceListStore(resourceKey, requestParameters);
-    };
-
-    handleChange: (arg0: Array<T>) => void = (values) => {
-        const {
-            onChange,
-            idProperty,
-        } = this.props;
-
-        const valueObjects = this.resourceListStore.data.filter((dataValue) => {
-            return values.includes(dataValue[idProperty]);
+            self.resourceListStore = new ResourceListStore(resourceKey, requestParameters);
         });
 
-        onChange(values, valueObjects);
-    };
+        self.handleChange = (values) => {
+            const {
+                onChange,
+                idProperty,
+            } = self.props;
 
-    render() {
-        const {
-            disabled,
-            displayProperty,
-            idProperty,
-            values,
-        } = this.props;
+            const valueObjects = self.resourceListStore.data.filter((dataValue) => {
+                return values.includes(dataValue[idProperty]);
+            });
 
-        if (this.resourceListStore.loading || !this.resourceListStore.data) {
-            return <Loader size={30} />;
-        }
+            onChange(values, valueObjects);
+        };
 
-        return (
-            <CheckboxGroup
-                disabled={disabled}
-                onChange={this.handleChange}
-                values={values}
-            >
-                {this.resourceListStore.data.map((object, index) => (
-                    <Checkbox key={index} value={object[idProperty]}>
-                        {object[displayProperty]}
-                    </Checkbox>
-                ))}
-            </CheckboxGroup>
-        );
-    }
-}
+        self.createResourceListStore();
+    },
+    methods: {
+        resourceListStore: undefined,
+
+        componentDidUpdate(prevProps: Props<any>) {
+            const {
+                resourceKey,
+                requestParameters,
+            } = this.props;
+
+            if (!equals(prevProps.requestParameters, requestParameters) || prevProps.resourceKey !== resourceKey) {
+                this.createResourceListStore();
+            }
+        },
+    },
+});
+
+decorate(ResourceCheckboxGroup, {
+    resourceListStore: observable,
+});
 
 export default ResourceCheckboxGroup;

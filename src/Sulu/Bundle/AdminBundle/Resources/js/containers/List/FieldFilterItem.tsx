@@ -1,7 +1,7 @@
 import React from 'react';
-import {action, autorun, computed, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, autorun, computed, decorate, observable} from 'mobx';
 import Mousetrap from 'mousetrap';
+import {extendable} from '../../compat/extendable';
 import ArrowMenu from '../../components/ArrowMenu';
 import Button from '../../components/Button';
 import Chip from '../../components/Chip';
@@ -28,21 +28,67 @@ type Props = {
 const CLOSE_KEY = 'esc';
 const CONFIRM_KEY = 'enter';
 
-@observer
-class FieldFilterItem extends React.Component<Props> {
-    @observable value: unknown;
-    fieldFilterType: AbstractFieldFilterType<any>;
-    valueDisposer: () => void;
-    valueNodeDisposer: () => void;
-    @observable valueNodeLoading: boolean = false;
-    @observable valueNode: ReactNode | null | undefined;
+interface FieldFilterItemSelf {
+    value: unknown,
+    fieldFilterType: AbstractFieldFilterType<any>,
+    valueDisposer: () => void,
+    valueNodeDisposer: () => void,
+    valueNodeLoading: boolean,
+    valueNode: ReactNode | null | undefined,
+    readonly propValue: unknown,
+    setValueNodeLoading(valueNodeLoading: boolean): void,
+    setValueNode(valueNode?: ReactNode | null | undefined): void,
+    handleFieldFilterTypeChange: (value?: unknown) => void,
+    handleButtonClick: () => void,
+}
 
-    constructor(props: Props) {
-        super(props);
+const FieldFilterItem = extendable(function FieldFilterItem(props: Props, self: FieldFilterItemSelf) {
+    const {column, label, onClick, onClose, onDelete, open} = props;
 
-        const {filterType, filterTypeParameters, onClose, open, value} = this.props;
+    return (
+        <ArrowMenu
+            anchorElement={
+                <span className={fieldFilterItemStyles.fieldFilterItem}>
+                    <Chip
+                        onClick={onClick}
+                        onDelete={onDelete}
+                        size="medium"
+                        skin="primary"
+                        value={column}
+                    >
+                        {label}: {self.valueNodeLoading
+                            ? <Loader size={10} />
+                            : self.valueNode
+                        }
+                    </Chip>
+                </span>
+            }
+            onClose={onClose}
+            open={open}
+        >
+            <ArrowMenu.Section>
+                {self.fieldFilterType.getFormNode()}
+                <div className={fieldFilterItemStyles.buttonContainer}>
+                    <Button onClick={self.handleButtonClick} skin="link">{translate('sulu_admin.ok')}</Button>
+                </div>
+            </ArrowMenu.Section>
+        </ArrowMenu>
+    );
+}, {
+    setup(self) {
+        self.handleFieldFilterTypeChange = action((value?: unknown) => {
+            self.value = value;
+        });
 
-        this.value = value;
+        self.handleButtonClick = () => {
+            self.fieldFilterType.confirm();
+            const {column, onChange} = self.props;
+            onChange(column, self.value);
+        };
+
+        const {filterType, filterTypeParameters, onClose, open, value} = self.props;
+
+        self.value = value;
 
         if (!filterType) {
             throw new Error(
@@ -50,118 +96,89 @@ class FieldFilterItem extends React.Component<Props> {
             );
         }
 
-        this.fieldFilterType = new (listFieldFilterTypeRegistry.get(filterType))(
-            this.handleFieldFilterTypeChange,
+        self.fieldFilterType = new (listFieldFilterTypeRegistry.get(filterType))(
+            self.handleFieldFilterTypeChange,
             filterTypeParameters,
             value,
             listFieldFilterTypeRegistry.getOptions(filterType)
         );
 
-        this.valueDisposer = autorun(() => {
-            this.fieldFilterType.setValue(this.value);
+        self.valueDisposer = autorun(() => {
+            self.fieldFilterType.setValue(self.value);
         });
 
-        this.valueNodeDisposer = autorun(() => {
-            const valueNodePromise = this.fieldFilterType.getValueNode(this.propValue);
+        self.valueNodeDisposer = autorun(() => {
+            const valueNodePromise = self.fieldFilterType.getValueNode(self.propValue);
 
             if (valueNodePromise) {
-                this.setValueNodeLoading(true);
+                self.setValueNodeLoading(true);
                 valueNodePromise.then(action((valueNode) => {
-                    this.setValueNodeLoading(false);
-                    this.setValueNode(valueNode);
+                    self.setValueNodeLoading(false);
+                    self.setValueNode(valueNode);
                 }));
             }
         });
 
         if (open) {
             Mousetrap.bind(CLOSE_KEY, onClose);
-            Mousetrap.bind(CONFIRM_KEY, this.handleButtonClick);
+            Mousetrap.bind(CONFIRM_KEY, self.handleButtonClick);
         }
-    }
+    },
+    methods: {
+        value: undefined,
+        valueNodeLoading: false,
+        valueNode: undefined,
 
-    @computed get propValue() {
-        return this.props.value;
-    }
+        componentDidUpdate(prevProps: Props) {
+            const {onClose, open, value} = this.props;
+            if (prevProps.open === false && open === true) {
+                this.value = value;
+            }
 
-    @action componentDidUpdate(prevProps: Props) {
-        const {onClose, open, value} = this.props;
-        if (prevProps.open === false && open === true) {
-            this.value = value;
-        }
+            if (prevProps.open !== open) {
+                if (open) {
+                    Mousetrap.bind(CLOSE_KEY, onClose);
+                    Mousetrap.bind(CONFIRM_KEY, this.handleButtonClick);
+                } else {
+                    Mousetrap.unbind(CLOSE_KEY);
+                    Mousetrap.unbind(CONFIRM_KEY);
+                }
+            }
+        },
 
-        if (prevProps.open !== open) {
-            if (open) {
-                Mousetrap.bind(CLOSE_KEY, onClose);
-                Mousetrap.bind(CONFIRM_KEY, this.handleButtonClick);
-            } else {
+        get propValue(): unknown {
+            return this.props.value;
+        },
+
+        componentWillUnmount() {
+            this.valueDisposer();
+            this.valueNodeDisposer();
+            this.fieldFilterType.destroy();
+
+            if (this.props.open) {
                 Mousetrap.unbind(CLOSE_KEY);
                 Mousetrap.unbind(CONFIRM_KEY);
             }
-        }
-    }
+        },
 
-    componentWillUnmount() {
-        this.valueDisposer();
-        this.valueNodeDisposer();
-        this.fieldFilterType.destroy();
+        setValueNodeLoading(valueNodeLoading: boolean) {
+            this.valueNodeLoading = valueNodeLoading;
+        },
 
-        if (this.props.open) {
-            Mousetrap.unbind(CLOSE_KEY);
-            Mousetrap.unbind(CONFIRM_KEY);
-        }
-    }
+        setValueNode(valueNode?: ReactNode | null | undefined) {
+            this.valueNode = valueNode;
+        },
+    },
+});
 
-    @action setValueNodeLoading(valueNodeLoading: boolean) {
-        this.valueNodeLoading = valueNodeLoading;
-    }
-
-    @action setValueNode(valueNode?: ReactNode | null | undefined) {
-        this.valueNode = valueNode;
-    }
-
-    @action handleFieldFilterTypeChange = (value?: unknown) => {
-        this.value = value;
-    };
-
-    handleButtonClick = () => {
-        this.fieldFilterType.confirm();
-        const {column, onChange} = this.props;
-        onChange(column, this.value);
-    };
-
-    render() {
-        const {column, label, onClick, onClose, onDelete, open} = this.props;
-
-        return (
-            <ArrowMenu
-                anchorElement={
-                    <span className={fieldFilterItemStyles.fieldFilterItem}>
-                        <Chip
-                            onClick={onClick}
-                            onDelete={onDelete}
-                            size="medium"
-                            skin="primary"
-                            value={column}
-                        >
-                            {label}: {this.valueNodeLoading
-                                ? <Loader size={10} />
-                                : this.valueNode
-                            }
-                        </Chip>
-                    </span>
-                }
-                onClose={onClose}
-                open={open}
-            >
-                <ArrowMenu.Section>
-                    {this.fieldFilterType.getFormNode()}
-                    <div className={fieldFilterItemStyles.buttonContainer}>
-                        <Button onClick={this.handleButtonClick} skin="link">{translate('sulu_admin.ok')}</Button>
-                    </div>
-                </ArrowMenu.Section>
-            </ArrowMenu>
-        );
-    }
-}
+decorate(FieldFilterItem, {
+    value: observable,
+    valueNodeLoading: observable,
+    valueNode: observable,
+    propValue: computed,
+    setValueNodeLoading: action,
+    setValueNode: action,
+    componentDidUpdate: action,
+});
 
 export default FieldFilterItem;

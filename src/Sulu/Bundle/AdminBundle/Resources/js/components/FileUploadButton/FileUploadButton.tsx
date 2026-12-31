@@ -1,6 +1,7 @@
 import React from 'react';
-import Dropzone from 'react-dropzone';
+import {extendable} from '../../compat/extendable';
 import Button from '../Button';
+import {useDropzone} from '../Dropzone';
 import type {ReactNode} from 'react';
 import type {ButtonSkin} from '../Button';
 
@@ -13,38 +14,35 @@ type Props = {
     skin?: ButtonSkin,
 };
 
-export default class FileUploadButton extends React.Component<Props> {
-    static defaultProps = {
+interface FileUploadButtonSelf {
+    handleDrop: (files: Array<File>) => void,
+}
+
+export default extendable(function FileUploadButton(
+    {accept, children, disabled, icon, skin}: Props,
+    self: FileUploadButtonSelf
+) {
+    const {getInputProps, getRootProps} = useDropzone({
+        accept: accept ? {[accept]: []} : undefined,
+        onDrop: self.handleDrop,
+    });
+
+    return (
+        <div {...getRootProps()}>
+            <Button disabled={disabled} icon={icon} skin={skin}>
+                {children}
+            </Button>
+            <input {...getInputProps()} />
+        </div>
+    );
+}, {
+    defaultProps: {
         accept: undefined,
         disabled: false,
         icon: undefined,
         skin: undefined,
-    };
-
-    handleDrop = (files: Array<File>) => {
-        const file = files[0];
-
-        this.props.onUpload(file);
-    };
-
-    render() {
-        const {children, disabled, icon, skin, accept} = this.props;
-
-        return (
-            <Dropzone
-                accept={accept ? {[accept]: []} : undefined}
-                onDrop={this.handleDrop}
-                style={{}}
-            >
-                {({getInputProps, getRootProps}) => (
-                    <div {...getRootProps()}>
-                        <Button disabled={disabled} icon={icon} skin={skin}>
-                            {children}
-                        </Button>
-                        <input {...getInputProps()} />
-                    </div>
-                )}
-            </Dropzone>
-        );
-    }
-}
+    },
+    setup(self) {
+        self.handleDrop = (files) => self.props.onUpload(files[0]);
+    },
+});

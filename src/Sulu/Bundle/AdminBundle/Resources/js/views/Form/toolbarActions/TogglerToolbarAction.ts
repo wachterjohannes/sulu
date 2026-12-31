@@ -63,7 +63,7 @@ export default class TogglerToolbarAction extends AbstractFormToolbarAction {
         }
 
         return {
-            type: 'toggler',
+            type: 'toggler' as const,
             onClick: this.handleTogglerClick,
             label: this.label,
             loading: this.loading,

@@ -41,7 +41,7 @@ beforeEach(() => {
     jest.clearAllMocks();
 });
 
-function renderPreviewForm(previewCondition) {
+function renderPreviewForm(previewCondition?: string) {
     const resourceStore = new ResourceStore('snippet', 1);
     const route = {
         options: previewCondition ? {previewCondition} : {},

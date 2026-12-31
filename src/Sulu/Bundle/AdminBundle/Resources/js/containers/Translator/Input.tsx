@@ -1,6 +1,8 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import {TextEditor} from '../../containers';
 import translatorStyles from './translator.scss';
+import type {ReactNode} from 'react';
 
 type Props = {
     onChange?: (text: string) => void,
@@ -8,66 +10,75 @@ type Props = {
     type: 'text_line' | 'text_area' | 'text_editor',
 };
 
+type Self = {
+    handleChange: (value?: string | null | undefined) => void,
+    handleTextAreChange: (event: React.SyntheticEvent<HTMLTextAreaElement>) => void,
+    props: Props,
+    renderEditor: () => ReactNode,
+    renderTextarea: () => ReactNode,
+};
+
 /**
  * @internal
  */
-export default class Input extends React.Component<Props> {
-    handleChange = (value?: string | null | undefined) => {
-        const {
-            onChange,
-        } = this.props;
+export default extendable(function Input(props: Props, self: Self) {
+    const {
+        type,
+    } = props;
 
-        if (onChange) {
-            onChange(value || '');
-        }
-    };
-
-    handleTextAreChange = (event: React.SyntheticEvent<HTMLInputElement>) => {
-        this.handleChange(event.currentTarget.value);
-    };
-
-    render() {
-        const {
-            type,
-        } = this.props;
-
-        if (type === 'text_editor') {
-            return this.renderEditor();
-        }
-
-        return this.renderTextarea();
+    if (type === 'text_editor') {
+        return self.renderEditor();
     }
 
-    renderEditor() {
-        const {
-            text,
-            onChange,
-        } = this.props;
+    return self.renderTextarea();
+}, {
+    methods: {
+        renderEditor() {
+            const {
+                text,
+                onChange,
+            } = this.props;
 
-        return (
-            <div className={translatorStyles.input + ' ' + translatorStyles.texteditor}>
-                <TextEditor
-                    adapter="ckeditor5"
-                    disabled={onChange === undefined}
-                    locale={undefined}
-                    onChange={this.handleChange}
+            return (
+                <div className={translatorStyles.input + ' ' + translatorStyles.texteditor}>
+                    <TextEditor
+                        adapter="ckeditor5"
+                        disabled={onChange === undefined}
+                        locale={undefined}
+                        onChange={this.handleChange}
+                        value={text}
+                    />
+                </div>
+            );
+        },
+
+        renderTextarea() {
+            const {
+                text,
+            } = this.props;
+
+            return (
+                <textarea
+                    className={translatorStyles.input + ' ' + translatorStyles.textarea}
+                    onChange={this.handleTextAreChange}
                     value={text}
                 />
-            </div>
-        );
-    }
+            );
+        },
+    },
+    setup(self) {
+        self.handleChange = (value?: string | null | undefined) => {
+            const {
+                onChange,
+            } = self.props;
 
-    renderTextarea() {
-        const {
-            text,
-        } = this.props;
+            if (onChange) {
+                onChange(value || '');
+            }
+        };
 
-        return (
-            <textarea
-                className={translatorStyles.input + ' ' + translatorStyles.textarea}
-                onChange={this.handleTextAreChange}
-                value={text}
-            />
-        );
-    }
-}
+        self.handleTextAreChange = (event: React.SyntheticEvent<HTMLTextAreaElement>) => {
+            self.handleChange(event.currentTarget.value);
+        };
+    },
+});

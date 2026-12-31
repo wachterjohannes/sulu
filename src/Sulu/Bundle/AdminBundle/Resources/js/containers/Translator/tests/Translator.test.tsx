@@ -17,7 +17,7 @@ const mockProps = {
     value: 'Hallo',
     onConfirm: jest.fn(),
     onDialogClose: jest.fn(),
-    type: 'text_line',
+    type: 'text_line' as const,
     url: '/api/translate',
     messages: {
         title: 'Translate',
@@ -48,7 +48,7 @@ describe('Translator', () => {
     });
 
     test('renders correctly with initial props', async() => {
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Hello', sourceLanguage: undefined, targetLanguage: 'en'},
         });
 
@@ -74,7 +74,7 @@ describe('Translator', () => {
     });
 
     test('renders correctly with initial props and text_editor', async() => {
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: '<h1>Hello</h1>', sourceLanguage: undefined, targetLanguage: 'en'},
         });
 
@@ -95,13 +95,13 @@ describe('Translator', () => {
 
     test('translates text when source text changes', async() => {
         const user = userEvent.setup();
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Hello', sourceLanguage: undefined, targetLanguage: 'en'},
         });
 
         render(<Translator {...mockProps} />);
 
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Bye', sourceLanguage: undefined, targetLanguage: 'en'},
         });
 
@@ -126,7 +126,7 @@ describe('Translator', () => {
 
     test('changes source language', async() => {
         const user = userEvent.setup();
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Hello', sourceLanguage: undefined, targetLanguage: 'en'},
         });
 
@@ -135,7 +135,7 @@ describe('Translator', () => {
             expect(screen.getByText('Hello')).toBeInTheDocument();
         });
 
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Hello', sourceLanguage: 'de', targetLanguage: 'en'},
         });
 
@@ -161,7 +161,7 @@ describe('Translator', () => {
 
     test('changes target language', async() => {
         const user = userEvent.setup();
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Hello', sourceLanguage: undefined, targetLanguage: 'en'},
         });
 
@@ -170,7 +170,7 @@ describe('Translator', () => {
             expect(screen.getByText('Hello')).toBeInTheDocument();
         });
 
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Hola', sourceLanguage: undefined, targetLanguage: 'fr'},
         });
 
@@ -197,13 +197,13 @@ describe('Translator', () => {
     });
 
     test('handles translation error', async() => {
-        Requester.post.mockRejectedValue(new Error('Error translating text'));
+        jest.mocked(Requester.post).mockRejectedValue(new Error('Error translating text'));
 
         render(<Translator {...mockProps} />);
 
         await waitFor(() => {
             const errorElement = screen.getAllByText((content, element) => {
-                return element.textContent.includes('Error translating text');
+                return element!.textContent.includes('Error translating text');
             })[0];
 
             expect(errorElement).toBeInTheDocument();
@@ -211,7 +211,7 @@ describe('Translator', () => {
     });
 
     test('names the account condition the platform reported and disables inserting', async() => {
-        Requester.post.mockRejectedValue({
+        jest.mocked(Requester.post).mockRejectedValue({
             json: () => Promise.resolve({messageKey: 'sulu_ai.out_of_credits'}),
         });
 
@@ -222,14 +222,14 @@ describe('Translator', () => {
         });
 
         expect(screen.getAllByText((content, element) => {
-            return element.textContent.includes('sulu_ai.out_of_credits_description');
+            return element!.textContent.includes('sulu_ai.out_of_credits_description');
         })[0]).toBeInTheDocument();
         expect(screen.getByText('Contact Admin')).toBeInTheDocument();
         expect(screen.getByText('Insert').closest('button')).toBeDisabled();
     });
 
     test('leaves out the contact action when no contact email is configured', async() => {
-        Requester.post.mockRejectedValue({
+        jest.mocked(Requester.post).mockRejectedValue({
             json: () => Promise.resolve({messageKey: 'sulu_ai.platform_unauthorized'}),
         });
 
@@ -244,7 +244,7 @@ describe('Translator', () => {
 
     test('calls onConfirm with translated text', async() => {
         const user = userEvent.setup();
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Bonjour', sourceLanguage: 'EN', targetLanguage: 'FR'},
         });
 
@@ -270,7 +270,7 @@ describe('Translator', () => {
     });
 
     test('sends webspaceKey, resourceId and resourceKey when provided', async() => {
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {text: 'Hello', sourceLanguage: undefined, targetLanguage: 'en'},
         });
 
@@ -300,11 +300,10 @@ describe('Translator', () => {
         const mockAction = jest.fn(() => <div>Test Action</div>);
         const props = {
             ...mockProps,
-            // @ts-ignore
             action: mockAction,
         };
 
-        Requester.post.mockResolvedValue({
+        jest.mocked(Requester.post).mockResolvedValue({
             response: {
                 text: 'Bonjour',
                 sourceLanguage: 'EN',
@@ -330,6 +329,17 @@ describe('Translator', () => {
                     type: 'text_line',
                 },
             },
-        }, {});
+        }, undefined);
+    });
+
+    test('Should call "translateText" overridden by a subclass', async() => {
+        const spy = jest.fn();
+        class ExtendedTranslator extends Translator {
+            translateText = spy;
+        }
+
+        render(<ExtendedTranslator {...mockProps} />);
+
+        expect(spy).toHaveBeenCalled();
     });
 });

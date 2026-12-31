@@ -1,7 +1,7 @@
 import React from 'react';
 import {act, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Router} from 'sulu-admin-bundle/services';
+import {Route, Router} from 'sulu-admin-bundle/services';
 import {userStore} from 'sulu-admin-bundle/stores';
 import {createRoute, mockResizeObserver} from 'sulu-admin-bundle/utils/TestHelper';
 import WebspaceTabs from '../WebspaceTabs';
@@ -33,11 +33,11 @@ test('Render webspace select with children when webspaces are not loaded yet', (
         name: 'webspace_tabs',
         path: '/webspace_tabs',
         type: 'webspace_tabs',
-    });
+    }) as unknown as Route;
 
     const webspace = {key: 'sulu_blog', localizations: [{locale: 'en', default: false}, {locale: 'de', default: true}]};
 
-    webspaceStore.getWebspace.mockImplementation((key) => {
+    (webspaceStore.getWebspace as jest.Mock).mockImplementation((key) => {
         if (key === 'sulu_blog') {
             return webspace;
         }
@@ -49,7 +49,7 @@ test('Render webspace select with children when webspaces are not loaded yet', (
         </WebspaceTabs>
     );
 
-    const webspaceKey = router.bind.mock.calls[0][1];
+    const webspaceKey = (router.bind as jest.Mock).mock.calls[0][1];
     act(() => webspaceKey.set('sulu_blog'));
 
     expect(screen.getByRole('heading', {name: 'sulu_blog'})).toBeInTheDocument();
@@ -57,7 +57,7 @@ test('Render webspace select with children when webspaces are not loaded yet', (
 });
 
 test('Load webspace userStore if no route attribute is given', () => {
-    userStore.getPersistentSetting.mockImplementation((key) => {
+    (userStore.getPersistentSetting as jest.Mock).mockImplementation((key) => {
         if (key === 'sulu_page.webspace_tabs.webspace') {
             return 'sulu';
         }
@@ -68,7 +68,7 @@ test('Load webspace userStore if no route attribute is given', () => {
 });
 
 test('Load webspace from route attributes', () => {
-    userStore.getPersistentSetting.mockImplementation((key) => {
+    (userStore.getPersistentSetting as jest.Mock).mockImplementation((key) => {
         if (key === 'sulu_page.webspace_overview.webspace') {
             return 'sulu';
         }
@@ -85,10 +85,10 @@ test('Should bind router attributes and dispose the updateRouteHook and webspace
         name: 'webspace_tabs',
         path: '/webspace_tabs',
         type: 'webspace_tabs',
-    });
+    }) as unknown as Route;
 
     const bindWebspaceToRouterDisposerSpy = jest.fn();
-    router.addUpdateRouteHook.mockImplementationOnce(() => bindWebspaceToRouterDisposerSpy);
+    (router.addUpdateRouteHook as jest.Mock).mockImplementationOnce(() => bindWebspaceToRouterDisposerSpy);
     const {unmount} = render(
         <WebspaceTabs route={route} router={router}>{() => null}</WebspaceTabs>
     );
@@ -99,7 +99,7 @@ test('Should bind router attributes and dispose the updateRouteHook and webspace
     unmount();
     expect(bindWebspaceToRouterDisposerSpy).toHaveBeenCalledWith();
 
-    const webspaceKey = router.bind.mock.calls[0][1];
+    const webspaceKey = (router.bind as jest.Mock).mock.calls[0][1];
     act(() => webspaceKey.set('sulu_blog'));
     expect(userStore.setPersistentSetting).not.toHaveBeenCalled();
 });
@@ -112,7 +112,7 @@ test('Save and update webspace when select value is changed', async() => {
         name: 'webspace_tabs',
         path: '/webspace_tabs',
         type: 'webspace_tabs',
-    });
+    }) as unknown as Route;
 
     const webspace1 = {key: 'sulu', name: 'Sulu', localizations: [{locale: 'en', default: true}]};
     const webspace2 = {
@@ -122,7 +122,7 @@ test('Save and update webspace when select value is changed', async() => {
     };
     (webspaceStore as any).grantedWebspaces = [webspace1, webspace2];
 
-    webspaceStore.getWebspace.mockImplementation((key) => {
+    (webspaceStore.getWebspace as jest.Mock).mockImplementation((key) => {
         if (key === 'sulu') {
             return webspace1;
         }
@@ -138,7 +138,7 @@ test('Save and update webspace when select value is changed', async() => {
         </WebspaceTabs>
     );
 
-    const webspaceKey = router.bind.mock.calls[0][1];
+    const webspaceKey = (router.bind as jest.Mock).mock.calls[0][1];
     act(() => webspaceKey.set('sulu_blog'));
 
     expect(screen.getByRole('button', {name: /Sulu Blog/})).toBeInTheDocument();
@@ -150,4 +150,36 @@ test('Save and update webspace when select value is changed', async() => {
     expect(userStore.setPersistentSetting).toHaveBeenCalledWith('sulu_page.webspace_tabs.webspace', 'sulu');
     expect(screen.getByRole('heading', {name: 'sulu'})).toBeInTheDocument();
     expect(screen.getByRole('button', {name: /Sulu su-angle-down/})).toBeInTheDocument();
+});
+
+test('Call webspace of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomWebspaceTabs extends WebspaceTabs {
+        get webspace() {
+            overrideSpy();
+
+            return super.webspace;
+        }
+    }
+
+    const router = new Router({});
+
+    const route = createRoute({}, {}, [], {
+        name: 'webspace_tabs',
+        path: '/webspace_tabs',
+        type: 'webspace_tabs',
+    }) as unknown as Route;
+
+    const bindWebspaceToRouterDisposerSpy = jest.fn();
+    (router.addUpdateRouteHook as jest.Mock).mockImplementationOnce(() => bindWebspaceToRouterDisposerSpy);
+    const {unmount} = render(
+        <CustomWebspaceTabs route={route} router={router}>{() => null}</CustomWebspaceTabs>
+    );
+
+    unmount();
+
+    const webspaceKey = (router.bind as jest.Mock).mock.calls[0][1];
+    act(() => webspaceKey.set('sulu_blog'));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

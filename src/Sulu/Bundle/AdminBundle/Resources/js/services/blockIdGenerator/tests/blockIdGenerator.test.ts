@@ -21,8 +21,8 @@ test('Should generate single block ID by calling the backend API', () => {
     const mockId = 'abc12345';
     const mockUrl = '/admin/api/block-ids.json';
 
-    symfonyRouting.generate.mockReturnValue(mockUrl);
-    Requester.post.mockReturnValue(Promise.resolve({
+    jest.mocked(symfonyRouting.generate).mockReturnValue(mockUrl);
+    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve({
         _embedded: {
             blockIds: [{id: mockId}],
         },
@@ -41,8 +41,8 @@ test('Should generate multiple block IDs in a single request', () => {
     const mockId3 = 'ghi13579';
     const mockUrl = '/admin/api/block-ids.json';
 
-    symfonyRouting.generate.mockReturnValue(mockUrl);
-    Requester.post.mockReturnValue(Promise.resolve({
+    jest.mocked(symfonyRouting.generate).mockReturnValue(mockUrl);
+    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve({
         _embedded: {
             blockIds: [
                 {id: mockId1},
@@ -69,8 +69,8 @@ test('Should return empty array when count is 0', () => {
 test('Should throw error when response is missing', () => {
     const mockUrl = '/admin/api/block-ids.json';
 
-    symfonyRouting.generate.mockReturnValue(mockUrl);
-    Requester.post.mockReturnValue(Promise.resolve(null));
+    jest.mocked(symfonyRouting.generate).mockReturnValue(mockUrl);
+    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve(null));
 
     return blockIdGenerator.generateBlockIds(1).catch((error) => {
         expect(error.message).toBe('Invalid response from block ID generator');
@@ -80,8 +80,8 @@ test('Should throw error when response is missing', () => {
 test('Should throw error when response is missing _embedded structure', () => {
     const mockUrl = '/admin/api/block-ids.json';
 
-    symfonyRouting.generate.mockReturnValue(mockUrl);
-    Requester.post.mockReturnValue(Promise.resolve({}));
+    jest.mocked(symfonyRouting.generate).mockReturnValue(mockUrl);
+    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve({}));
 
     return blockIdGenerator.generateBlockIds(1).catch((error) => {
         expect(error.message).toBe('Invalid response from block ID generator');
@@ -92,8 +92,8 @@ test('Should handle API errors gracefully', () => {
     const mockUrl = '/admin/api/block-ids.json';
     const mockError = new Error('Network error');
 
-    symfonyRouting.generate.mockReturnValue(mockUrl);
-    Requester.post.mockReturnValue(Promise.reject(mockError));
+    jest.mocked(symfonyRouting.generate).mockReturnValue(mockUrl);
+    (Requester.post as jest.Mock).mockReturnValue(Promise.reject(mockError));
 
     return blockIdGenerator.generateBlockIds(1).catch((error) => {
         expect(error).toBe(mockError);

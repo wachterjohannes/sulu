@@ -5,6 +5,7 @@ import ResourceRequester, {RequestPromise} from '../../../../services/ResourceRe
 import ListStore from '../../stores/ListStore';
 import metadataStore from '../../stores/metadataStore';
 import {userStore} from '../../../../stores';
+import type {Schema} from '../../types';
 
 jest.mock('loglevel', () => ({
     info: jest.fn(),
@@ -49,11 +50,11 @@ class OtherLoadingStrategy {
 }
 
 class StructureStrategy {
-    @observable data = [];
+    @observable data: Array<Record<string, any>> = [];
     visibleItems = [];
     addItem = jest.fn();
     clear = jest.fn();
-    activeItems = [];
+    activeItems: Array<string | number> = [];
     activate = jest.fn();
     deactivate = jest.fn();
     remove = jest.fn();
@@ -63,7 +64,7 @@ class StructureStrategy {
 
 test('The active item should be updated when set from the outside', () => {
     const listStore = new ListStore('tests', 'tests', 'list_test', {page: observable.box()});
-    expect(listStore.active.get()).toEqual();
+    expect(listStore.active.get()).toEqual(undefined);
 
     listStore.active.set('123');
     expect(userStore.setPersistentSetting).toHaveBeenCalledWith('sulu_admin.list_store.tests.list_test.active', '123');
@@ -107,7 +108,7 @@ test('The filter value should be updated when set from the outside and only a si
 });
 
 test('The filter setting should transform stored date strings back to Date objects', () => {
-    userStore.getPersistentSetting.mockReturnValueOnce({
+    (userStore.getPersistentSetting as jest.Mock).mockReturnValueOnce({
         birthday: {from: '1990-01-01 00:00', to: '2005-12-31 00:00'},
     });
 
@@ -120,7 +121,7 @@ test('The filter setting should transform stored date strings back to Date objec
 });
 
 test('The filter setting should leave values that are not dates untouched', () => {
-    userStore.getPersistentSetting.mockReturnValueOnce({
+    (userStore.getPersistentSetting as jest.Mock).mockReturnValueOnce({
         salutation: {eq: 'Dear'},
         tagId: [1, 2],
         enabled: {eq: true},
@@ -134,7 +135,7 @@ test('The filter setting should leave values that are not dates untouched', () =
 });
 
 test('The filter setting should return undefined if nothing was stored', () => {
-    userStore.getPersistentSetting.mockReturnValueOnce(undefined);
+    (userStore.getPersistentSetting as jest.Mock).mockReturnValueOnce(undefined);
 
     expect(ListStore.getFilterSetting('tests', 'list_test')).toEqual(undefined);
 });
@@ -149,7 +150,7 @@ test('The limit value should be updated when set from the outside', () => {
 
 test('The sort column value should be updated when set from the outside', () => {
     const listStore = new ListStore('tests', 'tests', 'list_test', {page: observable.box()});
-    expect(listStore.sortColumn.get()).toEqual();
+    expect(listStore.sortColumn.get()).toEqual(undefined);
 
     listStore.sortColumn.set('title');
     expect(userStore.setPersistentSetting).toHaveBeenCalledWith(
@@ -160,7 +161,7 @@ test('The sort column value should be updated when set from the outside', () => 
 
 test('The sort order value should be updated when set from the outside', () => {
     const listStore = new ListStore('tests', 'tests', 'list_test', {page: observable.box()});
-    expect(listStore.sortOrder.get()).toEqual();
+    expect(listStore.sortOrder.get()).toEqual(undefined);
 
     listStore.sortOrder.set('asc');
     expect(userStore.setPersistentSetting).toHaveBeenCalledWith(
@@ -183,7 +184,7 @@ test('The loading strategy should be called when a request is sent', () => {
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
     const page = observable.box(1);
-    const locale = observable.box();
+    const locale = observable.box<string | undefined>();
     const additionalValue = observable.box(5);
 
     const listStore = new ListStore(
@@ -228,7 +229,7 @@ test('The loading strategy should keep a "fields" option coming from the request
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
     const page = observable.box(1);
-    const locale = observable.box();
+    const locale = observable.box<string | undefined>();
     const listStore = new ListStore(
         'categories',
         'categories',
@@ -263,7 +264,7 @@ test('The loading strategy should keep a "fields" option coming from the request
 
 test('The user store should be called correctly when changing the schema', () => {
     const page = observable.box(1);
-    const locale = observable.box();
+    const locale = observable.box<string | undefined>();
     const additionalValue = observable.box(5);
     const schema = {
         id: {
@@ -296,7 +297,7 @@ test('The user store should be called correctly when changing the schema', () =>
         },
     };
     const schemaPromise = Promise.resolve(schema);
-    metadataStore.getSchema.mockReturnValueOnce(schemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValueOnce(schemaPromise);
 
     const listStore = new ListStore(
         'tests',
@@ -318,7 +319,7 @@ test('The user store should be called correctly when changing the schema', () =>
     expect((metadataStore).getSchema).toHaveBeenCalledWith('tests', {id: 1});
 
     return schemaPromise.then(() => {
-        const newSchema = {
+        const newSchema: Schema = {
             id: {
                 filterType: null,
                 filterTypeParameters: null,
@@ -403,7 +404,7 @@ test('The userSchema should include schema properties that are not present in th
             'visibility': 'no',
         },
     ];
-    userStore.getPersistentSetting.mockReturnValueOnce(schemaSetting);
+    (userStore.getPersistentSetting as jest.Mock).mockReturnValueOnce(schemaSetting);
 
     const listStore = new ListStore(
         'tests',
@@ -509,7 +510,7 @@ test('The userSchema should reflect the order of the schemaSetting of the user',
             'visibility': 'no',
         },
     ];
-    userStore.getPersistentSetting.mockReturnValueOnce(schemaSetting);
+    (userStore.getPersistentSetting as jest.Mock).mockReturnValueOnce(schemaSetting);
 
     const listStore = new ListStore(
         'tests',
@@ -561,7 +562,7 @@ test('The loading strategy should be called with a different resourceKey when a 
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
     const page = observable.box(1);
-    const locale = observable.box();
+    const locale = observable.box<string | undefined>();
     const listStore = new ListStore(
         'snippets',
         'snippets',
@@ -603,7 +604,7 @@ test('The loading strategy should be called with a different page when a request
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
     const page = observable.box(1);
-    const locale = observable.box();
+    const locale = observable.box<string | undefined>();
     const listStore = new ListStore(
         'snippets',
         'snippets',
@@ -660,7 +661,7 @@ test('The loading strategy should be called again with a different page when a r
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
     const page = observable.box(1);
-    const locale = observable.box();
+    const locale = observable.box<string | undefined>();
     const listStore = new ListStore(
         'snippets',
         'snippets',
@@ -1104,8 +1105,8 @@ test('The activeItems from the StructureStrategy should be passed', () => {
 
 test('Set loading flag to true before schema is loaded', () => {
     const promise = Promise.resolve();
-    metadataStore.getSchema.mockReturnValueOnce(promise);
-    const page = observable.box();
+    (metadataStore.getSchema as jest.Mock).mockReturnValueOnce(promise);
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {page});
     listStore.updateLoadingStrategy(new LoadingStrategy());
     listStore.updateStructureStrategy(new StructureStrategy());
@@ -1119,7 +1120,7 @@ test('Set loading flag to true before schema is loaded', () => {
 });
 
 test('Set loading flag to true before request', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {page});
     listStore.updateLoadingStrategy(new LoadingStrategy());
     listStore.updateStructureStrategy(new StructureStrategy());
@@ -1131,7 +1132,7 @@ test('Set loading flag to true before request', () => {
 });
 
 test('Set loading flag to false after request', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {page});
     listStore.schema = {};
     const promise = new RequestPromise(function(resolve) {
@@ -1178,10 +1179,10 @@ test('Cancel request when a second one is started before finishing the first one
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
 
-    loadingStrategy.load.mockReturnValueOnce(new RequestPromise(function(resolve){
+    loadingStrategy.load.mockReturnValueOnce(new RequestPromise<void>(function(resolve){
         resolve();
     }));
-    loadingStrategy.load.mockReturnValueOnce(new RequestPromise(function(resolve){
+    loadingStrategy.load.mockReturnValueOnce(new RequestPromise<void>(function(resolve){
         resolve();
     }));
 
@@ -1278,9 +1279,9 @@ test('Get schema from MetadataStore for correct resourceKey', () => {
         },
     };
     const schemaPromise = Promise.resolve(schema);
-    metadataStore.getSchema.mockReturnValueOnce(schemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValueOnce(schemaPromise);
 
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {
         page,
     });
@@ -1294,7 +1295,7 @@ test('Get schema from MetadataStore for correct resourceKey', () => {
 });
 
 test('After initialization no row should be selected', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {
         page,
     });
@@ -1305,7 +1306,7 @@ test('After initialization no row should be selected', () => {
 });
 
 test('Select an item', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {
         page,
     });
@@ -1321,7 +1322,7 @@ test('Select an item', () => {
 });
 
 test('Deselect an item that has not been selected yet', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {
         page,
     });
@@ -1335,7 +1336,7 @@ test('Deselect an item that has not been selected yet', () => {
 });
 
 test('Select all visible items', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {page});
     listStore.updateLoadingStrategy(new LoadingStrategy());
     listStore.updateStructureStrategy(new StructureStrategy());
@@ -1354,7 +1355,7 @@ test('Select all visible items', () => {
 });
 
 test('Deselect all visible items', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {
         page,
     });
@@ -1376,7 +1377,7 @@ test('Deselect all visible items', () => {
 });
 
 test('Deselect an item by id', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {
         page,
     });
@@ -1395,7 +1396,7 @@ test('Deselect an item by id', () => {
 });
 
 test('Clear the selection', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('tests', 'tests', 'list_test', {
         page,
     });
@@ -1430,8 +1431,8 @@ test('Should reload data but not change the page or the active item when the rel
     });
     loadingStrategy.load.mockReturnValue(promise);
 
-    const page = observable.box();
-    const locale = observable.box();
+    const page = observable.box<number | undefined>();
+    const locale = observable.box<string | undefined>();
     const listStore = new ListStore(
         'tests',
         'tests',
@@ -1809,7 +1810,7 @@ test('Should not reset page count to 0 and page to 1 when limit stays the same',
 });
 
 test('Should reset page count and page when loading strategy changes', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page});
     listStore.schema = {};
 
@@ -1843,7 +1844,7 @@ test('Should clear the StructureStrategy when the clear method is called', () =>
 });
 
 test('Should trigger a mobx autorun if activate is called with the same id', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page});
     listStore.schema = {};
     const loadingStrategy = new LoadingStrategy();
@@ -1867,7 +1868,7 @@ test('Should trigger a mobx autorun if activate is called with the same id', () 
 });
 
 test('Should call the reload method if structure strategy is changed', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page});
     const reloadSpy = jest.spyOn(listStore, 'reload');
     listStore.schema = {};
@@ -1887,7 +1888,7 @@ test('Should call the reload method if structure strategy is changed', () => {
 });
 
 test('Should call the activate method of the structure strategy if an item gets activated', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page});
     listStore.schema = {};
     const loadingStrategy = new LoadingStrategy();
@@ -1903,7 +1904,7 @@ test('Should call the activate method of the structure strategy if an item gets 
 });
 
 test('Should call the deactivate method of the structure strategy if an item gets deactivated', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page});
     listStore.schema = {};
     const loadingStrategy = new LoadingStrategy();
@@ -1917,7 +1918,7 @@ test('Should call the deactivate method of the structure strategy if an item get
 });
 
 test('Should call the remove method of the structure strategy if an item gets removed', () => {
-    const page = observable.box();
+    const page = observable.box<number | undefined>();
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page});
     listStore.schema = {};
     const loadingStrategy = new LoadingStrategy();
@@ -1948,7 +1949,7 @@ test('Should move the item with the given ID to the new given parent and reload 
         },
     };
     const schemaPromise = Promise.resolve(schema);
-    metadataStore.getSchema.mockReturnValueOnce(schemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValueOnce(schemaPromise);
     const locale = observable.box('de');
 
     const listStore = new ListStore(
@@ -1966,7 +1967,7 @@ test('Should move the item with the given ID to the new given parent and reload 
         listStore.updateStructureStrategy(structureStrategy);
 
         const postWithIdPromise = Promise.resolve();
-        ResourceRequester.post.mockReturnValue(postWithIdPromise);
+        (ResourceRequester.post as jest.Mock).mockReturnValue(postWithIdPromise);
 
         listStore.move(3, 8);
 
@@ -2017,7 +2018,7 @@ test('Should move all selected items to the new given parent and reload the list
         },
     };
     const schemaPromise = Promise.resolve(schema);
-    metadataStore.getSchema.mockReturnValueOnce(schemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValueOnce(schemaPromise);
     const locale = observable.box('de');
 
     const listStore = new ListStore(
@@ -2035,7 +2036,7 @@ test('Should move all selected items to the new given parent and reload the list
         listStore.updateStructureStrategy(structureStrategy);
 
         const postWithIdPromise = Promise.resolve();
-        ResourceRequester.post.mockReturnValue(postWithIdPromise);
+        (ResourceRequester.post as jest.Mock).mockReturnValue(postWithIdPromise);
 
         listStore.select({id: 1});
         listStore.select({id: 2});
@@ -2092,7 +2093,7 @@ test('Should reset copying and pass the error on when copying fails', () => {
 
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page: observable.box()});
     const error = {status: 403};
-    ResourceRequester.post.mockImplementation(() => Promise.reject(error));
+    (ResourceRequester.post as jest.Mock).mockImplementation(() => Promise.reject(error));
 
     const copyPromise = listStore.copy(5, 8);
     expect(listStore.copying).toEqual(true);
@@ -2122,7 +2123,7 @@ test('Should copy the item with the given ID to the new given parent and reload 
         },
     };
     const schemaPromise = Promise.resolve(schema);
-    metadataStore.getSchema.mockReturnValueOnce(schemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValueOnce(schemaPromise);
 
     const listStore = new ListStore(
         'snippets',
@@ -2139,7 +2140,7 @@ test('Should copy the item with the given ID to the new given parent and reload 
 
     return schemaPromise.then(() => {
         const postWithIdPromise = Promise.resolve({id: 9});
-        ResourceRequester.post.mockReturnValue(postWithIdPromise);
+        (ResourceRequester.post as jest.Mock).mockReturnValue(postWithIdPromise);
 
         const callbackSpy = jest.fn();
 
@@ -2189,7 +2190,7 @@ test('Should delete the item with the given ID and options', () => {
     );
     listStore.schema = {};
     const deletePromise = Promise.resolve();
-    ResourceRequester.delete.mockReturnValue(deletePromise);
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
@@ -2216,7 +2217,7 @@ test('Should delete the item with the given ID and remove it from the selection 
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page, locale});
     listStore.schema = {};
     const deletePromise = Promise.resolve({id: 5});
-    ResourceRequester.delete.mockReturnValue(deletePromise);
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
@@ -2240,7 +2241,7 @@ test('Should delete the item with the given ID without locale', () => {
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page}, {webspace: 'sulu'});
     listStore.schema = {};
     const deletePromise = Promise.resolve();
-    ResourceRequester.delete.mockReturnValue(deletePromise);
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();
@@ -2258,9 +2259,9 @@ test('Should delete the item with the given ID without locale', () => {
 
 test('Should delete all selected items and reload the list afterwards', () => {
     const schemaPromise = Promise.resolve({});
-    metadataStore.getSchema.mockReturnValueOnce(schemaPromise);
+    (metadataStore.getSchema as jest.Mock).mockReturnValueOnce(schemaPromise);
 
-    ResourceRequester.delete.mockReturnValue(Promise.resolve());
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.resolve());
 
     const page = observable.box(1);
     const listStore = new ListStore('snippets', 'snippets', 'list_test', {page});
@@ -2302,7 +2303,7 @@ test('Should delete all selected items and succeed even if one of them returns a
     const structureStrategy = new StructureStrategy();
     listStore.updateStructureStrategy(structureStrategy);
 
-    ResourceRequester.delete.mockReturnValue(Promise.reject({status: 404}));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.reject({status: 404}));
 
     listStore.select({id: 1});
     listStore.select({id: 2});
@@ -2326,7 +2327,7 @@ test('Should crash when deleting all selected items and one request fails with a
     const structureStrategy = new StructureStrategy();
     listStore.updateStructureStrategy(structureStrategy);
 
-    ResourceRequester.delete.mockReturnValue(Promise.reject({status: 500}));
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(Promise.reject({status: 500}));
 
     listStore.select({id: 1});
     listStore.select({id: 2});
@@ -2353,7 +2354,7 @@ test('Should keep failed items selected and resolve with their errors when delet
 
     const firstError = {status: 409};
     const secondError = {status: 409};
-    ResourceRequester.delete
+    (ResourceRequester.delete as jest.Mock)
         .mockReturnValueOnce(Promise.reject(firstError))
         .mockReturnValueOnce(Promise.resolve())
         .mockReturnValueOnce(Promise.reject(secondError));
@@ -2386,9 +2387,9 @@ test('Should resolve with the errors in the order of the selection when deleting
 
     const firstError = {status: 409, id: 1};
     const secondError = {status: 409, id: 2};
-    let rejectFirst = () => undefined;
-    let rejectSecond = () => undefined;
-    ResourceRequester.delete
+    let rejectFirst: () => void = () => undefined;
+    let rejectSecond: () => void = () => undefined;
+    (ResourceRequester.delete as jest.Mock)
         .mockReturnValueOnce(new Promise((resolve, reject) => {
             rejectFirst = () => reject(firstError);
         }))
@@ -2419,7 +2420,7 @@ test('Should order the item with the given ID and options to the given position'
     );
     listStore.schema = {};
     const orderPromise = Promise.resolve();
-    ResourceRequester.post.mockReturnValue(orderPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(orderPromise);
 
     const loadingStrategy = new LoadingStrategy();
     const structureStrategy = new StructureStrategy();

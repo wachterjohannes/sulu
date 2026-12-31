@@ -1,10 +1,10 @@
 /* global global */
 import {act, render} from '@testing-library/react';
 import React from 'react';
-import Dropzone from 'react-dropzone';
+import Dropzone from 'sulu-admin-bundle/components/Dropzone';
 import SingleMediaDropzone from '../SingleMediaDropzone';
 
-jest.mock('react-dropzone', () => {
+jest.mock('sulu-admin-bundle/components/Dropzone', () => {
     return jest.fn((props) => props.children({
         getInputProps: () => ({}),
         getRootProps: (dropzoneProps = {}) => dropzoneProps,
@@ -54,8 +54,8 @@ function renderSingleMediaDropzone(props: any = {}) {
     );
 }
 
-function getDropzoneProps() {
-    return Dropzone.mock.calls[Dropzone.mock.calls.length - 1][0];
+function getDropzoneProps(): any {
+    return jest.mocked(Dropzone).mock.calls[jest.mocked(Dropzone).mock.calls.length - 1][0];
 }
 
 function triggerImageLoad(index = 0) {
@@ -259,4 +259,17 @@ test('Dropping a file on the area will hide the upload indicator and call the "o
 
     expect(getMediaContainer(container).className).not.toContain('showUploadIndicator');
     expect(dropSpy).toHaveBeenCalledWith(testFileData);
+});
+
+test('Should call a member overridden by a subclass of SingleMediaDropzone', () => {
+    const spy = jest.fn();
+    class CustomSingleMediaDropzone extends SingleMediaDropzone {
+        preloadImage() {
+            spy();
+        }
+    }
+
+    render(<CustomSingleMediaDropzone image={undefined} onDrop={jest.fn()} />);
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

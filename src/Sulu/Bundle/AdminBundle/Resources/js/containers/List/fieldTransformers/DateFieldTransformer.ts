@@ -1,5 +1,5 @@
-import moment from 'moment';
 import log from 'loglevel';
+import {formatDate, parseDate} from '../../../utils/Date';
 import type {ReactNode} from 'react';
 import type {FieldTransformer} from '../types';
 
@@ -11,14 +11,14 @@ export default class DateFieldTransformer implements FieldTransformer {
             return null;
         }
 
-        const momentObject = moment(value, format);
+        const date = parseDate(value, format);
 
-        if (!momentObject.isValid()) {
+        if (!date) {
             log.error('Invalid date given: "' + value + '". Format needs to be "' + format + '"');
 
             return null;
         }
 
-        return momentObject.format('L');
+        return formatDate(date, 'L');
     }
 }

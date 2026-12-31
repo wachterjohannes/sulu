@@ -1,7 +1,7 @@
 import React, {Fragment} from 'react';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, decorate, observable} from 'mobx';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import Popover from '../Popover';
 import SingleItemSection from './SingleItemSection';
 import Section from './Section';
@@ -20,141 +20,143 @@ type Props = {
 
 const VERTICAL_OFFSET = 20;
 
-@observer
-class ArrowMenu extends React.Component<Props> {
-    static defaultProps = {
+const ArrowMenu = extendable(function ArrowMenu(props: Props, self) {
+    const {
+        anchorElement,
+        open,
+        onClose,
+    } = props;
+
+    const clonedAnchorElement = self.cloneAnchorElement(anchorElement);
+
+    return (
+        <Fragment>
+            {clonedAnchorElement}
+            <Popover
+                anchorElement={self.displayValueRef}
+                onClose={onClose}
+                open={open}
+                verticalOffset={VERTICAL_OFFSET}
+            >
+                {
+                    (setPopoverElementRef, popoverStyle, verticalPosition, horizontalPosition) => {
+                        const arrowVerticalPosition = verticalPosition === 'top' ? 'bottom' : 'top';
+
+                        return self.renderMenu(
+                            setPopoverElementRef,
+                            popoverStyle,
+                            arrowVerticalPosition,
+                            horizontalPosition
+                        );
+                    }
+                }
+            </Popover>
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         refProp: 'ref',
-    };
-
-    static Section = Section;
-    static SingleItemSection = SingleItemSection;
-    static Item = Item;
-    static Action = Action;
-
-    @observable displayValueRef: any | null | undefined;
-
-    @action setDisplayValueRef = (ref?: any | null | undefined) => {
-        this.displayValueRef = ref;
-    };
-
-    cloneAnchorElement = (anchorElement: ReactElement<any>) => {
-        return React.cloneElement(
-            anchorElement,
-            {
-                [this.props.refProp]: this.setDisplayValueRef,
-            }
-        );
-    };
-
-    cloneChildren(children: ReactNode) {
-        return React.Children.map(children, (child) => {
-            if (!child) {
-                return null;
-            }
-
-            if (child.type === Section) {
-                return React.cloneElement(child, {
-                    children: this.cloneSection(child),
-                });
-            } else {
-                return child;
-            }
+    },
+    setup(self) {
+        self.setDisplayValueRef = action((ref?: any | null | undefined) => {
+            self.displayValueRef = ref;
         });
-    }
 
-    cloneSection(section: ReactElement<ComponentProps<typeof Section>>) {
-        if (!section) {
-            return null;
-        }
-
-        if (section.props.children){
-            return React.Children.map(section.props.children, (child) => {
+        self.cloneAnchorElement = (anchorElement: ReactElement<any>) => {
+            return React.cloneElement(
+                anchorElement,
+                {
+                    [self.props.refProp]: self.setDisplayValueRef,
+                }
+            );
+        };
+    },
+    methods: {
+        cloneChildren(children: ReactNode) {
+            return React.Children.map(children as Array<ReactElement<any>>, (child) => {
                 if (!child) {
                     return null;
                 }
 
-                if (child.type === Action) {
-                    return this.cloneAction(child);
+                if (child.type === Section) {
+                    return React.cloneElement(child, {
+                        children: this.cloneSection(child),
+                    });
+                } else {
+                    return child;
                 }
-                return child;
             });
-        }
-        return section;
-    }
+        },
 
-    cloneAction(originalAction: ReactElement<ComponentProps<typeof Action>>) {
-        const {onClose} = this.props;
-        return React.cloneElement(originalAction, {
-            onAfterAction: onClose,
-        });
-    }
-
-    render() {
-        const {
-            anchorElement,
-            open,
-            onClose,
-        } = this.props;
-
-        const clonedAnchorElement = this.cloneAnchorElement(anchorElement);
-
-        return (
-            <Fragment>
-                {clonedAnchorElement}
-                <Popover
-                    anchorElement={this.displayValueRef}
-                    onClose={onClose}
-                    open={open}
-                    verticalOffset={VERTICAL_OFFSET}
-                >
-                    {
-                        (setPopoverElementRef, popoverStyle, verticalPosition, horizontalPosition) => {
-                            const arrowVerticalPosition = verticalPosition === 'top' ? 'bottom' : 'top';
-
-                            return this.renderMenu(
-                                setPopoverElementRef,
-                                popoverStyle,
-                                arrowVerticalPosition,
-                                horizontalPosition
-                            );
-                        }
-                    }
-                </Popover>
-            </Fragment>
-        );
-    }
-
-    renderMenu(
-        setPopoverElementRef: (ref?: any) => void,
-        popoverStyle: Record<string, any>,
-        arrowVerticalPosition: string = 'top',
-        arrowHorizontalPosition: string = 'left'
-    ) {
-        const {
-            children,
-        } = this.props;
-
-        const clonedChildren = this.cloneChildren(children);
-
-        const arrowClass = classNames(
-            arrowMenuStyles.arrow,
-            {
-                [arrowMenuStyles.top]: arrowVerticalPosition === 'top',
-                [arrowMenuStyles.bottom]: arrowVerticalPosition === 'bottom',
-                [arrowMenuStyles.left]: arrowHorizontalPosition === 'left',
-                [arrowMenuStyles.right]: arrowHorizontalPosition === 'right',
+        cloneSection(section: ReactElement<ComponentProps<typeof Section>>) {
+            if (!section) {
+                return null;
             }
-        );
 
-        return (
-            <div className={arrowMenuStyles.arrowMenuContainer} ref={setPopoverElementRef} style={popoverStyle}>
-                <div className={arrowClass} />
-                <div className={arrowMenuStyles.arrowMenu}>
-                    {clonedChildren}
+            if (section.props.children) {
+                return React.Children.map(section.props.children as Array<ReactElement<any>>, (child) => {
+                    if (!child) {
+                        return null;
+                    }
+
+                    if (child.type === Action) {
+                        return this.cloneAction(child);
+                    }
+                    return child;
+                });
+            }
+            return section;
+        },
+
+        cloneAction(originalAction: ReactElement<ComponentProps<typeof Action>>) {
+            const {onClose} = this.props;
+            return React.cloneElement(originalAction, {
+                onAfterAction: onClose,
+            });
+        },
+
+        renderMenu(
+            setPopoverElementRef: (ref?: any) => void,
+            popoverStyle: Record<string, any>,
+            arrowVerticalPosition: string = 'top',
+            arrowHorizontalPosition: string = 'left'
+        ) {
+            const {
+                children,
+            } = this.props;
+
+            const clonedChildren = this.cloneChildren(children);
+
+            const arrowClass = classNames(
+                arrowMenuStyles.arrow,
+                {
+                    [arrowMenuStyles.top]: arrowVerticalPosition === 'top',
+                    [arrowMenuStyles.bottom]: arrowVerticalPosition === 'bottom',
+                    [arrowMenuStyles.left]: arrowHorizontalPosition === 'left',
+                    [arrowMenuStyles.right]: arrowHorizontalPosition === 'right',
+                }
+            );
+
+            return (
+                <div className={arrowMenuStyles.arrowMenuContainer} ref={setPopoverElementRef} style={popoverStyle}>
+                    <div className={arrowClass} />
+                    <div className={arrowMenuStyles.arrowMenu}>
+                        {clonedChildren}
+                    </div>
                 </div>
-            </div>
-        );
-    }
-}
+            );
+        },
+    },
+    statics: {
+        Section,
+        SingleItemSection,
+        Item,
+        Action,
+    },
+});
+
+decorate(ArrowMenu, {
+    displayValueRef: observable,
+});
 
 export default ArrowMenu;

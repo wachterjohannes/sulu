@@ -16,11 +16,15 @@ test('Test string', () => {
 });
 
 test('Test number', () => {
-    expect(stringFieldTransformer.transform(5)).toEqual(<span className="textBox" title={5}>{5}</span>);
+    expect(stringFieldTransformer.transform(5)).toEqual(
+        <span className="textBox" title={5 as unknown as string}>{5}</span>
+    );
 });
 
 test('Test zero', () => {
-    expect(stringFieldTransformer.transform(0)).toEqual(<span className="textBox" title={0}>{0}</span>);
+    expect(stringFieldTransformer.transform(0)).toEqual(
+        <span className="textBox" title={0 as unknown as string}>{0}</span>
+    );
 });
 
 test('Test null', () => {

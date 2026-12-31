@@ -1,5 +1,5 @@
 import React, {Fragment} from 'react';
-import {render, unmountComponentAtNode} from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import {action, computed, observable} from 'mobx';
 import {Observer} from 'mobx-react';
 import {Plugin} from '@ckeditor/ckeditor5-core';
@@ -12,6 +12,9 @@ import {addLinkConversion, findModelItemInSelection, findViewLinkItemInSelection
 import UnlinkCommand from '../../UnlinkCommand';
 import linkTypeRegistry from '../../../Link/registries/linkTypeRegistry';
 import linkIcon from './link.svg';
+import type {ClassicEditor} from '@ckeditor/ckeditor5-editor-classic';
+import type {ModelDocumentSelection} from '@ckeditor/ckeditor5-engine';
+import type {Root} from 'react-dom/client';
 
 const DEFAULT_TARGET = '_self';
 
@@ -38,7 +41,11 @@ export default class InternalLinkPlugin extends Plugin {
     @observable query: string | null | undefined;
     @observable anchor: string | null | undefined;
     defaultText: string | null | undefined;
-    balloon: typeof ContextualBalloon;
+    balloon: ContextualBalloon;
+    balloonView: LinkBalloonView;
+    internalLinkElement: HTMLElement;
+    root: Root;
+    selection: ModelDocumentSelection;
 
     @computed get internalLinkTypes(): Array<string> {
         return linkTypeRegistry.getKeys();
@@ -64,7 +71,7 @@ export default class InternalLinkPlugin extends Plugin {
 
     init() {
         this.internalLinkElement = document.createElement('div');
-        this.editor.sourceElement.appendChild(this.internalLinkElement);
+        (this.editor as ClassicEditor).sourceElement?.appendChild(this.internalLinkElement);
         this.balloon = this.editor.plugins.get(ContextualBalloon);
         this.balloonView = new LinkBalloonView(this.editor.locale);
 
@@ -93,42 +100,40 @@ export default class InternalLinkPlugin extends Plugin {
             this.hideBalloon();
         }));
 
-        const locale = this.editor.config.get('sulu.locale');
+        const locale = this.editor.config.get('sulu.locale') as string;
 
-        render(
-            (
-                <Observer>
-                    {() => (
-                        <Fragment>
-                            {this.internalLinkTypes.map((key) => {
-                                const LinkOverlay = linkTypeRegistry.getOverlay(key);
+        this.root = createRoot(this.internalLinkElement);
+        this.root.render(
+            <Observer>
+                {() => (
+                    <Fragment>
+                        {this.internalLinkTypes.map((key) => {
+                            const LinkOverlay = linkTypeRegistry.getOverlay(key);
 
-                                return (
-                                    <LinkOverlay
-                                        anchor={this.anchor}
-                                        href={this.openOverlay === key ? this.id : undefined}
-                                        key={key}
-                                        locale={observable.box(locale)}
-                                        onAnchorChange={this.handleAnchorChange}
-                                        onCancel={this.handleOverlayClose}
-                                        onConfirm={this.handleOverlayConfirm}
-                                        onHrefChange={this.handleHrefChange}
-                                        onQueryChange={this.handleQueryChange}
-                                        onTargetChange={this.handleTargetChange}
-                                        onTitleChange={this.handleTitleChange}
-                                        open={this.openOverlay === key}
-                                        options={linkTypeRegistry.getOptions(key)}
-                                        query={this.query}
-                                        target={this.target}
-                                        title={this.title}
-                                    />
-                                );
-                            })}
-                        </Fragment>
-                    )}
-                </Observer>
-            ),
-            this.internalLinkElement
+                            return (
+                                <LinkOverlay
+                                    anchor={this.anchor}
+                                    href={this.openOverlay === key ? this.id : undefined}
+                                    key={key}
+                                    locale={observable.box(locale)}
+                                    onAnchorChange={this.handleAnchorChange}
+                                    onCancel={this.handleOverlayClose}
+                                    onConfirm={this.handleOverlayConfirm}
+                                    onHrefChange={this.handleHrefChange}
+                                    onQueryChange={this.handleQueryChange}
+                                    onTargetChange={this.handleTargetChange}
+                                    onTitleChange={this.handleTitleChange}
+                                    open={this.openOverlay === key}
+                                    options={linkTypeRegistry.getOptions(key)}
+                                    query={this.query}
+                                    target={this.target}
+                                    title={this.title}
+                                />
+                            );
+                        })}
+                    </Fragment>
+                )}
+            </Observer>
         );
 
         this.editor.commands.add(
@@ -163,9 +168,9 @@ export default class InternalLinkPlugin extends Plugin {
             const list = new ListView(locale);
 
             dropdownButton.bind('isEnabled').to(
-                this.editor.commands.get('internalLink'),
+                this.editor.commands.get('internalLink') as LinkCommand,
                 'buttonEnabled',
-                this.editor.commands.get('externalLink'),
+                this.editor.commands.get('externalLink') as LinkCommand,
                 'buttonEnabled',
                 (internalLinkEnabled, externalLinkEnabled) => internalLinkEnabled && externalLinkEnabled
             );
@@ -277,8 +282,7 @@ export default class InternalLinkPlugin extends Plugin {
     };
 
     destroy() {
-        unmountComponentAtNode(this.internalLinkElement);
+        this.root.unmount();
         this.internalLinkElement.remove();
-        this.internalLinkElement = undefined;
     }
 }

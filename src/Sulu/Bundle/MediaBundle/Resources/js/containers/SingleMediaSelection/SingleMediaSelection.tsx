@@ -1,6 +1,6 @@
 import React, {Fragment} from 'react';
-import {observer} from 'mobx-react';
-import {action, observable, reaction, toJS} from 'mobx';
+import {action, decorate, observable, reaction, toJS} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import SingleItemSelection from 'sulu-admin-bundle/components/SingleItemSelection';
 import {translate} from 'sulu-admin-bundle/utils/Translator';
 import SingleSelectionStore from 'sulu-admin-bundle/stores/SingleSelectionStore';
@@ -22,163 +22,175 @@ type Props = {
     types: Array<string>,
     valid: boolean,
     value: Value,
-}
+};
 
 const MEDIA_RESOURCE_KEY = 'media';
 const THUMBNAIL_SIZE = 'sulu-25x25';
 
-@observer
-class SingleMediaSelection extends React.Component<Props> {
-    static defaultProps = {
+interface SingleMediaSelectionSelf {
+    singleMediaSelectionStore: SingleSelectionStore<number, Media>,
+    changeDisposer: () => any,
+    overlayOpen: boolean,
+    openOverlay(): void,
+    closeOverlay(): void,
+    handleRemove: () => void,
+    handleOverlayOpen: () => void,
+    handleOverlayClose: () => void,
+    handleOverlayConfirm: (selectedMedia: Record<string, any>) => void,
+    handleDisplayOptionClick: (displayOption?: DisplayOption | null | undefined) => void,
+    handleItemClick: (itemId?: number | null | undefined, item?: Media | null | undefined) => void,
+}
+
+const SingleMediaSelection = extendable(function SingleMediaSelection(props: Props, self: SingleMediaSelectionSelf) {
+    const {className, disabled, displayOptions, locale, types, valid, value} = props;
+    const {loading, item: media} = self.singleMediaSelectionStore;
+
+    const rightButton = displayOptions.length > 0
+        ? {
+            icon: getIconForDisplayOption(value.displayOption),
+            onClick: self.handleDisplayOptionClick,
+            options: displayOptions.map((displayOption) => ({
+                icon: getIconForDisplayOption(displayOption),
+                label: getTranslationForDisplayOption(displayOption),
+                value: displayOption,
+            })),
+        }
+        : undefined;
+
+    return (
+        <Fragment>
+            <SingleItemSelection
+                className={className}
+                disabled={disabled}
+                emptyText={translate('sulu_media.select_media_singular')}
+                id={media && media.id}
+                leftButton={{
+                    icon: 'su-image',
+                    onClick: self.handleOverlayOpen,
+                }}
+                loading={loading}
+                onItemClick={self.handleItemClick}
+                onRemove={media ? self.handleRemove : undefined}
+                rightButton={rightButton}
+                valid={valid}
+                value={media || undefined}
+            >
+                {media &&
+                    <div className={singleMediaSelectionStyle.mediaItem}>
+                        {media.thumbnails && media.thumbnails[THUMBNAIL_SIZE]
+                            ? <img
+                                alt={media.title}
+                                className={singleMediaSelectionStyle.thumbnailImage}
+                                src={media.thumbnails[THUMBNAIL_SIZE]}
+                            />
+                            : <MimeTypeIndicator
+                                height={19}
+                                iconSize={14}
+                                mimeType={media.mimeType}
+                                width={19}
+                            />
+                        }
+                        <div className={singleMediaSelectionStyle.mediaTitle}>{media.title}</div>
+                    </div>
+                }
+            </SingleItemSelection>
+            <SingleMediaSelectionOverlay
+                excludedIds={media ? [media.id] : []}
+                locale={locale}
+                onClose={self.handleOverlayClose}
+                onConfirm={self.handleOverlayConfirm}
+                open={self.overlayOpen}
+                types={types}
+            />
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         displayOptions: [],
         types: [],
         valid: true,
         value: {displayOption: undefined, id: undefined},
-    };
+    },
+    setup(self) {
+        self.handleRemove = () => {
+            self.singleMediaSelectionStore.clear();
+        };
 
-    singleMediaSelectionStore: SingleSelectionStore<number, Media>;
-    changeDisposer: () => any;
+        self.handleOverlayOpen = () => {
+            self.openOverlay();
+        };
 
-    @observable overlayOpen: boolean = false;
+        self.handleOverlayClose = () => {
+            self.closeOverlay();
+        };
 
-    constructor(props: Props) {
-        super(props);
+        self.handleOverlayConfirm = (selectedMedia: Record<string, any>) => {
+            self.singleMediaSelectionStore.set(selectedMedia as Media);
+            self.closeOverlay();
+        };
 
-        const {locale, value} = this.props;
+        self.handleDisplayOptionClick = (displayOption?: DisplayOption | null | undefined) => {
+            const {onChange, value} = self.props;
 
-        this.singleMediaSelectionStore = new SingleSelectionStore(MEDIA_RESOURCE_KEY, value.id, locale);
-        this.changeDisposer = reaction(
-            () => (this.singleMediaSelectionStore.item ? this.singleMediaSelectionStore.item.id : undefined),
+            onChange({...value, displayOption});
+        };
+
+        self.handleItemClick = (itemId?: number | null | undefined, item?: Media | null | undefined) => {
+            const {onItemClick} = self.props;
+
+            if (!onItemClick) {
+                return;
+            }
+
+            onItemClick(itemId, item);
+        };
+
+        const {locale, value} = self.props;
+
+        self.singleMediaSelectionStore = new SingleSelectionStore(MEDIA_RESOURCE_KEY, value.id, locale);
+        self.changeDisposer = reaction(
+            () => (self.singleMediaSelectionStore.item ? self.singleMediaSelectionStore.item.id : undefined),
             (loadedMediaId?: number | null | undefined) => {
-                const {onChange, value} = this.props;
+                const {onChange, value} = self.props;
 
                 if (value.id !== loadedMediaId) {
-                    onChange({...value, id: loadedMediaId}, this.singleMediaSelectionStore.item);
+                    onChange({...value, id: loadedMediaId}, self.singleMediaSelectionStore.item);
                 }
             }
         );
-    }
+    },
+    methods: {
+        componentDidUpdate(prevProps: Props) {
+            const newId = toJS(this.props.value.id);
+            const oldId = toJS(prevProps.value.id);
+            const loadedId = this.singleMediaSelectionStore.item ? this.singleMediaSelectionStore.item.id : undefined;
 
-    componentDidUpdate(prevProps: Props) {
-        const newId = toJS(this.props.value.id);
-        const oldId = toJS(prevProps.value.id);
-        const loadedId = this.singleMediaSelectionStore.item ? this.singleMediaSelectionStore.item.id : undefined;
-
-        if (oldId !== newId && loadedId !== newId) {
-            this.singleMediaSelectionStore.loadItem(newId);
-        }
-    }
-
-    componentWillUnmount() {
-        this.changeDisposer();
-    }
-
-    @action openOverlay() {
-        this.overlayOpen = true;
-    }
-
-    @action closeOverlay() {
-        this.overlayOpen = false;
-    }
-
-    handleRemove = () => {
-        this.singleMediaSelectionStore.clear();
-    };
-
-    handleOverlayOpen = () => {
-        this.openOverlay();
-    };
-
-    handleOverlayClose = () => {
-        this.closeOverlay();
-    };
-
-    handleOverlayConfirm = (selectedMedia: Record<string, any>) => {
-        this.singleMediaSelectionStore.set(selectedMedia);
-        this.closeOverlay();
-    };
-
-    handleDisplayOptionClick = (displayOption?: DisplayOption | null | undefined) => {
-        const {onChange, value} = this.props;
-
-        onChange({...value, displayOption});
-    };
-
-    handleItemClick = (itemId?: number | null | undefined, item?: Media | null | undefined) => {
-        const {onItemClick} = this.props;
-
-        if (!onItemClick) {
-            return;
-        }
-
-        onItemClick(itemId, item);
-    };
-
-    render() {
-        const {className, disabled, displayOptions, locale, types, valid, value} = this.props;
-        const {loading, item: media} = this.singleMediaSelectionStore;
-
-        const rightButton = displayOptions.length > 0
-            ? {
-                icon: getIconForDisplayOption(value.displayOption),
-                onClick: this.handleDisplayOptionClick,
-                options: displayOptions.map((displayOption) => ({
-                    icon: getIconForDisplayOption(displayOption),
-                    label: getTranslationForDisplayOption(displayOption),
-                    value: displayOption,
-                })),
+            if (oldId !== newId && loadedId !== newId) {
+                this.singleMediaSelectionStore.loadItem(newId);
             }
-            : undefined;
+        },
 
-        return (
-            <Fragment>
-                <SingleItemSelection
-                    className={className}
-                    disabled={disabled}
-                    emptyText={translate('sulu_media.select_media_singular')}
-                    id={media && media.id}
-                    leftButton={{
-                        icon: 'su-image',
-                        onClick: this.handleOverlayOpen,
-                    }}
-                    loading={loading}
-                    onItemClick={this.handleItemClick}
-                    onRemove={media ? this.handleRemove : undefined}
-                    rightButton={rightButton}
-                    valid={valid}
-                    value={media}
-                >
-                    {media &&
-                        <div className={singleMediaSelectionStyle.mediaItem}>
-                            {media.thumbnails && media.thumbnails[THUMBNAIL_SIZE]
-                                ? <img
-                                    alt={media.title}
-                                    className={singleMediaSelectionStyle.thumbnailImage}
-                                    src={media.thumbnails[THUMBNAIL_SIZE]}
-                                />
-                                : <MimeTypeIndicator
-                                    height={19}
-                                    iconSize={14}
-                                    mimeType={media.mimeType}
-                                    width={19}
-                                />
-                            }
-                            <div className={singleMediaSelectionStyle.mediaTitle}>{media.title}</div>
-                        </div>
-                    }
-                </SingleItemSelection>
-                <SingleMediaSelectionOverlay
-                    excludedIds={media ? [media.id] : []}
-                    locale={locale}
-                    onClose={this.handleOverlayClose}
-                    onConfirm={this.handleOverlayConfirm}
-                    open={this.overlayOpen}
-                    types={types}
-                />
-            </Fragment>
-        );
-    }
-}
+        overlayOpen: false,
+
+        componentWillUnmount() {
+            this.changeDisposer();
+        },
+
+        openOverlay() {
+            this.overlayOpen = true;
+        },
+
+        closeOverlay() {
+            this.overlayOpen = false;
+        },
+    },
+});
+
+decorate(SingleMediaSelection, {
+    overlayOpen: observable,
+    openOverlay: action,
+    closeOverlay: action,
+});
 
 export default SingleMediaSelection;

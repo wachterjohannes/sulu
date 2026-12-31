@@ -1,12 +1,84 @@
 import React from 'react';
 import {isArrayLike} from 'mobx';
+import {extendable} from '../../../compat/extendable';
 import UrlComponent from '../../../components/Url';
 import type {FieldTypeProps} from '../../../types';
-import type {IObservableArray} from 'mobx';
 
-export default class Url extends React.Component<FieldTypeProps<string | null | undefined>> {
-    constructor(props: FieldTypeProps<string | null | undefined>) {
-        super(props);
+interface UrlSelf {
+    handleBlur: () => void,
+}
+
+export default extendable(function Url(props: FieldTypeProps<string | null | undefined>, self: UrlSelf) {
+    const {
+        dataPath,
+        disabled,
+        error,
+        onChange,
+        schemaOptions: {
+            defaults: {
+                value: defaults = [],
+            } = {},
+            schemes: {
+                value: unvalidatedSchemes = undefined,
+            } = {},
+        } = {},
+        value,
+    } = props;
+
+    let protocols: Array<string> | undefined = undefined;
+
+    if (unvalidatedSchemes) {
+        if (!isArrayLike(unvalidatedSchemes)) {
+            throw new Error('The "schemes" schema option must be an array!');
+        }
+        const schemes = unvalidatedSchemes;
+
+        if (schemes.length === 0) {
+            throw new Error('The "schemes" schema option must contain some values!');
+        }
+
+        protocols = schemes.map((scheme) => {
+            if (typeof scheme.name !== 'string') {
+                throw new Error(
+                    'Every schema in the "schemes" schemaOption must contain a string string name'
+                );
+            }
+            return scheme.name;
+        });
+    }
+
+    if (!isArrayLike(defaults)) {
+        throw new Error('The "defaults" schema option must be an array!');
+    }
+
+    let defaultProtocol: string | undefined = protocols ? protocols[0] : undefined;
+    const defaultScheme = defaults.find((defaultOption) => defaultOption.name === 'scheme');
+
+    if (defaultScheme && defaultScheme.value) {
+        if (typeof defaultScheme.value !== 'string') {
+            throw new Error('The "scheme" value of the "defaults" schema option must be a string!');
+        }
+
+        defaultProtocol = defaultScheme.value;
+    }
+
+    return (
+        <UrlComponent
+            defaultProtocol={defaultProtocol}
+            disabled={!!disabled}
+            id={dataPath}
+            onBlur={self.handleBlur}
+            onChange={onChange}
+            protocols={protocols}
+            valid={!error}
+            value={value}
+        />
+    );
+}, {
+    setup(self) {
+        self.handleBlur = () => {
+            self.props.onFinish();
+        };
 
         const {
             onChange,
@@ -16,13 +88,12 @@ export default class Url extends React.Component<FieldTypeProps<string | null | 
                 } = {},
             } = {},
             value,
-        } = this.props;
+        } = self.props;
 
         if (unvalidatedDefaults !== undefined && !isArrayLike(unvalidatedDefaults)) {
             throw new Error('The "defaults" schema option must be an array!');
         }
-        // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
-        const defaults: Array<any> | IObservableArray<any> = unvalidatedDefaults;
+        const defaults = unvalidatedDefaults;
 
         const defaultSchemeOption = defaults && defaults.find((defaultOption) => defaultOption.name === 'scheme');
         const defaultSpecificPartOption = defaults && defaults.find(
@@ -46,79 +117,5 @@ export default class Url extends React.Component<FieldTypeProps<string | null | 
         }
 
         onChange(defaultSchemeOption.value + defaultSpecificPartOption.value, {isDefaultValue: true});
-    }
-
-    handleBlur = () => {
-        this.props.onFinish();
-    };
-
-    render() {
-        const {
-            dataPath,
-            disabled,
-            error,
-            onChange,
-            schemaOptions: {
-                defaults: {
-                    value: defaults = [],
-                } = {},
-                schemes: {
-                    value: unvalidatedSchemes = undefined,
-                } = {},
-            } = {},
-            value,
-        } = this.props;
-
-        let protocols = undefined;
-
-        if (unvalidatedSchemes) {
-            if (!isArrayLike(unvalidatedSchemes)) {
-                throw new Error('The "schemes" schema option must be an array!');
-            }
-            // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
-            const schemes: Array<any> | IObservableArray<any> = unvalidatedSchemes;
-
-            if (schemes.length === 0) {
-                throw new Error('The "schemes" schema option must contain some values!');
-            }
-
-            protocols = schemes.map((scheme) => {
-                if (typeof scheme.name !== 'string') {
-                    throw new Error(
-                        'Every schema in the "schemes" schemaOption must contain a string string name'
-                    );
-                }
-                return scheme.name;
-            });
-        }
-
-        if (!isArrayLike(defaults)) {
-            throw new Error('The "defaults" schema option must be an array!');
-        }
-
-        let defaultProtocol = protocols ? protocols[0] : undefined;
-        // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
-        const defaultScheme = defaults.find((defaultOption) => defaultOption.name === 'scheme');
-
-        if (defaultScheme && defaultScheme.value) {
-            if (typeof defaultScheme.value !== 'string') {
-                throw new Error('The "scheme" value of the "defaults" schema option must be a string!');
-            }
-
-            defaultProtocol = defaultScheme.value;
-        }
-
-        return (
-            <UrlComponent
-                defaultProtocol={defaultProtocol}
-                disabled={!!disabled}
-                id={dataPath}
-                onBlur={this.handleBlur}
-                onChange={onChange}
-                protocols={protocols}
-                valid={!error}
-                value={value}
-            />
-        );
-    }
-}
+    },
+});

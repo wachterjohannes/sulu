@@ -10,7 +10,7 @@ export default function(
     const {options, metadataOptions} = formInspector;
     const webspaceKey = data.webspace || options.webspace || (metadataOptions && metadataOptions.webspace);
 
-    const conditionData = {};
+    const conditionData: Record<string, any> = {};
     conditionData.__webspaces = toJS(webspaceStore.allWebspaces);
     if (webspaceKey && webspaceStore.hasWebspace(webspaceKey)) {
         conditionData.__webspace = webspaceStore.getWebspace(webspaceKey);

@@ -1,6 +1,6 @@
-import React, {Component, Fragment} from 'react';
-import {observer} from 'mobx-react';
+import React, {Fragment} from 'react';
 import {observable} from 'mobx';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {userStore} from 'sulu-admin-bundle/stores';
 import {Grid} from 'sulu-admin-bundle/components';
 import {SingleSelection} from 'sulu-admin-bundle/containers';
@@ -12,142 +12,146 @@ import type {PageTreeRouteValue} from '../../types';
 
 type Props = FieldTypeProps<PageTreeRouteValue | null | undefined>;
 
-@observer
-class PageTreeRoute extends Component<Props> {
-    constructor(props: Props): void {
-        super(props);
-    }
+type Self = {
+    get locale(): IObservableValue<string>,
+    get pageValue(): string | null | undefined,
+    get suffixValue(): string | null | undefined,
+    handlePageChange: (
+        value?: string | null | undefined | number,
+        page?: Record<string, any> | null | undefined
+    ) => void,
+    handleSuffixChange: (value?: string | null | undefined) => void,
+    handleChange: (value?: PageTreeRouteValue | null | undefined) => void,
+};
 
-    get locale(): IObservableValue<string> {
-        const {formInspector} = this.props;
+export default extendable(function PageTreeRoute({
+    data,
+    dataPath,
+    defaultType,
+    disabled,
+    fieldTypeOptions,
+    formInspector,
+    onFinish,
+    onSuccess,
+    router,
+    schemaOptions,
+    schemaPath,
+    types,
+}: Props, self: Self) {
+    return (
+        <Fragment>
+            <Grid>
+                <Grid.Item colSpan={5}>
+                    <SingleSelection
+                        adapter="column_list"
+                        disabled={!!disabled}
+                        displayProperties={['url']}
+                        emptyText={translate('sulu_page.no_page_selected')}
+                        icon="su-document"
+                        listKey="pages"
+                        locale={self.locale}
+                        onChange={self.handlePageChange}
+                        overlayTitle={translate('sulu_page.single_selection_overlay_title')}
+                        resourceKey="pages"
+                        value={self.pageValue}
+                    />
+                </Grid.Item>
 
-        return formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale);
-    }
+                <Grid.Item colSpan={7}>
+                    <ResourceLocator
+                        data={data}
+                        dataPath={dataPath}
+                        defaultType={defaultType}
+                        disabled={disabled || !self.pageValue}
+                        error={undefined}
+                        fieldTypeOptions={{
+                            historyResourceKey: 'route_histories',
+                            defaultMode: 'tree_leaf_edit',
+                            options: {
+                                history: true,
+                            },
+                            requestParameters: {
+                                parentId: self.pageValue,
+                                parentKey: 'pages',
+                                relative: true,
+                            },
+                            ...fieldTypeOptions,
+                        }}
+                        formInspector={formInspector}
+                        key={self.pageValue ? self.pageValue : 'empty'}
+                        label={undefined}
+                        maxOccurs={1}
+                        minOccurs={1}
+                        onChange={self.handleSuffixChange}
+                        onFinish={onFinish}
+                        onSuccess={onSuccess}
+                        router={router}
+                        schemaOptions={schemaOptions}
+                        schemaPath={schemaPath}
+                        showAllErrors={false}
+                        types={types}
+                        value={self.suffixValue}
+                    />
+                </Grid.Item>
+            </Grid>
+        </Fragment>
+    );
+}, {
+    setup(self) {
+        self.handlePageChange = (value, page = {
+            path: null,
+        }) => {
+            const uuid = (value && value.toString()) || undefined;
+            const path = (page && page.url) || undefined;
 
-    get pageValue(): string | null | undefined {
-        const {value} = this.props;
+            self.handleChange({
+                ...self.props.value,
+                page: {
+                    uuid,
+                    path,
+                },
+            });
+        };
 
-        if (value && value.page && value.page.uuid) {
-            return value.page.uuid;
-        }
+        self.handleSuffixChange = (value) => {
+            self.handleChange({
+                ...self.props.value,
+                suffix: value,
+            });
+        };
 
-        return null;
-    }
+        self.handleChange = (value) => {
+            const {onChange, onFinish} = self.props;
 
-    get suffixValue(): string | null | undefined {
-        const {value} = this.props;
+            onChange(value);
+            onFinish();
+        };
+    },
+    methods: {
+        get locale(): IObservableValue<string> {
+            const {formInspector} = this.props;
 
-        if (value && value.suffix) {
-            return value.suffix;
-        }
+            return formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale);
+        },
 
-        return null;
-    }
+        get pageValue(): string | null | undefined {
+            const {value} = this.props;
 
-    handlePageChange = (value?: string | null | undefined | number, page: Record<string, any> | null | undefined = {
-        path: null,
-    }): void => {
-        const uuid = (value && value.toString()) || undefined;
-        const path = (page && page.url) || undefined;
+            if (value && value.page && value.page.uuid) {
+                return value.page.uuid;
+            }
 
-        this.handleChange({
-            ...this.props.value,
-            page: {
-                uuid,
-                path,
-            },
-        });
-    };
+            return null;
+        },
 
-    handleSuffixChange = (value?: string | null | undefined): void => {
-        this.handleChange({
-            ...this.props.value,
-            suffix: value,
-        });
-    };
+        get suffixValue(): string | null | undefined {
+            const {value} = this.props;
 
-    handleChange = (value?: PageTreeRouteValue | null | undefined) => {
-        const {onChange, onFinish} = this.props;
+            if (value && value.suffix) {
+                return value.suffix;
+            }
 
-        onChange(value);
-        onFinish();
-    };
-
-    render() {
-        const {
-            data,
-            dataPath,
-            defaultType,
-            disabled,
-            fieldTypeOptions,
-            formInspector,
-            onFinish,
-            onSuccess,
-            router,
-            schemaOptions,
-            schemaPath,
-            types,
-        } = this.props;
-
-        return (
-            <Fragment>
-                <Grid>
-                    <Grid.Item colSpan={5}>
-                        <SingleSelection
-                            adapter="column_list"
-                            disabled={!!disabled}
-                            displayProperties={['url']}
-                            emptyText={translate('sulu_page.no_page_selected')}
-                            icon="su-document"
-                            listKey="pages"
-                            locale={this.locale}
-                            onChange={this.handlePageChange}
-                            overlayTitle={translate('sulu_page.single_selection_overlay_title')}
-                            resourceKey="pages"
-                            value={this.pageValue}
-                        />
-                    </Grid.Item>
-
-                    <Grid.Item colSpan={7}>
-                        <ResourceLocator
-                            data={data}
-                            dataPath={dataPath}
-                            defaultType={defaultType}
-                            disabled={disabled || !this.pageValue}
-                            error={undefined}
-                            fieldTypeOptions={{
-                                historyResourceKey: 'route_histories',
-                                defaultMode: 'tree_leaf_edit',
-                                options: {
-                                    history: true,
-                                },
-                                requestParameters: {
-                                    parentId: this.pageValue,
-                                    parentKey: 'pages',
-                                    relative: true,
-                                },
-                                ...fieldTypeOptions,
-                            }}
-                            formInspector={formInspector}
-                            key={this.pageValue ? this.pageValue : 'empty'}
-                            label={undefined}
-                            maxOccurs={1}
-                            minOccurs={1}
-                            onChange={this.handleSuffixChange}
-                            onFinish={onFinish}
-                            onSuccess={onSuccess}
-                            router={router}
-                            schemaOptions={schemaOptions}
-                            schemaPath={schemaPath}
-                            showAllErrors={false}
-                            types={types}
-                            value={this.suffixValue}
-                        />
-                    </Grid.Item>
-                </Grid>
-            </Fragment>
-        );
-    }
-}
-
-export default PageTreeRoute;
+            return null;
+        },
+    },
+});

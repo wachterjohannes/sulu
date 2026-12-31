@@ -1,8 +1,9 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Icon from '../Icon';
 import Item from './Item';
 import breadcrumbStyles from './breadcrumb.scss';
-import type {ReactNode} from 'react';
+import type {ComponentProps, ReactElement, ReactNode} from 'react';
 
 const ICON_ANGLE_RIGHT = 'su-angle-right';
 
@@ -11,47 +12,51 @@ type Props = {
     onItemClick?: (value?: string | number) => void,
 };
 
-export default class Breadcrumb extends React.PureComponent<Props> {
-    static Item = Item;
+export default extendable(function Breadcrumb(props: Props, self) {
+    const {
+        children,
+    } = props;
+    const items = self.createItems(children);
 
-    createItems(originalItems: ReactNode) {
-        const childrenCount = React.Children.count(originalItems);
+    return (
+        <ul className={breadcrumbStyles.breadcrumb}>
+            {items}
+        </ul>
+    );
+}, {
+    setup(self) {
+        self.handleItemClick = (value?: string | number) => {
+            const {onItemClick} = self.props;
 
-        return React.Children.map(originalItems, (item, index) => {
-            const lastItem = (index === childrenCount - 1);
+            if (onItemClick) {
+                onItemClick(value);
+            }
+        };
+    },
+    methods: {
+        createItems(originalItems: ReactNode) {
+            const childrenCount = React.Children.count(originalItems);
 
-            return (
-                <li>
-                    {React.cloneElement(item, {
-                        value: item.props.value,
-                        onClick: (!lastItem) ? this.handleItemClick : undefined,
-                    })}
-                    {!lastItem &&
-                        <Icon className={breadcrumbStyles.arrow} name={ICON_ANGLE_RIGHT} />
-                    }
-                </li>
-            );
-        });
-    }
+            const items = originalItems as Array<ReactElement<ComponentProps<typeof Item>>>;
 
-    handleItemClick = (value?: string | number) => {
-        const {onItemClick} = this.props;
+            return React.Children.map(items, (item, index) => {
+                const lastItem = (index === childrenCount - 1);
 
-        if (onItemClick) {
-            onItemClick(value);
-        }
-    };
-
-    render() {
-        const {
-            children,
-        } = this.props;
-        const items = this.createItems(children);
-
-        return (
-            <ul className={breadcrumbStyles.breadcrumb}>
-                {items}
-            </ul>
-        );
-    }
-}
+                return (
+                    <li>
+                        {React.cloneElement(item, {
+                            value: item.props.value,
+                            onClick: (!lastItem) ? this.handleItemClick : undefined,
+                        })}
+                        {!lastItem &&
+                            <Icon className={breadcrumbStyles.arrow} name={ICON_ANGLE_RIGHT} />
+                        }
+                    </li>
+                );
+            });
+        },
+    },
+    statics: {
+        Item,
+    },
+});

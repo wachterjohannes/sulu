@@ -8,10 +8,11 @@ const clickSpy = jest.fn();
 
 jest.mock('debounce', () => jest.fn((callback) => callback));
 
-window.ResizeObserver = jest.fn(function() {
+const ResizeObserverMock = jest.fn<any, [ResizeObserverCallback]>(function(this: any) {
     this.observe = jest.fn();
     this.disconnect = jest.fn();
 });
+window.ResizeObserver = ResizeObserverMock;
 
 test('Render items', () => {
     const {asFragment} = render(<Items />);
@@ -27,18 +28,18 @@ test('Render items with children', () => {
 
 test('Resize div should call callback', () => {
     const resizeFunction = jest.fn();
-    debounce.mockReturnValue(resizeFunction);
+    jest.mocked(debounce).mockReturnValue(resizeFunction as unknown as ReturnType<typeof debounce>);
 
     render(
         <Items>
-            <Button>Test</Button>
+            <Button onClick={clickSpy}>Test</Button>
         </Items>
     );
 
     expect(ResizeObserver).toHaveBeenCalledWith(resizeFunction);
     const childRef = screen.getByRole('list');
     const parentRef = childRef.parentElement;
-    expect(ResizeObserver.mock.instances[0].observe).toHaveBeenCalledWith(parentRef);
+    expect(ResizeObserverMock.mock.instances[0].observe).toHaveBeenCalledWith(parentRef);
 
     if (!(parentRef instanceof HTMLElement) || !(childRef instanceof HTMLElement)) {
         throw new Error('Expected toolbar items refs');
@@ -53,7 +54,7 @@ test('Resize div should call callback', () => {
         configurable: true,
     });
 
-    debounce.mock.calls[0][0]();
+    jest.mocked(debounce).mock.calls[0][0]();
 
     expect(screen.queryByText('Test')).not.toBeInTheDocument();
 });
@@ -61,11 +62,22 @@ test('Resize div should call callback', () => {
 test('ResizeObserver.disconnect should be called before component unmount', () => {
     const {unmount} = render(
         <Items>
-            <Button>Test</Button>
+            <Button onClick={clickSpy}>Test</Button>
         </Items>
     );
 
     unmount();
 
-    expect(ResizeObserver.mock.instances[0].disconnect).toHaveBeenCalled();
+    expect(ResizeObserverMock.mock.instances[0].disconnect).toHaveBeenCalled();
+});
+
+test('A subclass can override setDimensions', () => {
+    const spy = jest.fn();
+    class ExtendedItems extends (Items as any) {
+        setDimensions = spy;
+    }
+    const Component = ExtendedItems as unknown as typeof Items;
+    render(<Component />);
+
+    expect(spy).toHaveBeenCalled();
 });

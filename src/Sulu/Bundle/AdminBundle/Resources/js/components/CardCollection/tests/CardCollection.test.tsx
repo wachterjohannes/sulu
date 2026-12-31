@@ -30,7 +30,7 @@ test('Call onAdd callback when add button is clicked', async() => {
 
     render(<CardCollection onAdd={addSpy} />);
 
-    const icon = screen.queryByLabelText('su-plus');
+    const icon = screen.getByLabelText('su-plus');
 
     await user.click(icon);
 

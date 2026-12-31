@@ -127,7 +127,7 @@ test.each([
 ])('Start the setup flow when the %s method is selected', async(method, title) => {
     const user = userEvent.setup();
     const changeSpy = jest.fn();
-    Requester.post.mockResolvedValue({secret: 'SECRET', qrContent: 'otpauth://totp/test'});
+    (Requester.post as jest.Mock).mockResolvedValue({secret: 'SECRET', qrContent: 'otpauth://totp/test'});
 
     renderTwoFactor({onChange: changeSpy});
     await selectMethod(user, title);
@@ -143,7 +143,7 @@ test('Ignore stale setup responses when another method was selected in the meant
     const user = userEvent.setup();
     const firstSetup = createDeferred<Record<string, any>>();
     const secondSetup = createDeferred<Record<string, any>>();
-    Requester.post.mockReturnValueOnce(firstSetup.promise).mockReturnValueOnce(secondSetup.promise);
+    (Requester.post as jest.Mock).mockReturnValueOnce(firstSetup.promise).mockReturnValueOnce(secondSetup.promise);
 
     renderTwoFactor();
     await selectMethod(user, 'Totp');
@@ -161,7 +161,7 @@ test('Do not open the overlay when a method without setup was selected in the me
     const user = userEvent.setup();
     const changeSpy = jest.fn();
     const setupRequest = createDeferred<Record<string, any>>();
-    Requester.post.mockReturnValue(setupRequest.promise);
+    (Requester.post as jest.Mock).mockReturnValue(setupRequest.promise);
 
     renderTwoFactor({onChange: changeSpy});
     await selectMethod(user, 'Totp');
@@ -173,7 +173,7 @@ test('Do not open the overlay when a method without setup was selected in the me
     expect(screen.queryByText('sulu_security.two_factor_setup_title')).not.toBeInTheDocument();
 
     const secondSetupRequest = createDeferred<Record<string, any>>();
-    Requester.post.mockReturnValue(secondSetupRequest.promise);
+    (Requester.post as jest.Mock).mockReturnValue(secondSetupRequest.promise);
     await selectMethod(user, 'Google Authenticator');
 
     expect(screen.queryByTestId('qr-code')).not.toBeInTheDocument();
@@ -183,14 +183,14 @@ test('Activate the method and close the overlay when the code is confirmed', asy
     const user = userEvent.setup();
     const changeSpy = jest.fn();
     const finishSpy = jest.fn();
-    Requester.post.mockResolvedValueOnce({secret: 'SECRET', qrContent: 'otpauth://totp/test'});
+    (Requester.post as jest.Mock).mockResolvedValueOnce({secret: 'SECRET', qrContent: 'otpauth://totp/test'});
 
     renderTwoFactor({onChange: changeSpy, onFinish: finishSpy});
     await selectMethod(user, 'Totp');
     expect(await screen.findByText('SECRET')).toBeInTheDocument();
 
     await user.type(screen.getByRole('textbox'), '123456');
-    Requester.post.mockResolvedValueOnce({});
+    (Requester.post as jest.Mock).mockResolvedValueOnce({});
     await user.click(screen.getByRole('button', {name: 'sulu_security.two_factor_setup_activate'}));
 
     expect(Requester.post).toHaveBeenLastCalledWith('/confirm', {method: 'totp', code: '123456'});
@@ -218,7 +218,7 @@ test('Show the backup codes button only when a method is active and backup codes
 test('Generate backup codes without a dialog when no backup codes exist yet', async() => {
     const user = userEvent.setup();
     const backupCodesRequest = createDeferred<Record<string, any>>();
-    Requester.post.mockReturnValue(backupCodesRequest.promise);
+    (Requester.post as jest.Mock).mockReturnValue(backupCodesRequest.promise);
 
     renderTwoFactor({value: 'totp'});
     const generateButton = screen.getByRole('button', {
@@ -252,7 +252,7 @@ test('Generate backup codes after the dialog was confirmed when backup codes alr
     expect(Requester.post).not.toHaveBeenCalled();
 
     const backupCodesRequest = createDeferred<Record<string, any>>();
-    Requester.post.mockReturnValue(backupCodesRequest.promise);
+    (Requester.post as jest.Mock).mockReturnValue(backupCodesRequest.promise);
     await user.click(within(getDialog('sulu_security.two_factor_backup_codes_generate'))
         .getByRole('button', {name: 'sulu_admin.ok'}));
 
@@ -260,7 +260,7 @@ test('Generate backup codes after the dialog was confirmed when backup codes alr
     await act(async() => backupCodesRequest.resolve({backupCodes: ['11111111', '22222222']}));
 
     const backupCodes = await screen.findByText('11111111');
-    expect(within(backupCodes.closest('ul')).getAllByRole('listitem').map((item) => item.textContent))
+    expect(within(backupCodes.closest('ul') as HTMLElement).getAllByRole('listitem').map((item) => item.textContent))
         .toEqual(['11111111', '22222222']);
 });
 
@@ -281,7 +281,7 @@ test('Do not generate backup codes when the dialog was cancelled', async() => {
 test('Close the overlay without activating when the setup is aborted', async() => {
     const user = userEvent.setup();
     const changeSpy = jest.fn();
-    Requester.post.mockResolvedValue({secret: 'SECRET', qrContent: 'otpauth://totp/test'});
+    (Requester.post as jest.Mock).mockResolvedValue({secret: 'SECRET', qrContent: 'otpauth://totp/test'});
 
     renderTwoFactor({onChange: changeSpy});
     await selectMethod(user, 'Totp');
@@ -291,4 +291,19 @@ test('Close the overlay without activating when the setup is aborted', async() =
 
     expect(overlay).not.toHaveClass('isDown');
     expect(changeSpy).not.toHaveBeenCalled();
+});
+
+test('Call handleMethodChange of a subclass', async() => {
+    const overrideSpy = jest.fn();
+    class CustomTwoFactor extends TwoFactor {
+        handleMethodChange = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    render(
+        <CustomTwoFactor {...fieldTypeDefaultProps} formInspector={formInspector} schemaOptions={schemaOptions} />
+    );
+    await selectMethod(user, 'Email');
+
+    expect(overrideSpy).toHaveBeenCalledWith('email');
 });

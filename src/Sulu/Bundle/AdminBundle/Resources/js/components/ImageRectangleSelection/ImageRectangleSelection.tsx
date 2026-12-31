@@ -1,7 +1,7 @@
-import {action, computed, observable} from 'mobx';
+import {action, computed, decorate, observable} from 'mobx';
 import log from 'loglevel';
-import {observer} from 'mobx-react';
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import RectangleSelection from '../RectangleSelection';
 import withContainerSize from '../withContainerSize';
 import imageRectangleSelectionStyles from './imageRectangleSelection.scss';
@@ -14,132 +14,145 @@ type Props = {
     minHeight?: number,
     minWidth?: number,
     onChange: (s?: SelectionData | null | undefined) => void,
-    value: SelectionData | null | undefined,
+    value?: SelectionData | null | undefined,
 };
 
-@observer
-class ImageRectangleSelection extends React.Component<Props> {
-    image: Image;
-    @observable imageLoaded = false;
+type Convert = (value: number) => number;
 
-    naturalHorizontalToScaled = (h: number) => {
-        return Math.max(h * this.scaledImageWidth / this.image.naturalWidth, 0);
-    };
-    scaledHorizontalToNatural = (h: number) => {
-        return Math.min(h * this.image.naturalWidth / this.scaledImageWidth, this.image.naturalWidth);
-    };
-    naturalVerticalToScaled = (v: number) => {
-        return Math.max(v * this.scaledImageHeight / this.image.naturalHeight, 0);
-    };
-    scaledVerticalToNatural = (v: number) => {
-        return Math.min(v * this.image.naturalHeight / this.scaledImageHeight, this.image.naturalHeight);
-    };
-
-    naturalDataToScaled(data: SelectionData): SelectionData {
-        return {
-            width: this.naturalHorizontalToScaled(data.width),
-            height: this.naturalVerticalToScaled(data.height),
-            left: this.naturalHorizontalToScaled(data.left),
-            top: this.naturalVerticalToScaled(data.top),
-        };
-    }
-
-    scaledDataToNatural(data: SelectionData): SelectionData {
-        return {
-            width: this.scaledHorizontalToNatural(data.width),
-            height: this.scaledVerticalToNatural(data.height),
-            left: this.scaledHorizontalToNatural(data.left),
-            top: this.scaledVerticalToNatural(data.top),
-        };
-    }
-
-    constructor(props: Props) {
-        super(props);
-
-        this.image = new Image();
-        this.image.onload = action(() => this.imageLoaded = true);
-        this.image.onerror = () => log.error('Failed to preload image "' + this.props.image + '"');
-        this.image.src = this.props.image;
-    }
-
-    @computed get scaledImageHeight(): number {
-        if (this.imageFillsContainerHeight()) {
-            return Math.min(this.image.naturalHeight, this.props.containerHeight);
-        } else {
-            return this.scaledImageWidth * this.image.naturalHeight / this.image.naturalWidth;
-        }
-    }
-
-    @computed get scaledImageWidth(): number {
-        if (this.imageFillsContainerHeight()) {
-            return this.scaledImageHeight * this.image.naturalWidth / this.image.naturalHeight;
-        } else {
-            return Math.min(this.image.naturalWidth, this.props.containerWidth);
-        }
-    }
-
-    imageFillsContainerHeight() {
-        const imageHeightToWidth = this.image.naturalHeight / this.image.naturalWidth;
-        const containerHeightToWidth = this.props.containerHeight / this.props.containerWidth;
-        return imageHeightToWidth > containerHeightToWidth;
-    }
-
-    handleRectangleSelectionChange = (data?: SelectionData | null | undefined) => {
-        const {onChange} = this.props;
-        onChange(data ? this.scaledDataToNatural(data) : undefined);
-    };
-
-    @computed get scaledMinDimensions() {
-        const {minHeight, minWidth, containerHeight, containerWidth} = this.props;
-
-        let height = minHeight ? this.naturalVerticalToScaled(minHeight) : undefined;
-        let width = minWidth ? this.naturalHorizontalToScaled(minWidth) : undefined;
-
-        if (height && height > containerHeight) {
-            height = containerHeight;
-            width = minWidth && minHeight ? height * minWidth / minHeight : undefined;
-        }
-
-        if (width && width > containerWidth) {
-            width = containerWidth;
-            height = minHeight && minWidth ? width * minHeight / minWidth : undefined;
-        }
-
-        return {width, height};
-    }
-
-    @computed get scaledMinWidth() {
-        return this.scaledMinDimensions.width;
-    }
-
-    @computed get scaledMinHeight() {
-        return this.scaledMinDimensions.height;
-    }
-
-    render() {
-        if (!this.imageLoaded || !this.props.containerWidth || !this.props.containerHeight) {
-            return null;
-        }
-
-        const value = this.props.value ? this.naturalDataToScaled(this.props.value) : undefined;
-
-        return (
-            <RectangleSelection
-                minHeight={this.scaledMinHeight}
-                minWidth={this.scaledMinWidth}
-                onChange={this.handleRectangleSelectionChange}
-                round={false}
-                value={value}
-            >
-                <img
-                    height={this.scaledImageHeight}
-                    src={this.props.image}
-                    width={this.scaledImageWidth}
-                />
-            </RectangleSelection>
-        );
-    }
+interface ImageRectangleSelectionSelf {
+    handleRectangleSelectionChange: (data?: SelectionData | null | undefined) => void,
+    image: HTMLImageElement,
+    imageFillsContainerHeight: () => boolean,
+    imageLoaded: boolean,
+    naturalDataToScaled: (data: SelectionData) => SelectionData,
+    naturalHorizontalToScaled: Convert,
+    naturalVerticalToScaled: Convert,
+    scaledDataToNatural: (data: SelectionData) => SelectionData,
+    scaledHorizontalToNatural: Convert,
+    readonly scaledImageHeight: number,
+    readonly scaledImageWidth: number,
+    readonly scaledMinDimensions: {height?: number, width?: number},
+    readonly scaledMinHeight?: number,
+    readonly scaledMinWidth?: number,
+    scaledVerticalToNatural: Convert,
 }
+
+const ImageRectangleSelection = extendable(function ImageRectangleSelection(
+    {containerHeight, containerWidth, image, value}: Props,
+    self: ImageRectangleSelectionSelf
+) {
+    if (!self.imageLoaded || !containerWidth || !containerHeight) {
+        return null;
+    }
+
+    return (
+        <RectangleSelection
+            minHeight={self.scaledMinHeight}
+            minWidth={self.scaledMinWidth}
+            onChange={self.handleRectangleSelectionChange}
+            round={false}
+            value={value ? self.naturalDataToScaled(value) : undefined}
+        >
+            <img height={self.scaledImageHeight} src={image} width={self.scaledImageWidth} />
+        </RectangleSelection>
+    );
+}, {
+    setup(self) {
+        self.naturalHorizontalToScaled = (h) => Math.max(h * self.scaledImageWidth / self.image.naturalWidth, 0);
+        self.scaledHorizontalToNatural = (h) => {
+            return Math.min(h * self.image.naturalWidth / self.scaledImageWidth, self.image.naturalWidth);
+        };
+        self.naturalVerticalToScaled = (v) => Math.max(v * self.scaledImageHeight / self.image.naturalHeight, 0);
+        self.scaledVerticalToNatural = (v) => {
+            return Math.min(v * self.image.naturalHeight / self.scaledImageHeight, self.image.naturalHeight);
+        };
+
+        self.handleRectangleSelectionChange = (data) => {
+            self.props.onChange(data ? self.scaledDataToNatural(data) : undefined);
+        };
+
+        self.image = new Image();
+        self.image.onload = action(() => {
+            self.imageLoaded = true;
+        });
+        self.image.onerror = () => log.error('Failed to preload image "' + self.props.image + '"');
+        self.image.src = self.props.image;
+    },
+    methods: {
+        imageLoaded: false,
+
+        naturalDataToScaled(data: SelectionData): SelectionData {
+            return {
+                width: this.naturalHorizontalToScaled(data.width),
+                height: this.naturalVerticalToScaled(data.height),
+                left: this.naturalHorizontalToScaled(data.left),
+                top: this.naturalVerticalToScaled(data.top),
+            };
+        },
+
+        scaledDataToNatural(data: SelectionData): SelectionData {
+            return {
+                width: this.scaledHorizontalToNatural(data.width),
+                height: this.scaledVerticalToNatural(data.height),
+                left: this.scaledHorizontalToNatural(data.left),
+                top: this.scaledVerticalToNatural(data.top),
+            };
+        },
+
+        get scaledImageHeight(): number {
+            return this.imageFillsContainerHeight()
+                ? Math.min(this.image.naturalHeight, this.props.containerHeight)
+                : this.scaledImageWidth * this.image.naturalHeight / this.image.naturalWidth;
+        },
+
+        get scaledImageWidth(): number {
+            return this.imageFillsContainerHeight()
+                ? this.scaledImageHeight * this.image.naturalWidth / this.image.naturalHeight
+                : Math.min(this.image.naturalWidth, this.props.containerWidth);
+        },
+
+        imageFillsContainerHeight(): boolean {
+            return this.image.naturalHeight / this.image.naturalWidth
+                > this.props.containerHeight / this.props.containerWidth;
+        },
+
+        get scaledMinDimensions(): {height?: number, width?: number} {
+            const {minHeight, minWidth, containerHeight, containerWidth} = this.props;
+
+            let height = minHeight ? this.naturalVerticalToScaled(minHeight) : undefined;
+            let width = minWidth ? this.naturalHorizontalToScaled(minWidth) : undefined;
+
+            if (height && height > containerHeight) {
+                height = containerHeight;
+                width = minWidth && minHeight ? height * minWidth / minHeight : undefined;
+            }
+
+            if (width && width > containerWidth) {
+                width = containerWidth;
+                height = minHeight && minWidth ? width * minHeight / minWidth : undefined;
+            }
+
+            return {width, height};
+        },
+
+        get scaledMinWidth(): number | undefined {
+            return this.scaledMinDimensions.width;
+        },
+
+        get scaledMinHeight(): number | undefined {
+            return this.scaledMinDimensions.height;
+        },
+    },
+});
+
+decorate(ImageRectangleSelection, {
+    imageLoaded: observable,
+    scaledImageHeight: computed,
+    scaledImageWidth: computed,
+    scaledMinDimensions: computed,
+    scaledMinHeight: computed,
+    scaledMinWidth: computed,
+});
 
 export {
     ImageRectangleSelection,

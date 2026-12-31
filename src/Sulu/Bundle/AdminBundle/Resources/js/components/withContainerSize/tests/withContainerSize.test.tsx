@@ -82,3 +82,12 @@ test('The method containerDidMount should get called', () => {
 
     expect(funMock).toHaveBeenCalledTimes(1);
 });
+
+test('Work with function components', () => {
+    const Component = ({containerWidth, title}: any) => <h1>{title} {containerWidth}</h1>;
+    const WithSizeComponent = withContainerSize(Component);
+    const {container} = render(<WithSizeComponent title="Test" />);
+
+    expect(container).toHaveTextContent('Test 0');
+    expect(WithSizeComponent.displayName).toEqual('withContainerSize(Component)');
+});

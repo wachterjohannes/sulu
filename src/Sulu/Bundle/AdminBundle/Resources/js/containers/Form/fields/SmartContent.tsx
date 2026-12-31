@@ -1,7 +1,8 @@
 import React from 'react';
-import {computed, toJS, reaction, when, isArrayLike} from 'mobx';
+import {computed, decorate, isArrayLike, reaction, toJS, when} from 'mobx';
 import equals from 'fast-deep-equal';
 import jsonpointer from 'json-pointer';
+import {extendable} from '../../../compat/extendable';
 import SmartContentComponent, {smartContentConfigStore, SmartContentStore} from '../../SmartContent';
 import smartContentStorePool from './smartContentStorePool';
 import type {FieldTypeProps} from '../../../types';
@@ -9,96 +10,108 @@ import type {FilterCriteria, Presentation} from '../../SmartContent/types';
 
 type Props = FieldTypeProps<FilterCriteria | null | undefined>;
 
-class SmartContent extends React.Component<Props> {
-    smartContentStore: SmartContentStore;
-    filterCriteriaChangeDisposer: () => unknown;
+interface SmartContentSelf {
+    smartContentStore: SmartContentStore,
+    filterCriteriaChangeDisposer: () => unknown,
+    readonly previousSmartContentStores: Array<SmartContentStore>,
+    readonly presentations: Array<Presentation>,
+    readonly provider: string,
+    readonly value: FilterCriteria | null,
+    readonly defaultValue: FilterCriteria,
+    readonly viewName: string | undefined,
+    readonly resultToView: {[key: string]: string} | undefined,
+    handleFilterCriteriaChange: (filterCriteria?: FilterCriteria | null | undefined) => void,
+    handleItemClick: (itemId: string | number, item?: Record<string, any> | null | undefined) => void,
+}
 
-    @computed get previousSmartContentStores() {
-        return smartContentStorePool.findPreviousStores(this.smartContentStore);
+const SmartContent = extendable(function SmartContent(props: Props, self: SmartContentSelf) {
+    const {
+        disabled,
+        label,
+        schemaOptions: {
+            category_root: {
+                value: categoryRootKey,
+            } = {},
+        } = {},
+    } = props;
+
+    if (categoryRootKey !== undefined && typeof categoryRootKey !== 'string') {
+        throw new Error('The "category_root" schemaOption must a string if set!');
     }
 
-    @computed get presentations(): Array<Presentation> {
-        const {
-            schemaOptions: {
-                present_as: {
-                    value: schemaPresentations = [],
-                } = {},
-            } = {},
-        } = this.props;
+    return (
+        <SmartContentComponent
+            categoryRootKey={categoryRootKey}
+            defaultValue={self.defaultValue}
+            disabled={!!disabled}
+            fieldLabel={label}
+            onItemClick={self.viewName && self.resultToView ? self.handleItemClick : undefined}
+            presentations={self.presentations}
+            store={self.smartContentStore}
+        />
+    );
+}, {
+    setup(self) {
+        self.handleFilterCriteriaChange = (filterCriteria?: FilterCriteria | null | undefined) => {
+            const {onChange, onFinish, value} = self.props;
 
-        if (!isArrayLike(schemaPresentations)) {
-            throw new Error(
-                'The "present_as" schemaOption must be an array, but received ' + typeof schemaPresentations + '!'
+            const currentValue = toJS(value);
+            const newValue = toJS(filterCriteria);
+
+            if (currentValue) {
+                if (currentValue.categories) {
+                    currentValue.categories.sort();
+                }
+
+                if (currentValue.tags) {
+                    currentValue.tags.sort();
+                }
+            }
+
+            if (newValue) {
+                if (newValue.categories) {
+                    newValue.categories.sort();
+                }
+
+                if (newValue.tags) {
+                    newValue.tags.sort();
+                }
+            }
+
+            if (self.smartContentStore.loading || equals(currentValue, newValue)) {
+                return;
+            }
+
+            onChange(filterCriteria);
+            onFinish();
+
+            smartContentStorePool.updateExcludedIds();
+        };
+
+        self.handleItemClick = (itemId: string | number, item?: Record<string, any> | null | undefined) => {
+            const {router} = self.props;
+
+            const {resultToView, viewName} = self;
+
+            if (!router || !viewName || !resultToView) {
+                return;
+            }
+
+            router.navigate(
+                viewName,
+                Object.keys(resultToView).reduce<Record<string, unknown>>((parameters, resultPath) => {
+                    parameters[resultToView[resultPath]] = jsonpointer.get(item as Record<string, any>, '/' + resultPath);
+                    return parameters;
+                }, {})
             );
-        }
-
-        // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
-        return schemaPresentations.map((presentation) => {
-            const {name, title} = presentation;
-
-            if (!name) {
-                throw new Error('Every presentation in the "present_as" schema Option must contain a name');
-            }
-
-            if (!title) {
-                throw new Error('Every presentation in the "present_as" schema Option must contain a title');
-            }
-
-            return {
-                name: name.toString(),
-                value: title.toString(),
-            };
-        });
-    }
-
-    @computed get provider() {
-        const {
-            schemaOptions: {
-                provider: {
-                    value: provider,
-                } = {value: 'pages'},
-            } = {},
-        } = this.props;
-
-        if (typeof provider !== 'string') {
-            throw new Error('The "provider" schemaOption must be a string, but received ' + typeof provider + '!');
-        }
-
-        return provider;
-    }
-
-    @computed get value() {
-        const {value} = this.props;
-
-        return value !== undefined
-            ? value
-            : this.defaultValue;
-    }
-
-    @computed get defaultValue() {
-        return smartContentConfigStore.getDefaultValue(
-            this.provider,
-            this.presentations
-        );
-    }
-
-    @computed get viewName() {
-        return smartContentConfigStore.getConfig(this.provider).view;
-    }
-
-    @computed get resultToView() {
-        return smartContentConfigStore.getConfig(this.provider).resultToView;
-    }
-
-    constructor(props: Props) {
-        super(props);
+        };
 
         const {
             formInspector,
             onChange,
             schemaOptions = {},
             value,
-        } = this.props;
+        } = self.props;
         const {
             exclude_duplicates: {
                 value: excludeDuplicates = false,
@@ -109,131 +122,136 @@ class SmartContent extends React.Component<Props> {
             throw new Error('The "exclude_duplicates" schemaOption must be a boolean if set!');
         }
 
-        const {datasourceResourceKey} = smartContentConfigStore.getConfig(this.provider);
+        const {datasourceResourceKey} = smartContentConfigStore.getConfig(self.provider);
 
         if (value === undefined) {
-            onChange(this.value, {isDefaultValue: true});
+            onChange(self.value, {isDefaultValue: true});
         }
 
-        this.smartContentStore = new SmartContentStore(
-            this.provider,
-            this.value,
+        self.smartContentStore = new SmartContentStore(
+            self.provider,
+            self.value,
             formInspector.locale,
             datasourceResourceKey,
-            formInspector.resourceKey === this.provider ? formInspector.id : undefined,
+            formInspector.resourceKey === self.provider ? formInspector.id : undefined,
             schemaOptions,
             formInspector.metadataOptions?.webspace
         );
 
-        smartContentStorePool.add(this.smartContentStore, excludeDuplicates);
+        smartContentStorePool.add(self.smartContentStore, excludeDuplicates);
 
-        this.filterCriteriaChangeDisposer = reaction(
-            () => toJS(this.smartContentStore.filterCriteria),
-            (value): void => this.handleFilterCriteriaChange(value)
+        self.filterCriteriaChangeDisposer = reaction(
+            () => toJS(self.smartContentStore.filterCriteria),
+            (value): void => self.handleFilterCriteriaChange(value)
         );
 
-        if (!excludeDuplicates || this.previousSmartContentStores.length === 0) {
-            this.smartContentStore.start();
+        if (!excludeDuplicates || self.previousSmartContentStores.length === 0) {
+            self.smartContentStore.start();
         } else {
             // If duplicates are excluded wait with loading the smart content until all previous ones have been loaded
             // Otherwise it is not known which ids to exclude for the initial request and has to be done a second time
             when(
-                () => this.previousSmartContentStores.every((store) => !store.itemsLoading),
+                () => self.previousSmartContentStores.every((store) => !store.itemsLoading),
                 (): void => {
                     smartContentStorePool.updateExcludedIds();
-                    this.smartContentStore.start();
+                    self.smartContentStore.start();
                 }
             );
         }
-    }
+    },
+    methods: {
+        get previousSmartContentStores(): Array<SmartContentStore> {
+            return smartContentStorePool.findPreviousStores(this.smartContentStore);
+        },
 
-    componentWillUnmount() {
-        smartContentStorePool.remove(this.smartContentStore);
-        this.smartContentStore.destroy();
-        this.filterCriteriaChangeDisposer();
-    }
-
-    handleFilterCriteriaChange = (filterCriteria?: FilterCriteria | null | undefined) => {
-        const {onChange, onFinish, value} = this.props;
-
-        const currentValue = toJS(value);
-        const newValue = toJS(filterCriteria);
-
-        if (currentValue) {
-            if (currentValue.categories) {
-                currentValue.categories.sort();
-            }
-
-            if (currentValue.tags) {
-                currentValue.tags.sort();
-            }
-        }
-
-        if (newValue) {
-            if (newValue.categories) {
-                newValue.categories.sort();
-            }
-
-            if (newValue.tags) {
-                newValue.tags.sort();
-            }
-        }
-
-        if (this.smartContentStore.loading || equals(currentValue, newValue)) {
-            return;
-        }
-
-        onChange(filterCriteria);
-        onFinish();
-
-        smartContentStorePool.updateExcludedIds();
-    };
-
-    handleItemClick = (itemId: string | number, item: Record<string, any>) => {
-        const {router} = this.props;
-
-        const {resultToView, viewName} = this;
-
-        if (!router || !viewName || !resultToView) {
-            return;
-        }
-
-        router.navigate(
-            viewName,
-            Object.keys(resultToView).reduce((parameters, resultPath) => {
-                parameters[resultToView[resultPath]] = jsonpointer.get(item, '/' + resultPath);
-                return parameters;
-            }, {})
-        );
-    };
-
-    render() {
-        const {
-            disabled,
-            label,
-            schemaOptions: {
-                category_root: {
-                    value: categoryRootKey,
+        get presentations(): Array<Presentation> {
+            const {
+                schemaOptions: {
+                    present_as: {
+                        value: schemaPresentations = [],
+                    } = {},
                 } = {},
-            } = {},
-        } = this.props;
+            } = this.props;
 
-        if (categoryRootKey !== undefined && typeof categoryRootKey !== 'string') {
-            throw new Error('The "category_root" schemaOption must a string if set!');
-        }
+            if (!isArrayLike(schemaPresentations)) {
+                throw new Error(
+                    'The "present_as" schemaOption must be an array, but received ' + typeof schemaPresentations + '!'
+                );
+            }
 
-        return (
-            <SmartContentComponent
-                categoryRootKey={categoryRootKey}
-                defaultValue={this.defaultValue}
-                disabled={!!disabled}
-                fieldLabel={label}
-                onItemClick={this.viewName && this.resultToView ? this.handleItemClick : undefined}
-                presentations={this.presentations}
-                store={this.smartContentStore}
-            />
-        );
-    }
-}
+            return schemaPresentations.map((presentation) => {
+                const {name, title} = presentation;
+
+                if (!name) {
+                    throw new Error('Every presentation in the "present_as" schema Option must contain a name');
+                }
+
+                if (!title) {
+                    throw new Error('Every presentation in the "present_as" schema Option must contain a title');
+                }
+
+                return {
+                    name: name.toString(),
+                    value: title.toString(),
+                };
+            });
+        },
+
+        get provider(): string {
+            const {
+                schemaOptions: {
+                    provider: {
+                        value: provider,
+                    } = {value: 'pages'},
+                } = {},
+            } = this.props;
+
+            if (typeof provider !== 'string') {
+                throw new Error('The "provider" schemaOption must be a string, but received ' + typeof provider + '!');
+            }
+
+            return provider;
+        },
+
+        get value(): FilterCriteria | null {
+            const {value} = this.props;
+
+            return value !== undefined
+                ? value
+                : this.defaultValue;
+        },
+
+        get defaultValue(): FilterCriteria {
+            return smartContentConfigStore.getDefaultValue(
+                this.provider,
+                this.presentations
+            );
+        },
+
+        get viewName(): string | undefined {
+            return smartContentConfigStore.getConfig(this.provider).view;
+        },
+
+        get resultToView(): {[key: string]: string} | undefined {
+            return smartContentConfigStore.getConfig(this.provider).resultToView;
+        },
+
+        componentWillUnmount() {
+            smartContentStorePool.remove(this.smartContentStore);
+            this.smartContentStore.destroy();
+            this.filterCriteriaChangeDisposer();
+        },
+    },
+});
+
+decorate(SmartContent, {
+    previousSmartContentStores: computed,
+    presentations: computed,
+    provider: computed,
+    value: computed,
+    defaultValue: computed,
+    viewName: computed,
+    resultToView: computed,
+});
 
 export default SmartContent;

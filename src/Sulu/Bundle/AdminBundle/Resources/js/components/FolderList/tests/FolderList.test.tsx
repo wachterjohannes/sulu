@@ -56,7 +56,24 @@ test('Clicking on a folder should call the click handler with the right id as ar
     );
 
     const folderList = screen.queryByText('0 Objects');
-    await user.click(folderList);
+    await user.click(folderList!);
 
     expect(clickSpy).toHaveBeenCalledWith(clickedFolderId);
+});
+
+test('Subclasses can override members', async() => {
+    const user = userEvent.setup();
+    const clickSpy = jest.fn();
+    class CustomFolderList extends FolderList {
+        handleFolderClick = clickSpy;
+    }
+
+    render(
+        <CustomFolderList>
+            <FolderList.Folder hasPermissions={false} id={5} info="0 Objects" title="Folder" />
+        </CustomFolderList>
+    );
+    await user.click(screen.getByText('Folder'));
+
+    expect(clickSpy).toHaveBeenCalledWith(5);
 });

@@ -87,8 +87,7 @@ function createSnippetRouter(routeOptions: Record<string, any> = {}) {
     return router;
 }
 
-function renderSnippetAreas(router) {
-    const SnippetAreas = require('../SnippetAreas').default;
+function renderSnippetAreas(router, SnippetAreas = require('../SnippetAreas').default) {
     const Toolbar = require('sulu-admin-bundle/containers/Toolbar').default;
 
     render(<Toolbar />);
@@ -376,5 +375,24 @@ test('Show error hint when unexpected error occurs', () => {
         throw new Error('Expected error hint to be rendered');
     }
 
-    expect(within(hint).getByLabelText('su-exclamation-triangle')).toBeInTheDocument();
+    expect(within(hint as HTMLElement).getByLabelText('su-exclamation-triangle')).toBeInTheDocument();
+});
+
+test('Call handleAddClick of a subclass', async() => {
+    const SnippetAreas = require('../SnippetAreas').default;
+    const overrideSpy = jest.fn();
+    class CustomSnippetAreas extends SnippetAreas {
+        handleAddClick = overrideSpy;
+    }
+
+    const user = userEvent.setup();
+    setSnippetAreaStore({
+        snippetAreas: {
+            default: {snippetTitle: null, snippetUuid: null, key: 'default', title: 'Default'},
+        },
+    });
+    renderSnippetAreas(createSnippetRouter(), CustomSnippetAreas);
+    await user.click(screen.getByRole('button', {name: 'su-plus-circle'}));
+
+    expect(overrideSpy).toHaveBeenCalledWith('default');
 });

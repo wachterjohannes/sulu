@@ -29,7 +29,7 @@ test('Should load items and add to empty array', () => {
     const structureStrategy = new StructureStrategy();
     infiniteLoadingStrategy.setStructureStrategy(structureStrategy);
 
-    ResourceRequester.getList.mockReturnValue(Promise.resolve({
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(Promise.resolve({
         _embedded: {
             snippets: [
                 {id: 1},
@@ -58,7 +58,7 @@ test('Should load items and add to existing entries in array', () => {
     const structureStrategy = new StructureStrategy();
     infiniteLoadingStrategy.setStructureStrategy(structureStrategy);
 
-    ResourceRequester.getList.mockReturnValue(Promise.resolve({
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(Promise.resolve({
         _embedded: {
             snippets: [
                 {id: 1},
@@ -90,14 +90,14 @@ test('Should load items of previous pages and given page if previous pages are n
     infiniteLoadingStrategy.setStructureStrategy(structureStrategy);
 
     // request for loading items of previous pages
-    ResourceRequester.getList.mockReturnValueOnce(Promise.resolve({
+    (ResourceRequester.getList as jest.Mock).mockReturnValueOnce(Promise.resolve({
         _embedded: {
             snippets: [{id: 1}, {id: 2}, {id: 3}, {id: 4}],
         },
     }));
 
     // request for loading items of current page
-    ResourceRequester.getList.mockReturnValueOnce(Promise.resolve({
+    (ResourceRequester.getList as jest.Mock).mockReturnValueOnce(Promise.resolve({
         _embedded: {
             snippets: [{id: 5}, {id: 6}],
         },
@@ -128,7 +128,7 @@ test('Should not load items of previous pages if given page is the expected next
     const structureStrategy = new StructureStrategy();
     infiniteLoadingStrategy.setStructureStrategy(structureStrategy);
 
-    ResourceRequester.getList.mockReturnValueOnce(Promise.resolve({
+    (ResourceRequester.getList as jest.Mock).mockReturnValueOnce(Promise.resolve({
         _embedded: {
             snippets: [{id: 1}, {id: 2}],
         },
@@ -146,7 +146,7 @@ test('Should not load items of previous pages if given page is the expected next
         expect(structureStrategy.addItem).toHaveBeenCalledWith({id: 1}, undefined);
         expect(structureStrategy.addItem).toHaveBeenCalledWith({id: 2}, undefined);
 
-        ResourceRequester.getList.mockReturnValueOnce(Promise.resolve({
+        (ResourceRequester.getList as jest.Mock).mockReturnValueOnce(Promise.resolve({
             _embedded: {
                 snippets: [{id: 3}, {id: 4} ],
             },
@@ -172,7 +172,7 @@ test('Should clear and reload items if given page is already loaded', () => {
     const structureStrategy = new StructureStrategy();
     infiniteLoadingStrategy.setStructureStrategy(structureStrategy);
 
-    ResourceRequester.getList.mockReturnValue(Promise.resolve({
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(Promise.resolve({
         _embedded: {
             snippets: [{id: 1}, {id: 2}],
         },

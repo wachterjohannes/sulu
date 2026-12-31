@@ -7,6 +7,7 @@ import Router from 'sulu-admin-bundle/services/Router';
 import List from 'sulu-admin-bundle/views/List';
 import {ResourceRequester} from 'sulu-admin-bundle/services';
 import RestoreItemAction from '../../itemActions/RestoreItemAction';
+import type {ReactNode} from 'react';
 
 jest.mock('sulu-admin-bundle/utils/Translator');
 
@@ -88,7 +89,7 @@ function createItemAction(options = {}) {
 
 function openItemActionDialog(
     itemAction: RestoreItemAction,
-    rerender: (node: React$Node) => void,
+    rerender: (node: ReactNode) => void,
     item: Record<string, any> = {id: 'id-1234'}
 ) {
     const onClick = itemAction.getItemActionConfig(item).onClick;
@@ -157,10 +158,10 @@ test('Close dialog if it is canceled', async() => {
 test('Send request and reload list store if dialog is confirmed', async() => {
     const user = userEvent.setup();
     let resolvePost = () => {};
-    const postPromise = new Promise((resolve) => {
+    const postPromise = new Promise<void>((resolve) => {
         resolvePost = resolve;
     });
-    ResourceRequester.post.mockReturnValue(postPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
 
     const itemAction = createItemAction();
     const {rerender} = render(itemAction.getNode());
@@ -198,7 +199,7 @@ test('Send request and navigate to view if dialog is confirmed and view is confi
     const postPromise = new Promise((resolve) => {
         resolvePost = resolve;
     });
-    ResourceRequester.post.mockReturnValue(postPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
 
     const itemAction = createItemAction();
     const {rerender} = render(itemAction.getNode());
@@ -259,10 +260,10 @@ test('Send request and reload list store if RestoreFormOverlay is confirmed', as
     RestoreItemAction.restoreConfigurationMapping.test = {form: 'foo'};
     const user = userEvent.setup();
     let resolvePost = () => {};
-    const postPromise = new Promise((resolve) => {
+    const postPromise = new Promise<void>((resolve) => {
         resolvePost = resolve;
     });
-    ResourceRequester.post.mockReturnValue(postPromise);
+    (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
 
     const itemAction = createItemAction();
     const {rerender} = render(itemAction.getNode());

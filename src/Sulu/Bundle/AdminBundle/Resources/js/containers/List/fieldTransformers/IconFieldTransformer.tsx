@@ -19,9 +19,9 @@ export default class IconFieldTransformer implements FieldTransformer {
             default: defaultIcon,
             skin = 'default',
         }: {
-            default: Record<string, any> | string,
-            mapping: unknown[],
-            skin: Skin,
+            default?: Record<string, any> | string,
+            mapping?: Record<string, any>,
+            skin?: Skin,
         } = parameters;
 
         if (!mapping) {
@@ -90,7 +90,7 @@ export default class IconFieldTransformer implements FieldTransformer {
             return null;
         }
 
-        const style = {};
+        const style: {color?: string} = {};
 
         if (color) {
             style.color = color;
@@ -107,7 +107,7 @@ export default class IconFieldTransformer implements FieldTransformer {
         );
     }
 
-    getClassName(skin: Skin): Record<string, any> {
+    getClassName(skin: Skin): string {
         return classNames(
             iconFieldTransformerStyles.listIcon,
             iconFieldTransformerStyles[skin]

@@ -15,6 +15,7 @@ export type SchemaEntry = {
     filterType: string | null | undefined,
     filterTypeParameters: {[key: string]: unknown} | null | undefined,
     label: string,
+    name?: string,
     sortable: boolean,
     transformerTypeParameters: {[key: string]: unknown},
     type: string,
@@ -62,10 +63,10 @@ export type ListAdapterProps = {
     onItemSelectionChange: ((rowId: string | number, selected?: boolean) => void) | null | undefined,
     onLimitChange: (limit: number) => void,
     onPageChange: (page: number) => void,
-    onRequestItemCopy: ((id: string | number) => Promise<{copied: boolean, parent: Record<string, any> | null | undefined}>) | null | undefined,
-    onRequestItemDelete: ((id: string | number) => Promise<{deleted: boolean}>) | null | undefined,
-    onRequestItemMove: ((id: string | number) => Promise<{moved: boolean, parent: Record<string, any> | null | undefined}>) | null | undefined,
-    onRequestItemOrder: ((id: string | number, position: number) => Promise<{ordered: boolean}>) | null | undefined,
+    onRequestItemCopy: ((id: string | number) => Promise<ResolveCopyArgument>) | null | undefined,
+    onRequestItemDelete: ((id: string | number) => Promise<ResolveDeleteArgument>) | null | undefined,
+    onRequestItemMove: ((id: string | number) => Promise<ResolveMoveArgument>) | null | undefined,
+    onRequestItemOrder: ((id: string | number, position: number) => Promise<ResolveOrderArgument>) | null | undefined,
     onSort: (column: string, order: SortOrder) => void,
     options: Record<string, any>,
     page: number | null | undefined,
@@ -78,8 +79,11 @@ export type ListAdapterProps = {
 };
 
 export type ObservableOptions = {
-    locale?: IObservableValue<string> | null | undefined,
-    page: IObservableValue<number>,
+    // every other observable or computed value is sent as request parameter as well
+    [key: string]: {get(): unknown} | null | undefined,
+    excludedIds?: {get(): Array<string | number> | undefined},
+    locale?: IObservableValue<string | undefined> | null | undefined,
+    page: IObservableValue<number | undefined>,
 };
 
 export type LoadOptions = {
@@ -91,13 +95,16 @@ export type LoadOptions = {
 };
 
 export interface LoadingStrategyInterface {
-    constructor(options: LoadingStrategyOptions): void,
-    load(resourceKey: string, options: LoadOptions, parentId?: string | null | undefined | number): RequestPromise<Record<string, any>>,
+    load(
+        resourceKey: string,
+        options: LoadOptions,
+        parentId?: string | null | undefined | number
+    ): RequestPromise<Record<string, any>>,
     setStructureStrategy(structureStrategy: StructureStrategyInterface): void,
 }
 
 export type LoadingStrategyOptions = {
-    paginated: boolean,
+    paginated?: boolean,
 }
 
 export interface StructureStrategyInterface {
@@ -105,7 +112,6 @@ export interface StructureStrategyInterface {
     readonly activeItems?: Array<any>,
     readonly addItem: (item: Record<string, any>, parentId?: string | null | undefined | number) => void,
     readonly clear: (parentId?: string | null | undefined | number) => void,
-    readonly constructor: () => void,
     readonly data: Array<any>,
     readonly deactivate?: (id?: string | null | undefined | number) => void,
     readonly findById: (identifier: string | number) => Record<string, any> | null | undefined,

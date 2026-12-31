@@ -1,30 +1,27 @@
 import {autorun} from 'mobx';
 import log from 'loglevel';
+import {withLifecycle} from '../../compat/extendable';
 import {getViewKeyFromRoute} from '../../services/Router';
 import {buildHocDisplayName} from '../../utils/react';
 import sidebarStore from './stores/sidebarStore';
-import type {ViewProps} from '../index';
 import type {SidebarConfig} from './types';
-import type {Component} from 'react';
+import type {ComponentType} from 'react';
 
 const UPDATE_ROUTE_HOOK_PRIORITY = 1024;
 
-export default function withSidebar<P extends ViewProps, C extends Class<Component<P>>>(
+/** The sidebar function is called with the instance of the component as "this". */
+export default function withSidebar<C extends ComponentType<any>>(
     Component: C,
-    sidebar: () => SidebarConfig | null | undefined
+    sidebar: (this: C extends abstract new (...args: any[]) => infer I ? I : any) => SidebarConfig | null | undefined
 ): C {
-    const WithSidebarComponent = class extends Component {
-        updateRouteHookDisposer: () => void;
+    const displayName = buildHocDisplayName('withSidebar', Component);
 
-        componentDidMount() {
-            if (super.componentDidMount) {
-                super.componentDidMount();
-            }
-
-            const {router} = this.props;
+    return Object.assign(withLifecycle(Component, {
+        mount(self) {
+            const {router} = self.props;
 
             const sidebarDisposer = autorun(() => {
-                const sidebarConfig = sidebar.call(this);
+                const sidebarConfig = sidebar.call(self);
                 if (!sidebarConfig) {
                     sidebarStore.clearConfig();
 
@@ -33,10 +30,10 @@ export default function withSidebar<P extends ViewProps, C extends Class<Compone
 
                 sidebarStore.setConfig(sidebarConfig);
 
-                log.info((WithSidebarComponent.displayName || '') + ' configured sidebar', sidebarConfig);
+                log.info(displayName + ' configured sidebar', sidebarConfig);
             });
 
-            this.updateRouteHookDisposer = router.addUpdateRouteHook((newRoute, newAttributes) => {
+            self.sidebarRouteHookDisposer = router.addUpdateRouteHook((newRoute, newAttributes) => {
                 const {attributes: oldAttributes, route: oldRoute} = router;
                 if (getViewKeyFromRoute(newRoute, newAttributes) !== getViewKeyFromRoute(oldRoute, oldAttributes)) {
                     sidebarDisposer();
@@ -44,20 +41,10 @@ export default function withSidebar<P extends ViewProps, C extends Class<Compone
 
                 return true;
             }, UPDATE_ROUTE_HOOK_PRIORITY);
-        }
-
-        componentWillUnmount() {
-            if (super.componentWillUnmount) {
-                super.componentWillUnmount();
-            }
-
-            this.updateRouteHookDisposer();
+        },
+        unmount(self) {
+            self.sidebarRouteHookDisposer();
             sidebarStore.clearConfig();
-        }
-    };
-
-    WithSidebarComponent.displayName = buildHocDisplayName('withSidebar', Component);
-
-    // @ts-ignore
-    return WithSidebarComponent;
+        },
+    }), {displayName});
 }

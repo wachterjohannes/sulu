@@ -29,7 +29,7 @@ const PermissionsContainerMock = (PermissionsContainer as any);
 
 test('Pass props correctly to Permissions', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/system':
                 return 'Sulu';
@@ -51,7 +51,7 @@ test('Pass props correctly to Permissions', () => {
 
 test('Pass props with value correctly to Permissions', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/system':
                 return 'Sulu';
@@ -91,4 +91,19 @@ test('Pass props with value correctly to Permissions', () => {
 
     expect(PermissionsContainerMock.mock.calls[0][0].system).toEqual('Sulu');
     expect(PermissionsContainerMock.mock.calls[0][0].value).toEqual(value);
+});
+
+test('Call handleChange of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomPermissions extends Permissions {
+        handleChange = overrideSpy;
+    }
+
+    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
+    (formInspector.getValueByPath as jest.Mock).mockReturnValue('Sulu');
+
+    render(<CustomPermissions {...fieldTypeDefaultProps} formInspector={formInspector} />);
+    PermissionsContainerMock.mock.calls[0][0].onChange([]);
+
+    expect(overrideSpy).toHaveBeenCalledWith([]);
 });

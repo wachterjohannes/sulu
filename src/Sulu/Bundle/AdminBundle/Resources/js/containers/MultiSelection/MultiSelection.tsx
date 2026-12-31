@@ -1,9 +1,9 @@
 import React, {Fragment} from 'react';
-import {action, comparer, observable, reaction, toJS} from 'mobx';
-import {observer} from 'mobx-react';
+import {action, comparer, decorate, observable, reaction, toJS} from 'mobx';
 import equals from 'fast-deep-equal';
 import jexl from 'jexl';
 import classNames from 'classnames';
+import {extendable} from '../../compat/extendable';
 import CroppedText from '../../components/CroppedText';
 import MultiItemSelection from '../../components/MultiItemSelection';
 import PublishIndicator from '../../components/PublishIndicator';
@@ -38,7 +38,7 @@ type Props = {
     listKey: string,
     locale?: IObservableValue<string> | null | undefined,
     onChange: (selectedIds: Array<string | number>) => void,
-    onItemClick?: (id: number | string, item: Record<string, any>) => void,
+    onItemClick?: (id: number | string, item?: Record<string, any> | null | undefined) => void,
     options: Record<string, any>,
     overlayTitle: string,
     resourceKey: string,
@@ -46,9 +46,124 @@ type Props = {
     value: Array<string | number>,
 };
 
-@observer
-class MultiSelection extends React.Component<Props> {
-    static defaultProps = {
+interface MultiSelectionSelf {
+    selectionStore: MultiSelectionStore<string | number>,
+    changeSelectionDisposer: () => any,
+    changeOptionsDisposer: () => any,
+    overlayOpen: boolean,
+    closeOverlay(): void,
+    openOverlay(): void,
+    handleOverlayOpen: () => void,
+    handleOverlayClose: () => void,
+    handleOverlayConfirm: (selectedItems: Array<Record<string, any>>) => void,
+    handleRemove: (id: number | string) => void,
+    handleSorted: (oldItemIndex: number, newItemIndex: number) => void,
+}
+
+const MultiSelection = extendable(function MultiSelection(props: Props, self: MultiSelectionSelf) {
+    const {
+        adapter,
+        allowDeselectForDisabledItems,
+        listKey,
+        disabled,
+        disabledIds,
+        displayProperties,
+        icon,
+        itemDisabledCondition,
+        label,
+        locale,
+        onItemClick,
+        options,
+        overlayTitle,
+        resourceKey,
+        sortable,
+    } = props;
+
+    const {items, loading} = self.selectionStore;
+    const columns = displayProperties.length;
+
+    return (
+        <Fragment>
+            <MultiItemSelection
+                disabled={disabled}
+                label={label}
+                leftButton={{
+                    icon,
+                    onClick: self.handleOverlayOpen,
+                }}
+                loading={loading}
+                onItemClick={onItemClick}
+                onItemRemove={self.handleRemove}
+                onItemsSorted={self.handleSorted}
+                sortable={sortable}
+            >
+                {items.map((item, index) => {
+                    const itemDisabled = disabledIds.includes(item.id) ||
+                        (!!itemDisabledCondition && jexl.evalSync(itemDisabledCondition, item));
+
+                    const itemColumnClass = classNames(
+                        multiSelectionStyles.itemColumn,
+                        {
+                            [multiSelectionStyles.disabled]: itemDisabled,
+                        }
+                    );
+
+                    const {published = undefined, publishedState = undefined} = item;
+
+                    return (
+                        <MultiItemSelection.Item
+                            allowRemoveWhileDisabled={allowDeselectForDisabledItems}
+                            disabled={itemDisabled}
+                            id={item.id}
+                            index={index + 1}
+                            key={item.id}
+                            value={item}
+                        >
+                            <div className={multiSelectionStyles.itemContainer}>
+                                {(publishedState !== undefined || published !== undefined) &&
+                                    !(publishedState && published) &&
+                                        <div className={multiSelectionStyles.publishIndicator}>
+                                            <PublishIndicator
+                                                draft={!publishedState}
+                                                published={!!published}
+                                            />
+                                        </div>
+                                }
+
+                                <div className={multiSelectionStyles.columnList}>
+                                    {displayProperties.map((displayProperty) => (
+                                        <span
+                                            className={itemColumnClass}
+                                            key={displayProperty}
+                                            style={{width: 100 / columns + '%'}}
+                                        >
+                                            <CroppedText>{item[displayProperty]}</CroppedText>
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        </MultiItemSelection.Item>
+                    );
+                })}
+            </MultiItemSelection>
+            <MultiListOverlay
+                adapter={adapter}
+                disabledIds={disabledIds}
+                itemDisabledCondition={itemDisabledCondition}
+                listKey={listKey}
+                locale={locale}
+                onClose={self.handleOverlayClose}
+                onConfirm={self.handleOverlayConfirm}
+                open={self.overlayOpen}
+                options={options}
+                preSelectedItems={items}
+                resourceKey={resourceKey}
+                title={overlayTitle}
+            />
+        </Fragment>
+    );
+}, {
+    defaultProps: {
         allowDeselectForDisabledItems: false,
         disabled: false,
         disabledIds: [],
@@ -57,21 +172,33 @@ class MultiSelection extends React.Component<Props> {
         options: {},
         sortable: true,
         value: [],
-    };
+    },
+    setup(self) {
+        self.handleOverlayOpen = action(() => {
+            self.openOverlay();
+        });
 
-    selectionStore: MultiSelectionStore<string | number>;
-    changeSelectionDisposer: () => any;
-    changeOptionsDisposer: () => any;
+        self.handleOverlayClose = action(() => {
+            self.closeOverlay();
+        });
 
-    @observable overlayOpen: boolean = false;
+        self.handleOverlayConfirm = (selectedItems: Array<Record<string, any>>) => {
+            self.selectionStore.set(selectedItems);
+            self.closeOverlay();
+        };
 
-    constructor(props: Props) {
-        super(props);
+        self.handleRemove = (id: number | string) => {
+            self.selectionStore.removeById(id);
+        };
 
-        const {displayProperties, locale, options, resourceKey, value} = this.props;
+        self.handleSorted = (oldItemIndex: number, newItemIndex: number) => {
+            self.selectionStore.move(oldItemIndex, newItemIndex);
+        };
 
-        // TODO instead of creating the store here and passing the props required for this, we should pass a store prop
-        this.selectionStore = new MultiSelectionStore(
+        const {displayProperties, locale, options, resourceKey, value} = self.props;
+
+        // TODO instead of creating the store here and passing the props required for self, we should pass a store prop
+        self.selectionStore = new MultiSelectionStore(
             resourceKey,
             value,
             locale,
@@ -79,10 +206,10 @@ class MultiSelection extends React.Component<Props> {
             addDisplayPropertiesToFields(options, displayProperties)
         );
 
-        this.changeSelectionDisposer = reaction(
-            () => (this.selectionStore.items.map((item) => item.id)),
+        self.changeSelectionDisposer = reaction(
+            () => (self.selectionStore.items.map((item) => item.id)),
             (loadedItemIds: Array<string | number>) => {
-                const {onChange, value} = this.props;
+                const {onChange, value} = self.props;
 
                 if (!equals(toJS(value), toJS(loadedItemIds))) {
                     onChange(loadedItemIds);
@@ -90,166 +217,50 @@ class MultiSelection extends React.Component<Props> {
             }
         );
 
-        this.changeOptionsDisposer = reaction(
-            () => this.props.options,
+        self.changeOptionsDisposer = reaction(
+            () => self.props.options,
             (options) => {
-                this.selectionStore.setRequestParameters(
-                    addDisplayPropertiesToFields(options, this.props.displayProperties)
+                self.selectionStore.setRequestParameters(
+                    addDisplayPropertiesToFields(options, self.props.displayProperties)
                 );
-                this.selectionStore.loadItems(this.props.value);
+                self.selectionStore.loadItems(self.props.value);
             },
             {equals: comparer.structural}
         );
-    }
+    },
+    methods: {
+        overlayOpen: false,
 
-    componentDidUpdate() {
-        const newIds = toJS(this.props.value);
-        const loadedIds = toJS(this.selectionStore.items.map((item) => item.id));
+        componentDidUpdate() {
+            const newIds = toJS(this.props.value);
+            const loadedIds = toJS(this.selectionStore.items.map((item) => item.id));
 
-        newIds.sort();
-        loadedIds.sort();
-        if (!equals(newIds, loadedIds)) {
-            this.selectionStore.loadItems(newIds);
-        }
-    }
+            newIds.sort();
+            loadedIds.sort();
+            if (!equals(newIds, loadedIds)) {
+                this.selectionStore.loadItems(newIds);
+            }
+        },
 
-    componentWillUnmount() {
-        this.changeSelectionDisposer();
-        this.changeOptionsDisposer();
-    }
+        componentWillUnmount() {
+            this.changeSelectionDisposer();
+            this.changeOptionsDisposer();
+        },
 
-    @action closeOverlay() {
-        this.overlayOpen = false;
-    }
+        closeOverlay() {
+            this.overlayOpen = false;
+        },
 
-    @action openOverlay() {
-        this.overlayOpen = true;
-    }
+        openOverlay() {
+            this.overlayOpen = true;
+        },
+    },
+});
 
-    @action handleOverlayOpen = () => {
-        this.openOverlay();
-    };
-
-    @action handleOverlayClose = () => {
-        this.closeOverlay();
-    };
-
-    handleOverlayConfirm = (selectedItems: Array<Record<string, any>>) => {
-        this.selectionStore.set(selectedItems);
-        this.closeOverlay();
-    };
-
-    handleRemove = (id: number | string) => {
-        this.selectionStore.removeById(id);
-    };
-
-    handleSorted = (oldItemIndex: number, newItemIndex: number) => {
-        this.selectionStore.move(oldItemIndex, newItemIndex);
-    };
-
-    render() {
-        const {
-            adapter,
-            allowDeselectForDisabledItems,
-            listKey,
-            disabled,
-            disabledIds,
-            displayProperties,
-            icon,
-            itemDisabledCondition,
-            label,
-            locale,
-            onItemClick,
-            options,
-            overlayTitle,
-            resourceKey,
-            sortable,
-        } = this.props;
-
-        const {items, loading} = this.selectionStore;
-        const columns = displayProperties.length;
-
-        return (
-            <Fragment>
-                <MultiItemSelection
-                    disabled={disabled}
-                    label={label}
-                    leftButton={{
-                        icon,
-                        onClick: this.handleOverlayOpen,
-                    }}
-                    loading={loading}
-                    onItemClick={onItemClick}
-                    onItemRemove={this.handleRemove}
-                    onItemsSorted={this.handleSorted}
-                    sortable={sortable}
-                >
-                    {items.map((item, index) => {
-                        const itemDisabled = disabledIds.includes(item.id) ||
-                            (!!itemDisabledCondition && jexl.evalSync(itemDisabledCondition, item));
-
-                        const itemColumnClass = classNames(
-                            multiSelectionStyles.itemColumn,
-                            {
-                                [multiSelectionStyles.disabled]: itemDisabled,
-                            }
-                        );
-
-                        const {published = undefined, publishedState = undefined} = item;
-
-                        return (
-                            <MultiItemSelection.Item
-                                allowRemoveWhileDisabled={allowDeselectForDisabledItems}
-                                disabled={itemDisabled}
-                                id={item.id}
-                                index={index + 1}
-                                key={item.id}
-                                value={item}
-                            >
-                                <div className={multiSelectionStyles.itemContainer}>
-                                    {(publishedState !== undefined || published !== undefined) &&
-                                        !(publishedState && published) &&
-                                            <div className={multiSelectionStyles.publishIndicator}>
-                                                <PublishIndicator
-                                                    draft={!publishedState}
-                                                    published={!!published}
-                                                />
-                                            </div>
-                                    }
-
-                                    <div className={multiSelectionStyles.columnList}>
-                                        {displayProperties.map((displayProperty) => (
-                                            <span
-                                                className={itemColumnClass}
-                                                key={displayProperty}
-                                                style={{width: 100 / columns + '%'}}
-                                            >
-                                                <CroppedText>{item[displayProperty]}</CroppedText>
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            </MultiItemSelection.Item>
-                        );
-                    })}
-                </MultiItemSelection>
-                <MultiListOverlay
-                    adapter={adapter}
-                    disabledIds={disabledIds}
-                    itemDisabledCondition={itemDisabledCondition}
-                    listKey={listKey}
-                    locale={locale}
-                    onClose={this.handleOverlayClose}
-                    onConfirm={this.handleOverlayConfirm}
-                    open={this.overlayOpen}
-                    options={options}
-                    preSelectedItems={items}
-                    resourceKey={resourceKey}
-                    title={overlayTitle}
-                />
-            </Fragment>
-        );
-    }
-}
+decorate(MultiSelection, {
+    overlayOpen: observable,
+    closeOverlay: action,
+    openOverlay: action,
+});
 
 export default MultiSelection;

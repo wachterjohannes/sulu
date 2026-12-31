@@ -1,6 +1,7 @@
 import React from 'react';
+import {extendable} from '../../compat/extendable';
 import Radio from './Radio';
-import type {ReactNode} from 'react';
+import type {ComponentProps, ReactElement, ReactNode} from 'react';
 
 type Props = {
     children: ReactNode,
@@ -10,22 +11,20 @@ type Props = {
     value: string,
 };
 
-export default class RadioGroup extends React.PureComponent<Props> {
-    static defaultProps = {
+export default extendable(function RadioGroup({children, className, disabled, onChange, value}: Props) {
+    return (
+        <div className={className}>
+            {React.Children.map(children as ReactElement<ComponentProps<typeof Radio>>[], (child) => (
+                React.cloneElement(child, {
+                    checked: !!value && child.props.value === value,
+                    disabled,
+                    onChange,
+                })
+            ))}
+        </div>
+    );
+}, {
+    defaultProps: {
         disabled: false,
-    };
-
-    render() {
-        return (
-            <div className={this.props.className}>
-                {React.Children.map(this.props.children, (child) => {
-                    return React.cloneElement(child, {
-                        checked: !!this.props.value && child.props.value === this.props.value,
-                        disabled: this.props.disabled,
-                        onChange: this.props.onChange,
-                    });
-                })}
-            </div>
-        );
-    }
-}
+    },
+});

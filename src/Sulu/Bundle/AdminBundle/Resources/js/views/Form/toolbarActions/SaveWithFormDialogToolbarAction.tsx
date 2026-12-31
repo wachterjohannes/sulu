@@ -6,19 +6,19 @@ import {default as FormContainer, memoryFormStoreFactory, ResourceFormStore} fro
 import Router from '../../../services/Router';
 import ResourceStore from '../../../stores/ResourceStore';
 import {translate} from '../../../utils/Translator';
-import Form from '../Form';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
 import type {FormStoreInterface} from '../../../containers/Form';
 import type {ComponentRef} from 'react';
+import type {FormView} from '../Form';
 
 export default class SaveWithFormDialogToolbarAction extends AbstractFormToolbarAction {
     @observable showDialog: boolean = false;
-    dialogForm: FormContainer | null | undefined;
+    dialogForm: ComponentRef<typeof FormContainer> | null | undefined;
     dialogFormStore: FormStoreInterface;
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
         options: {[key: string]: unknown},
@@ -100,7 +100,7 @@ export default class SaveWithFormDialogToolbarAction extends AbstractFormToolbar
                     this.form.submit();
                 }
             }),
-            type: 'button',
+            type: 'button' as const,
         };
     }
 

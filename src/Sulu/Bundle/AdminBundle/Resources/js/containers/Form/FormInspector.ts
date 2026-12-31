@@ -24,7 +24,7 @@ export default class FormInspector {
         return this.formStore.options;
     }
 
-    @computed get metadataOptions(): Record<string, any> {
+    @computed get metadataOptions(): Record<string, any> | null | undefined {
         return this.formStore.metadataOptions;
     }
 

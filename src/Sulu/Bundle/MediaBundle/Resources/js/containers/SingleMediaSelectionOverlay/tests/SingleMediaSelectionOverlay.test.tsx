@@ -12,7 +12,7 @@ jest.mock('../../MediaSelectionOverlay', () => {
         destroy: jest.fn(),
     });
     MediaSelectionOverlay.createMediaListStore = jest.fn().mockReturnValue({
-        selections: mockObservable([]),
+        selections: mockObservable<any>([]),
         select: jest.fn(),
         clearSelection: jest.fn(),
         destroy: jest.fn(),
@@ -91,7 +91,7 @@ test('Should create list-stores with types', () => {
 
 test('Should update selections of media-list-store to only contain a single item', () => {
     const mediaListStoreMock = {
-        selections: mockObservable([]),
+        selections: mockObservable<any>([]),
         select: jest.fn(),
         clearSelection: jest.fn(),
         destroy: jest.fn(),
@@ -118,7 +118,7 @@ test('Should update selections of media-list-store to only contain a single item
 });
 
 test('Should pass correct props to media-selection-overlay', () => {
-    const mediaListStoreMock = {selections: mockObservable([]), clear: jest.fn(), destroy: jest.fn()};
+    const mediaListStoreMock = {selections: mockObservable<any>([]), clear: jest.fn(), destroy: jest.fn()};
     MediaSelectionOverlayMock.createMediaListStore.mockReturnValueOnce(mediaListStoreMock);
     const collectionListStoreMock = {destroy: jest.fn()};
     MediaSelectionOverlayMock.createCollectionListStore.mockReturnValueOnce(collectionListStoreMock);
@@ -145,7 +145,7 @@ test('Should pass correct props to media-selection-overlay', () => {
 
 test('Should clear media ListStore if the excludedIds prop is changed', () => {
     const mediaListStoreMock = {
-        selections: mockObservable([]),
+        selections: mockObservable<any>([]),
         select: jest.fn(),
         clearSelection: jest.fn(),
         destroy: jest.fn(),
@@ -180,7 +180,7 @@ test('Should clear media ListStore if the excludedIds prop is changed', () => {
 
 test('Should not clear media ListStore if new value of excludedIds prop is equal to old value', () => {
     const mediaListStoreMock = {
-        selections: mockObservable([]),
+        selections: mockObservable<any>([]),
         select: jest.fn(),
         clearSelection: jest.fn(),
         destroy: jest.fn(),
@@ -215,7 +215,7 @@ test('Should not clear media ListStore if new value of excludedIds prop is equal
 
 test('Should destroy list-stores on unmount', () => {
     const mediaListStoreMock = {
-        selections: mockObservable([]),
+        selections: mockObservable<any>([]),
         select: jest.fn(),
         clearSelection: jest.fn(),
         destroy: jest.fn(),
@@ -240,4 +240,23 @@ test('Should destroy list-stores on unmount', () => {
     unmount();
     expect(mediaListStoreMock.destroy).toHaveBeenCalled();
     expect(collectionListStoreMock.destroy).toHaveBeenCalled();
+});
+
+test('Should call a member overridden by a subclass of SingleMediaSelectionOverlay', () => {
+    const spy = jest.fn();
+    class CustomSingleMediaSelectionOverlay extends SingleMediaSelectionOverlay {
+        handleConfirm = spy;
+    }
+
+    render(
+        <CustomSingleMediaSelectionOverlay
+            locale={mockObservable.box('en')}
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+        />
+    );
+    MediaSelectionOverlayMock.mock.lastCall[0].onConfirm();
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

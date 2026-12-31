@@ -8,10 +8,10 @@ import {translate} from '../../../utils';
 import FormContainer, {ResourceFormStore, memoryFormStoreFactory} from '../../../containers/Form';
 import Router from '../../../services/Router';
 import ResourceStore from '../../../stores/ResourceStore';
-import Form from '../Form';
 import copyLocaleActionStyles from './copyLocaleAction.scss';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
 import type {FormStoreInterface} from '../../../containers';
+import type {FormView} from '../Form';
 
 export default class CopyLocaleToolbarAction extends AbstractFormToolbarAction {
     @observable showCopyLocaleDialog = false;
@@ -22,7 +22,7 @@ export default class CopyLocaleToolbarAction extends AbstractFormToolbarAction {
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
         options: {[key: string]: unknown},
@@ -113,7 +113,7 @@ export default class CopyLocaleToolbarAction extends AbstractFormToolbarAction {
                 onClick: action(() => {
                     this.showCopyLocaleDialog = true;
                 }),
-                type: 'button',
+                type: 'button' as const,
             };
         }
     }

@@ -26,7 +26,7 @@ test('Load collaborators repeatedly and stop when destroyed', () => {
         },
     });
 
-    ResourceRequester.put.mockReturnValue(putPromise1);
+    (ResourceRequester.put as jest.Mock).mockReturnValue(putPromise1);
 
     const collaborationStore = new CollaborationStore('pages', 1);
 
@@ -51,7 +51,7 @@ test('Load collaborators repeatedly and stop when destroyed', () => {
             },
         });
 
-        ResourceRequester.put.mockReturnValue(putPromise2);
+        (ResourceRequester.put as jest.Mock).mockReturnValue(putPromise2);
 
         jest.runOnlyPendingTimers();
         expect(ResourceRequester.put).toHaveBeenLastCalledWith('collaborations', null, {id: 1, resourceKey: 'pages'});

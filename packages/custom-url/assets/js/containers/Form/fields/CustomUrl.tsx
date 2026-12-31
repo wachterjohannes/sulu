@@ -1,56 +1,59 @@
 import React from 'react';
-import {observer} from 'mobx-react';
+import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {ResourceLocatorHistory} from 'sulu-route-bundle/containers';
 import CustomUrlComponent from '../../../components/CustomUrl';
 import customUrlStyles from './customUrl.scss';
 import type {FieldTypeProps} from 'sulu-admin-bundle/types';
 
-@observer
-class CustomUrl extends React.Component<FieldTypeProps<Array<string | null | undefined>>> {
-    handleChange = (value: Array<string | null | undefined>) => {
-        const {onChange} = this.props;
+type Self = {
+    handleChange: (value: Array<string | null | undefined>) => void,
+    handleBlur: () => void,
+};
 
-        onChange(value);
-    };
+export default extendable(function CustomUrl(
+    {formInspector, value}: FieldTypeProps<Array<string | null | undefined>>,
+    self: Self
+) {
+    const baseDomain = formInspector.getValueByPath('/baseDomain');
 
-    handleBlur = () => {
-        const {onFinish} = this.props;
-
-        onFinish();
-    };
-
-    render() {
-        const {formInspector, value} = this.props;
-
-        const baseDomain = formInspector.getValueByPath('/baseDomain');
-
-        if (typeof baseDomain !== 'string') {
-            throw new Error('The baseDomain should be a string. This should not happen and is likely a bug.');
-        }
-
-        return (
-            <div className={customUrlStyles.customUrlContainer}>
-                <div className={customUrlStyles.customUrl}>
-                    <CustomUrlComponent
-                        baseDomain={baseDomain}
-                        onBlur={this.handleBlur}
-                        onChange={this.handleChange}
-                        value={value || []}
-                    />
-                </div>
-                {formInspector.id &&
-                    <div className={customUrlStyles.resourceLocatorHistory}>
-                        { formInspector.id
-                            ? <ResourceLocatorHistory
-                                options={{webspace: formInspector.options.webspace, id: formInspector.id}}
-                                resourceKey="custom_url_routes"
-                            /> : null
-                        }
-                    </div>
-                }
-            </div>
-        );
+    if (typeof baseDomain !== 'string') {
+        throw new Error('The baseDomain should be a string. This should not happen and is likely a bug.');
     }
-}
 
-export default CustomUrl;
+    return (
+        <div className={customUrlStyles.customUrlContainer}>
+            <div className={customUrlStyles.customUrl}>
+                <CustomUrlComponent
+                    baseDomain={baseDomain}
+                    onBlur={self.handleBlur}
+                    onChange={self.handleChange}
+                    value={value || []}
+                />
+            </div>
+            {formInspector.id &&
+                <div className={customUrlStyles.resourceLocatorHistory}>
+                    { formInspector.id
+                        ? <ResourceLocatorHistory
+                            options={{webspace: formInspector.options.webspace, id: formInspector.id}}
+                            resourceKey="custom_url_routes"
+                        /> : null
+                    }
+                </div>
+            }
+        </div>
+    );
+}, {
+    setup(self) {
+        self.handleChange = (value) => {
+            const {onChange} = self.props;
+
+            onChange(value);
+        };
+
+        self.handleBlur = () => {
+            const {onFinish} = self.props;
+
+            onFinish();
+        };
+    },
+});

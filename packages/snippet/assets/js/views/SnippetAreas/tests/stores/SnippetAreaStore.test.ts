@@ -30,7 +30,7 @@ test('Load snippet areas when constructing the store', () => {
             ],
         },
     });
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const snippetAreaStore = new SnippetAreaStore('sulu');
 
@@ -81,7 +81,7 @@ test('Save snippet area when save is calld', () => {
             ],
         },
     });
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const putPromise = Promise.resolve({
         snippetTitle: 'Footer 2',
@@ -90,7 +90,7 @@ test('Save snippet area when save is calld', () => {
         template: 'footer',
         title: 'Footer',
     });
-    ResourceRequester.put.mockReturnValue(putPromise);
+    (ResourceRequester.put as jest.Mock).mockReturnValue(putPromise);
 
     const snippetAreaStore = new SnippetAreaStore('sulu');
     snippetAreaStore.save('footer', 'some-uuid-3');
@@ -142,7 +142,7 @@ test('Delete snippet area when delete is calld', () => {
             ],
         },
     });
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const deletePromise = Promise.resolve({
         snippetTitle: null,
@@ -151,7 +151,7 @@ test('Delete snippet area when delete is calld', () => {
         template: 'footer',
         title: 'Footer',
     });
-    ResourceRequester.delete.mockReturnValue(deletePromise);
+    (ResourceRequester.delete as jest.Mock).mockReturnValue(deletePromise);
 
     const snippetAreaStore = new SnippetAreaStore('sulu');
     snippetAreaStore.delete('footer');
@@ -184,7 +184,7 @@ test('Delete snippet area when delete is calld', () => {
 
 test('Handle 403 forbidden error when loading snippet areas', () => {
     const listPromise = Promise.reject({status: 403});
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const snippetAreaStore = new SnippetAreaStore('sulu');
 
@@ -204,7 +204,7 @@ test('Handle 403 forbidden error when loading snippet areas', () => {
 
 test('Handle unexpected error when loading snippet areas', () => {
     const listPromise = Promise.reject({status: 500});
-    ResourceRequester.getList.mockReturnValue(listPromise);
+    (ResourceRequester.getList as jest.Mock).mockReturnValue(listPromise);
 
     const snippetAreaStore = new SnippetAreaStore('sulu');
 

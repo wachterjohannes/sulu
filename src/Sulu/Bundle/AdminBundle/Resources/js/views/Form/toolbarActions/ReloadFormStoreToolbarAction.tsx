@@ -5,10 +5,10 @@ import Dialog from '../../../components/Dialog';
 import {Requester} from '../../../services';
 import {translate} from '../../../utils';
 import Router from '../../../services/Router';
-import Form from '../Form';
 import {ResourceStore} from '../../../stores';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
 import type {ResourceFormStore} from '../../../containers';
+import type {FormView} from '../Form';
 
 /**
  * @experimental We can not yet give BC Promise for this new component in Sulu 2.6.
@@ -19,10 +19,10 @@ export default class ReloadFormStoreToolbarAction extends AbstractFormToolbarAct
 
     constructor(
         resourceFormStore: ResourceFormStore,
-        form: Form,
+        form: FormView,
         router: Router,
         locales: Array<string> | null | undefined,
-        options: { [key: string]: unknown },
+        options: {[key: string]: unknown},
         parentResourceStore: ResourceStore
     ) {
         super(
@@ -135,7 +135,7 @@ export default class ReloadFormStoreToolbarAction extends AbstractFormToolbarAct
 
     getToolbarItemConfig() {
         return {
-            type: 'button',
+            type: 'button' as const,
             label: this.label,
             icon: this.icon,
             onClick: this.handleClick,
@@ -160,7 +160,7 @@ export default class ReloadFormStoreToolbarAction extends AbstractFormToolbarAct
 
         this.loading = true;
 
-        const url = symfonyRouting.generate(this.options.route, {
+        const url = symfonyRouting.generate(this.options.route as string, {
             id,
             locale: locale?.get(),
             ...(this.options.routeParams || {}),

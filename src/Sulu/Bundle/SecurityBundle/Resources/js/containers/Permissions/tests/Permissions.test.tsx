@@ -9,6 +9,9 @@ import securityContextStore from '../../../stores/securityContextStore/securityC
 import type {ContextPermission} from '../types';
 import type {SecurityContextGroups} from '../../../stores/securityContextStore/types';
 
+// the exports of a module can not be spied on, those of a copy can
+jest.mock('mobx', () => ({...jest.requireActual('mobx'), __esModule: true}));
+
 jest.mock('sulu-page-bundle/stores/webspaceStore', () => ({
     allWebspaces: [],
 }));
@@ -76,7 +79,7 @@ test('Render with minimal', () => {
             'sulu.contact.organizations': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     const {container} = render(
         <Permissions
@@ -120,7 +123,7 @@ test('Render in disabled state', () => {
             'sulu.contact.organizations': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     const {container} = render(
         <Permissions
@@ -166,7 +169,7 @@ test('Should trigger onChange correctly', async() => {
             'sulu.contact.organizations': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     const onChange = jest.fn();
     render(
@@ -238,7 +241,7 @@ test('Render with empty webspace section', () => {
             'sulu.webspaces.#webspace#.default-snippets': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -317,7 +320,7 @@ test('Render with webspace section', () => {
             'sulu.webspaces.#webspace#.default-snippets': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -397,7 +400,7 @@ test('Should trigger onChange correctly when changing something in the webspace 
             'sulu.webspaces.#webspace#.default-snippets': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -522,7 +525,7 @@ test('Should trigger onChange correctly when a webspace is added', async() => {
             'sulu.webspaces.#webspace#.default-snippets': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -683,7 +686,7 @@ test('Should trigger onChange correctly when a webspace is removed', async() => 
             'sulu.webspaces.#webspace#.default-snippets': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -782,7 +785,7 @@ test('Should trigger a mobx autorun if the prop system changes', () => {
             'sulu.contact.organizations': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     const {rerender} = render(
         <Permissions
@@ -820,7 +823,7 @@ test('Pass disabled state to MultiSelect', () => {
             'sulu.webspaces.#webspace#': ['view'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     render(
         <Permissions
@@ -864,13 +867,13 @@ test('Dispose autorun on unmount', () => {
             'sulu.contact.organizations': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     const systemDisposerSpy = jest.fn();
-    const autorunSpy = jest.spyOn(mobx, 'autorun').mockImplementation((view: () => void) => {
-        view();
+    const autorunSpy = jest.spyOn(mobx, 'autorun').mockImplementation((view: (reaction: any) => void) => {
+        view(undefined);
 
-        return systemDisposerSpy;
+        return systemDisposerSpy as unknown as mobx.IReactionDisposer;
     });
     const {unmount} = render(
         <Permissions
@@ -935,7 +938,7 @@ test('Should restore original permission when webspace is removed and re-added w
             'sulu.webspaces.#webspace#.analytics': ['view', 'add', 'edit', 'delete'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -1063,7 +1066,7 @@ test('Should restore multiple webspaces independently when removed and re-added'
             'sulu.webspaces.#webspace#': ['view', 'add', 'edit', 'delete', 'live', 'security'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -1194,7 +1197,7 @@ test('Should create new permission when adding a webspace that was never selecte
             'sulu.webspaces.#webspace#': ['view', 'add', 'edit', 'delete', 'live', 'security'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -1274,7 +1277,7 @@ test('Should maintain removed permissions cache when toggling same webspace mult
             'sulu.webspaces.#webspace#': ['view', 'add', 'edit', 'delete', 'live', 'security'],
         },
     };
-    securityContextStore.getSecurityContextGroups.mockReturnValue(securityContextGroups);
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
 
     webspaceStore.allWebspaces = [
         {
@@ -1357,4 +1360,33 @@ test('Should maintain removed permissions cache when toggling same webspace mult
         },
     ];
     expect(onChange).toHaveBeenLastCalledWith(secondReAdd);
+});
+
+test('Call renderMatrixes of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomPermissions extends Permissions {
+        renderMatrixes() {
+            overrideSpy();
+
+            return super.renderMatrixes();
+        }
+    }
+
+    const securityContextGroups: SecurityContextGroups = {
+        'Webspaces': {
+            'sulu.webspaces.#webspace#': ['view'],
+        },
+    };
+    (securityContextStore.getSecurityContextGroups as jest.Mock).mockReturnValue(securityContextGroups);
+
+    render(
+        <CustomPermissions
+            disabled={true}
+            onChange={jest.fn()}
+            system="Sulu"
+            value={[]}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

@@ -3,7 +3,7 @@ import {buildQueryString} from '../../utils/Request';
 import {Requester} from '../../services';
 
 const defaultOptions = {
-    credentials: 'same-origin',
+    credentials: 'same-origin' as const,
     headers: {
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',

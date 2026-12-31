@@ -19,7 +19,7 @@ export default class PublishToolbarAction extends AbstractFormToolbarAction {
                 onClick: () => {
                     this.form.submit({action: 'publish'});
                 },
-                type: 'button',
+                type: 'button' as const,
             };
         }
     }

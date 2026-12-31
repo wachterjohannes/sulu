@@ -14,8 +14,6 @@ test('The component should render with all available props and handle clicks cor
         <UserSection
             onLogoutClick={handleLogoutClick}
             onProfileClick={handleProfileClick}
-            suluVersion="2.0.0-RC1"
-            suluVersionLink="http://link.com"
             userImage="http://lorempixel.com/200/200"
             username="John Travolta"
         />
@@ -30,4 +28,25 @@ test('The component should render with all available props and handle clicks cor
     await user.click(screen.getByRole('button', {name: /John Travolta/}));
     await user.click(screen.getByRole('button', {name: /sulu_admin.logout/}));
     expect(handleLogoutClick).toHaveBeenCalled();
+});
+
+test('Subclasses can override members', async() => {
+    const user = userEvent.setup();
+    const closeSpy = jest.fn();
+    class CustomUserSection extends UserSection {
+        open = true;
+        close = closeSpy;
+    }
+
+    render(
+        <CustomUserSection
+            onLogoutClick={jest.fn()}
+            onProfileClick={jest.fn()}
+            userImage={undefined}
+            username="John Travolta"
+        />
+    );
+    await user.click(screen.getByRole('button', {name: /sulu_admin.logout/}));
+
+    expect(closeSpy).toHaveBeenCalledTimes(1);
 });

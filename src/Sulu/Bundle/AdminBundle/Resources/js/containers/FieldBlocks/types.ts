@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import type {SchemaEntry} from '../Form/types';
 
 export type BlockEntry = {
+    [key: string]: any,
     settings?: {[key: string]: any},
     type: string,
 };

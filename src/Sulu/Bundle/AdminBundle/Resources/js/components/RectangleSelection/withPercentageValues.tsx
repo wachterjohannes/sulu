@@ -1,6 +1,6 @@
 import React from 'react';
-import {observer} from 'mobx-react';
-import {computed} from 'mobx';
+import {computed, decorate} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import {buildHocDisplayName} from '../../utils/react';
 import type {ComponentType} from 'react';
 import type {SelectionData} from './types';
@@ -14,82 +14,78 @@ type Props = {
     value: SelectionData | undefined,
 };
 
+interface WithPercentageValuesSelf {
+    handleChange: (value?: SelectionData | null | undefined) => void,
+    props: Props,
+    transformedMinHeight: number | undefined,
+    transformedMinWidth: number | undefined,
+    transformedValue: SelectionData | undefined,
+}
+
 export default function withPercentageValues(Component: ComponentType<any>) {
-    @observer
-    class WithPercentageValuesComponent extends React.Component<Props> {
-        static defaultProps = {
+    const WithPercentageValuesComponent = extendable(function WithPercentageValuesComponent(
+        props: Props,
+        self: WithPercentageValuesSelf
+    ) {
+        return (
+            <Component
+                {...props}
+                minHeight={self.transformedMinHeight}
+                minWidth={self.transformedMinWidth}
+                onChange={self.handleChange}
+                value={self.transformedValue}
+            />
+        );
+    }, {
+        defaultProps: {
             minHeight: undefined,
             minWidth: undefined,
-        };
+        },
+        methods: {
+            get transformedMinHeight(): number | undefined {
+                const {containerHeight, minHeight} = this.props;
 
-        handleChange = (value?: SelectionData | null | undefined) => {
-            const {onChange, containerHeight, containerWidth} = this.props;
+                return minHeight && minHeight * containerHeight;
+            },
 
-            if (!value) {
-                onChange(value);
+            get transformedMinWidth(): number | undefined {
+                const {containerWidth, minWidth} = this.props;
 
-                return;
-            }
+                return minWidth && minWidth * containerWidth;
+            },
 
-            onChange({
-                ...value,
-                left: value.left / containerWidth,
-                top: value.top / containerHeight,
-                width: value.width / containerWidth,
-                height: value.height / containerHeight,
-            });
-        };
+            get transformedValue(): SelectionData | undefined {
+                const {containerHeight, containerWidth, value} = this.props;
 
-        @computed get transformedMinHeight() {
-            const {containerHeight, minHeight} = this.props;
+                return value && {
+                    ...value,
+                    left: value.left * containerWidth,
+                    top: value.top * containerHeight,
+                    width: value.width * containerWidth,
+                    height: value.height * containerHeight,
+                };
+            },
+        },
+        setup(self) {
+            self.handleChange = (value?: SelectionData | null | undefined) => {
+                const {containerHeight, containerWidth, onChange} = self.props;
 
-            if (!minHeight) {
-                return minHeight;
-            }
-
-            return minHeight * containerHeight;
-        }
-
-        @computed get transformedMinWidth() {
-            const {containerWidth, minWidth} = this.props;
-
-            if (!minWidth) {
-                return minWidth;
-            }
-
-            return minWidth * containerWidth;
-        }
-
-        @computed get transformedValue() {
-            const {containerHeight, containerWidth, value} = this.props;
-
-            if (!value) {
-                return value;
-            }
-
-            return {
-                ...value,
-                left: value.left * containerWidth,
-                top: value.top * containerHeight,
-                width: value.width * containerWidth,
-                height: value.height * containerHeight,
+                onChange(value && {
+                    ...value,
+                    left: value.left / containerWidth,
+                    top: value.top / containerHeight,
+                    width: value.width / containerWidth,
+                    height: value.height / containerHeight,
+                });
             };
-        }
+        },
+    });
 
-        render() {
-            const props = {
-                ...this.props,
-                minHeight: this.transformedMinHeight,
-                minWidth: this.transformedMinWidth,
-                onChange: this.handleChange,
-                value: this.transformedValue,
-            };
-
-            return (
-                <Component {...props} />
-            );
-        }
-    }
+    decorate(WithPercentageValuesComponent, {
+        transformedMinHeight: computed,
+        transformedMinWidth: computed,
+        transformedValue: computed,
+    });
 
     WithPercentageValuesComponent.displayName = buildHocDisplayName('withPercentageValues', Component);
 

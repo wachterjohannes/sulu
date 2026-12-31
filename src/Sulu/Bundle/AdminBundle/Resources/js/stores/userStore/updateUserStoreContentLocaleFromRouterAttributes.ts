@@ -12,10 +12,10 @@ const updateUserStoreContentLocaleFromRouterAttributes: UpdateRouteHook = functi
     }
 
     if (newAttributes.locale) {
-        const locale = typeof newAttributes.locale.get === 'function'
-            // @ts-ignore
-            ? newAttributes.locale.get()
-            : newAttributes.locale;
+        const attribute = newAttributes.locale as string | {get?: () => unknown};
+        const locale = typeof attribute === 'object' && typeof attribute.get === 'function'
+            ? attribute.get()
+            : attribute;
 
         if (typeof locale !== 'string') {
             throw new Error('The "locale" router attribute must be a string if given!');

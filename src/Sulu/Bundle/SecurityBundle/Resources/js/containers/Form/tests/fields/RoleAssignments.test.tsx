@@ -75,3 +75,17 @@ test('Pass props with value correctly to RoleAssignments', () => {
     expect(RoleAssignmentsContainerMock.mock.calls[0][0].disabled).toEqual(true);
     expect(RoleAssignmentsContainerMock.mock.calls[0][0].value).toEqual(value);
 });
+
+test('Call handleChange of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomRoleAssignments extends RoleAssignments {
+        handleChange = overrideSpy;
+    }
+
+    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
+
+    render(<CustomRoleAssignments {...fieldTypeDefaultProps} formInspector={formInspector} />);
+    RoleAssignmentsContainerMock.mock.calls[0][0].onChange([]);
+
+    expect(overrideSpy).toHaveBeenCalledWith([]);
+});

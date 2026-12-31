@@ -72,14 +72,14 @@ function renderFieldFilterItem(props: Record<string, any> = {}) {
 beforeEach(() => {
     jest.clearAllMocks();
     (autorun as any).mockImplementation(jest.requireActual('mobx').autorun);
-    listFieldFilterTypeRegistry.get.mockReturnValue(createFilterType());
-    listFieldFilterTypeRegistry.getOptions.mockReturnValue({});
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(createFilterType());
+    (listFieldFilterTypeRegistry.getOptions as jest.Mock).mockReturnValue({});
 });
 
 test('Render FieldFilterItem with a FieldFilterType', async() => {
     const setValueSpy = jest.fn();
     const listFieldFilterType = createFilterType({setValue: setValueSpy});
-    listFieldFilterTypeRegistry.get.mockReturnValue(listFieldFilterType);
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(listFieldFilterType);
 
     renderFieldFilterItem();
 
@@ -159,7 +159,7 @@ test('Do not close when esc button is pressed if initially was opened but has be
 test('Change when enter button is pressed', () => {
     const changeSpy = jest.fn();
     const listFieldFilterType = createFilterType();
-    listFieldFilterTypeRegistry.get.mockReturnValue(listFieldFilterType);
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(listFieldFilterType);
 
     renderFieldFilterItem({onChange: changeSpy});
 
@@ -255,7 +255,7 @@ test('Update value and reset when FieldFilterItem is closed without confirming',
         setValue: setValueSpy,
     });
 
-    listFieldFilterTypeRegistry.get.mockReturnValue(listFieldFilterType);
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(listFieldFilterType);
 
     const {rerender} = renderFieldFilterItem({onChange: changeSpy, open: true, value: 'Test'});
 
@@ -309,7 +309,7 @@ test('Update value and call onChange when FieldFilterItem is confirmed', async()
         setValue: setValueSpy,
     });
 
-    listFieldFilterTypeRegistry.get.mockReturnValue(listFieldFilterType);
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(listFieldFilterType);
 
     renderFieldFilterItem({onChange: changeSpy, value: 'Test'});
 
@@ -329,7 +329,7 @@ test('Return correct value node when value changes', async() => {
     const listFieldFilterType = createFilterType({
         getValueNode,
     });
-    listFieldFilterTypeRegistry.get.mockReturnValue(listFieldFilterType);
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(listFieldFilterType);
 
     const {rerender} = renderFieldFilterItem({
         filterTypeParameters: null,
@@ -374,7 +374,7 @@ test('Call disposers when unmounted', () => {
         destroy: fieldFilterTypeDestroyer,
         getValueNode: jest.fn((value) => Promise.resolve('The value is ' + value)),
     });
-    listFieldFilterTypeRegistry.get.mockReturnValue(listFieldFilterType);
+    (listFieldFilterTypeRegistry.get as jest.Mock).mockReturnValue(listFieldFilterType);
 
     const {unmount} = renderFieldFilterItem({
         filterTypeParameters: null,
@@ -386,4 +386,31 @@ test('Call disposers when unmounted', () => {
     expect(valueNodeDisposer).toHaveBeenCalledWith();
     expect(valueDisposer).toHaveBeenCalledWith();
     expect(fieldFilterTypeDestroyer).toHaveBeenCalled();
+});
+
+test('Should call the overridden handleButtonClick of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedFieldFilterItem extends FieldFilterItem {
+        handleButtonClick = overrideSpy;
+    }
+
+    render(
+        <ExtendedFieldFilterItem
+            column="salutation"
+            filterType="text"
+            filterTypeParameters={null}
+            label="Salutation"
+            onChange={jest.fn()}
+            onClick={jest.fn()}
+            onClose={jest.fn()}
+            onDelete={jest.fn()}
+            open={true}
+            value="Test"
+        />
+    );
+    await user.click(screen.getByRole('button', {name: 'sulu_admin.ok'}));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

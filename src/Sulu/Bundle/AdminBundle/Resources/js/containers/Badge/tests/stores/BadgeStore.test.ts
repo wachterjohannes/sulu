@@ -29,12 +29,12 @@ jest.mock('../../../../services/Router', () => jest.fn(function() {
 }));
 
 test('Should load data using the Requester', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
     const promise = Promise.resolve({value: 2});
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
 
     const router = new Router({});
@@ -61,12 +61,12 @@ test('Should load data using the Requester', () => {
 });
 
 test('Should load data without datapath', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
     const promise = Promise.resolve('hello');
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
 
     const router = new Router({});
@@ -93,12 +93,12 @@ test('Should load data without datapath', () => {
 });
 
 test('Should load data if route changes', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
     const promise = Promise.resolve('hello');
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
 
     const router = new Router({});
@@ -125,12 +125,12 @@ test('Should load data if route changes', () => {
 });
 
 test('Should not load data if route changes to other parent', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
     const promise = Promise.resolve('hello');
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
 
     const router = new Router({});
@@ -158,12 +158,12 @@ test('Should not load data if route changes to other parent', () => {
 });
 
 test('Should load data on response hook callback', () => {
-    SymfonyRouting.generate.mockImplementation((routeName, params) => {
+    (SymfonyRouting.generate as jest.Mock).mockImplementation((routeName, params) => {
         return routeName + '?' + Object.keys(params).map((key) => key + '=' + params[key]).join('&');
     });
 
     const promise = Promise.resolve('hello');
-    Requester.get.mockReturnValue(promise);
+    (Requester.get as jest.Mock).mockReturnValue(promise);
     Requester.handleResponseHooks = [];
 
     const router = new Router({});

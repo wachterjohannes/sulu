@@ -47,7 +47,7 @@ test('Phone should trigger callbacks correctly', async() => {
     const onBlur = jest.fn();
     render(bindValueToOnChange(<Phone onBlur={onBlur} onChange={onChange} value={null} />));
 
-    const input = screen.queryByRole('textbox');
+    const input = screen.getByRole('textbox');
 
     await user.type(input, '+123');
     expect(onChange).toHaveBeenLastCalledWith('+123', expect.anything());
@@ -66,7 +66,7 @@ test('Phone should not set onIconClick when value is not set', async() => {
     const onBlur = jest.fn();
     render(<Phone onBlur={onBlur} onChange={onChange} value={null} />);
 
-    const icon = screen.queryByLabelText('su-phone');
+    const icon = screen.getByLabelText('su-phone');
     await user.click(icon);
 
     expect(redirectSpy).not.toHaveBeenCalled();
@@ -81,7 +81,7 @@ test('Phone should set onIconClick when value is set', async() => {
     const onBlur = jest.fn();
     render(<Phone onBlur={onBlur} onChange={onChange} value="+123" />);
 
-    const icon = screen.queryByLabelText('su-phone');
+    const icon = screen.getByLabelText('su-phone');
     await user.click(icon);
 
     expect(redirectSpy).toHaveBeenCalled();
@@ -96,7 +96,7 @@ test('Phone should set onIconClick when value is valid and window should be open
     const onBlur = jest.fn();
     render(<Phone onBlur={onBlur} onChange={onChange} value="+123" />);
 
-    const icon = screen.queryByLabelText('su-phone');
+    const icon = screen.getByLabelText('su-phone');
     await user.click(icon);
 
     expect(redirectSpy).toHaveBeenLastCalledWith('tel:+123');

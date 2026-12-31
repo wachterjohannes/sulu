@@ -1,14 +1,14 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
-import ReactDatetime from 'react-datetime';
-import {observer} from 'mobx-react';
-import {action, observable} from 'mobx';
-import 'react-datetime/css/react-datetime.css';
-import moment from 'moment';
+import {createPortal} from 'react-dom';
+import {action, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
+import {getDateLocaleData, getDayDifference, parseDate} from '../../utils/Date';
 import Input from '../Input';
 import Popover from '../Popover';
-import type Moment from 'moment';
+import Calendar from './Calendar';
+import type {CalendarInputProps, CalendarValue} from './Calendar';
 
+import './calendar.scss';
 import './datePicker.scss';
 
 type Props = {
@@ -26,209 +26,196 @@ type Props = {
     value: Date | null | undefined,
 };
 
-@observer
-class DatePicker extends React.Component<Props> {
-    static defaultProps = {
+const DatePicker = extendable(function DatePicker(props: Props, self) {
+    const {className, disabled, placeholder, valid} = props;
+
+    const dateFormat = self.getDateFormat();
+    const timeFormat = self.getTimeFormat();
+
+    const inputProps = {
+        placeholder: placeholder ? placeholder : self.getFormat(),
+        valid: valid && !self.showError,
+        disabled,
+        icon: dateFormat ? 'su-calendar' : 'su-clock',
+    };
+
+    return (
+        <div className={className}>
+            <div ref={self.setInputRef} />
+            <Popover
+                anchorElement={self.inputRef}
+                backdrop={self.open}
+                horizontalOffset={34}
+                onClose={self.handleCloseOverlay}
+                open={true}
+                verticalOffset={-31}
+            >
+                {
+                    (setPopoverRef, styles) => (
+                        <div ref={setPopoverRef} style={styles}>
+                            <Calendar
+                                dateFormat={dateFormat}
+                                inputProps={inputProps}
+                                onChange={self.handleDatepickerChange}
+                                open={self.open}
+                                renderInput={self.renderInput}
+                                timeFormat={timeFormat}
+                                value={self.value}
+                            />
+                        </div>
+                    )
+                }
+            </Popover>
+        </div>
+    );
+}, {
+    defaultProps: {
         disabled: false,
         options: {
             dateFormat: undefined,
             timeFormat: undefined,
         },
         valid: true,
-    };
+    },
+    setup(self) {
+        self.inputChanged = false;
+        self.open = false;
+        self.showError = false;
+        self.value = null;
 
-    inputChanged: boolean = false;
+        self.setInputRef = action((ref?: any | null | undefined) => {
+            self.inputRef = ref;
+        });
 
-    @observable open: boolean = false;
-    @observable showError: boolean = false;
-    @observable value: string | null | undefined | Date | null | undefined | Moment | null | undefined = null;
-    @observable inputRef: any | null | undefined;
+        self.setValue(self.props.value);
 
-    @action setOpen(open: boolean) {
-        this.open = open;
-    }
+        self.handleChange = (date?: Date | null | undefined) => {
+            self.inputChanged = false;
+            self.props.onChange(date);
 
-    @action setValue(value?: string | null | undefined | Date | null | undefined | Moment | null | undefined) {
-        this.value = value;
-    }
+            self.setShowError(!!self.value && !date);
 
-    @action setShowError(showError: boolean) {
-        this.showError = showError;
-    }
+            const currentValue = typeof self.value === 'string'
+                ? parseDate(self.value, self.getFormat())
+                : self.value;
 
-    @action setInputRef = (ref?: any | null | undefined) => {
-        this.inputRef = ref;
-    };
-
-    constructor(props: Props) {
-        super(props);
-
-        this.setValue(this.props.value);
-    }
-
-    componentDidUpdate() {
-        if (this.value && !this.props.value) {
-            return;
-        }
-
-        this.setValue(this.props.value);
-    }
-
-    handleChange = (date?: Date | null | undefined) => {
-        this.inputChanged = false;
-        this.props.onChange(date);
-
-        this.setShowError(!!this.value && !date);
-
-        // can be removed when is fixed the following is fixed:
-        // https://github.com/arqex/react-datetime/pull/741
-        const currentValue = typeof this.value === 'string' ? moment(this.value, this.getFormat()) : moment(this.value);
-
-        if ((!this.value && date) || (this.value && !date) || !currentValue.isSame(moment(date), 'day')) {
-            this.setOpen(false);
-        }
-    };
-
-    handleDatepickerChange = (date: string | Moment) => {
-        if (!date) {
-            this.setValue(undefined);
-            this.handleChange(undefined);
-
-            return;
-        }
-
-        if (typeof date === 'string') {
-            this.setValue(date);
-
-            return;
-        }
-
-        if (!date.isValid()) {
-            this.handleChange(undefined);
-
-            return;
-        }
-
-        this.handleChange(date.toDate());
-    };
-
-    handleInputBlur = () => {
-        if (this.inputChanged && typeof this.value === 'string') {
-            const newMoment = moment(this.value, this.getFormat());
-
-            this.handleChange(newMoment.isValid() ? newMoment.toDate() : undefined);
-        }
-    };
-
-    handleOpenOverlay = () => {
-        this.setOpen(true);
-    };
-
-    handleCloseOverlay = () => {
-        this.setOpen(false);
-    };
-
-    getInputChange = (props: Record<string, any>) => {
-        return (value: string | null | undefined, event: React.SyntheticEvent<HTMLInputElement>) => {
-            this.inputChanged = true;
-            this.setValue(value);
-            props.onChange(event);
-        };
-    };
-
-    getDateFormat = (): string => {
-        const dateFormat = this.props.options.dateFormat;
-
-        if ((!dateFormat && dateFormat !== false) || dateFormat === true || (!dateFormat && !this.getTimeFormat())) {
-            return moment.localeData().longDateFormat('L') || '';
-        }
-
-        return dateFormat || '';
-    };
-
-    getTimeFormat = (): string => {
-        const timeFormat = this.props.options.timeFormat;
-
-        if (timeFormat === true) {
-            return moment.localeData().longDateFormat('LT') || '';
-        }
-
-        return timeFormat || '';
-    };
-
-    getFormat = (): string => {
-        return [
-            this.getDateFormat(),
-            this.getTimeFormat(),
-        ].filter((format) => !!format).join(' ');
-    };
-
-    renderInput = (props: Record<string, any>) => {
-        const handleInputChange = this.getInputChange(props);
-
-        if (!this.inputRef) {
-            return null;
-        }
-
-        return ReactDOM.createPortal(
-            <Input
-                {...props}
-                id={this.props.id}
-                inputRef={this.props.inputRef}
-                onBlur={this.handleInputBlur}
-                onChange={handleInputChange}
-                onIconClick={!props.disabled ? this.handleOpenOverlay : undefined}
-            />,
-            this.inputRef
-        );
-    };
-
-    render() {
-        const {className, disabled, options, placeholder, valid} = this.props;
-
-        const fieldOptions = {
-            ...options,
-            dateFormat: this.getDateFormat() || false,
-            timeFormat: this.getTimeFormat() || false,
+            // changing the time keeps the overlay open
+            if (!self.value !== !date || (date && (!currentValue || getDayDifference(currentValue, date) !== 0))) {
+                self.setOpen(false);
+            }
         };
 
-        const inputProps = {
-            placeholder: placeholder ? placeholder : this.getFormat(),
-            valid: valid && !this.showError,
-            disabled,
-            icon: fieldOptions.dateFormat ? 'su-calendar' : 'su-clock',
+        self.handleDatepickerChange = (date: Date | string) => {
+            if (!date) {
+                self.setValue(undefined);
+                self.handleChange(undefined);
+            } else if (typeof date === 'string') {
+                self.setValue(date);
+            } else {
+                self.handleChange(date);
+            }
         };
 
-        return (
-            <div className={className}>
-                <div ref={this.setInputRef} />
-                <Popover
-                    anchorElement={this.inputRef}
-                    backdrop={this.open}
-                    horizontalOffset={34}
-                    onClose={this.handleCloseOverlay}
-                    open={true}
-                    verticalOffset={-31}
-                >
-                    {
-                        (setPopoverRef, styles) => (
-                            <div ref={setPopoverRef} style={styles}>
-                                <ReactDatetime
-                                    {...fieldOptions}
-                                    inputProps={inputProps}
-                                    onChange={this.handleDatepickerChange}
-                                    onClose={this.handleCloseOverlay}
-                                    open={this.open}
-                                    renderInput={this.renderInput}
-                                    value={this.value}
-                                />
-                            </div>
-                        )
-                    }
-                </Popover>
-            </div>
-        );
-    }
-}
+        self.handleInputBlur = () => {
+            if (self.inputChanged && typeof self.value === 'string') {
+                self.handleChange(parseDate(self.value, self.getFormat()));
+            }
+        };
+
+        self.handleOpenOverlay = () => {
+            self.setOpen(true);
+        };
+
+        self.handleCloseOverlay = () => {
+            self.setOpen(false);
+        };
+
+        self.getInputChange = (props: CalendarInputProps) => {
+            return (value: string | null | undefined, event: React.SyntheticEvent<HTMLInputElement>) => {
+                self.inputChanged = true;
+                self.setValue(value);
+                props.onChange(event);
+            };
+        };
+
+        self.getDateFormat = (): string => {
+            const dateFormat = self.props.options.dateFormat;
+
+            if (dateFormat === true || (!dateFormat && (dateFormat !== false || !self.getTimeFormat()))) {
+                return getDateLocaleData().formats.L;
+            }
+
+            return dateFormat || '';
+        };
+
+        self.getTimeFormat = (): string => {
+            const timeFormat = self.props.options.timeFormat;
+
+            if (timeFormat === true) {
+                return getDateLocaleData().formats.LT;
+            }
+
+            return timeFormat || '';
+        };
+
+        self.getFormat = (): string => {
+            return [
+                self.getDateFormat(),
+                self.getTimeFormat(),
+            ].filter((format) => !!format).join(' ');
+        };
+
+        self.renderInput = (props: CalendarInputProps) => {
+            const handleInputChange = self.getInputChange(props);
+
+            if (!self.inputRef) {
+                return null;
+            }
+
+            return createPortal(
+                <Input
+                    {...props}
+                    id={self.props.id}
+                    inputRef={self.props.inputRef}
+                    onBlur={self.handleInputBlur}
+                    onChange={handleInputChange}
+                    onIconClick={!props.disabled ? self.handleOpenOverlay : undefined}
+                />,
+                self.inputRef
+            );
+        };
+    },
+    methods: {
+        setOpen(open: boolean) {
+            this.open = open;
+        },
+
+        setValue(value?: CalendarValue) {
+            this.value = value;
+        },
+
+        setShowError(showError: boolean) {
+            this.showError = showError;
+        },
+
+        componentDidUpdate() {
+            if (this.value && !this.props.value) {
+                return;
+            }
+
+            this.setValue(this.props.value);
+        },
+    },
+});
+
+decorate(DatePicker, {
+    open: observable,
+    showError: observable,
+    value: observable,
+    inputRef: observable,
+    setOpen: action,
+    setValue: action,
+    setShowError: action,
+});
 
 export default DatePicker;

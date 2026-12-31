@@ -24,7 +24,7 @@ describe('Message Component', () => {
         onInsert: jest.fn(),
         onRetry: jest.fn(),
         text: 'This is a test message.',
-        type: 'text_line',
+        type: 'text_line' as const,
     };
 
     test('renders the commandTitle and text', () => {
@@ -116,5 +116,16 @@ describe('Message Component', () => {
         render(<Message {...defaultProps} type="text_editor" />);
 
         expect(screen.getByText(defaultProps.text)).toBeInTheDocument();
+    });
+
+    test('Should call "trimText" overridden by a subclass', async() => {
+        const spy = jest.fn().mockReturnValue('Trimmed');
+        class ExtendedMessage extends Message {
+            trimText = spy;
+        }
+
+        render(<ExtendedMessage {...defaultProps} collapsed={true} />);
+
+        expect(spy).toHaveBeenCalled();
     });
 });

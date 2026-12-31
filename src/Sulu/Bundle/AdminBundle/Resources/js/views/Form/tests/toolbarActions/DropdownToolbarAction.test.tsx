@@ -56,7 +56,7 @@ test('Return item config with an option for every action in array and skip undef
     const deleteClickSpy = jest.fn();
     const copyClickSpy = jest.fn();
 
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.delete':
                 return class {
@@ -116,7 +116,7 @@ test('Return item config with an option for every action in array and skip undef
 });
 
 test('Return item config with options passed to child ToolbarActions', () => {
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.delete':
                 return class {
@@ -177,7 +177,7 @@ test('Return item config with options passed to child ToolbarActions', () => {
 });
 
 test('Return item config with loading if one of the child ToolbarActions is loading', () => {
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.not_loading':
                 return class {
@@ -227,7 +227,7 @@ test('Return item config with loading if one of the child ToolbarActions is load
 });
 
 test('Return no item config if all child ToolbarActions return nothing', () => {
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.delete':
                 return class {
@@ -253,7 +253,7 @@ test('Return no item config if all child ToolbarActions return nothing', () => {
 });
 
 test('Throw error if child ToolbarAction is a dropdown', () => {
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.delete':
                 return class {
@@ -278,7 +278,7 @@ test('Throw error if child ToolbarAction is a dropdown', () => {
 });
 
 test('Throw error if child ToolbarAction has no onClick handler', () => {
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.delete':
                 return class {
@@ -302,7 +302,7 @@ test('Throw error if child ToolbarAction has no onClick handler', () => {
 });
 
 test('Throw error if child Toolbaraction has no label', () => {
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.delete':
                 return class {
@@ -325,7 +325,7 @@ test('Throw error if child Toolbaraction has no label', () => {
 });
 
 test('Return JSX for all child ToolbarActions', () => {
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.delete':
                 return class {
@@ -373,7 +373,7 @@ test('Destroy all child ToolbarActions', () => {
     const deleteDestroySpy = jest.fn();
     const copyDestroySpy = jest.fn();
 
-    formToolbarActionRegistry.get.mockImplementation((key) => {
+    (formToolbarActionRegistry.get as jest.Mock).mockImplementation((key) => {
         switch (key) {
             case 'sulu_admin.delete':
                 return class {

@@ -42,8 +42,7 @@ test('Pass props correctly to Link component', () => {
     const finishSpy = jest.fn();
 
     const locale = observable.box('en');
-    // @ts-ignore
-    formInspector.locale = locale;
+    (formInspector as any).locale = locale;
 
     const value = {
         anchor: 'anchorTest',
@@ -114,8 +113,7 @@ test('Pass props correctly to Link component with deprecated options', () => {
     const finishSpy = jest.fn();
 
     const locale = observable.box('en');
-    // @ts-ignore
-    formInspector.locale = locale;
+    (formInspector as any).locale = locale;
 
     const value = {
         anchor: 'anchorTest',
@@ -187,8 +185,7 @@ test('Pass props correctly to Link component filtered types', () => {
     const finishSpy = jest.fn();
 
     const locale = observable.box('en');
-    // @ts-ignore
-    formInspector.locale = locale;
+    (formInspector as any).locale = locale;
 
     const value: LinkValue = {
         anchor: 'anchorTest',
@@ -260,8 +257,7 @@ test('Pass props correctly to Link component filtered excluded_types', () => {
     const finishSpy = jest.fn();
 
     const locale = observable.box('en');
-    // @ts-ignore
-    formInspector.locale = locale;
+    (formInspector as any).locale = locale;
 
     const value: LinkValue = {
         anchor: 'anchorTest',
@@ -333,8 +329,7 @@ test('Pass props correctly to Link component disabled anchor, query, target and 
     const finishSpy = jest.fn();
 
     const locale = observable.box('en');
-    // @ts-ignore
-    formInspector.locale = locale;
+    (formInspector as any).locale = locale;
 
     const value: LinkValue = {
         anchor: 'anchorTest',

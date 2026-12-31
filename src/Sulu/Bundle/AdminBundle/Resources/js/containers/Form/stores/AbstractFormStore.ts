@@ -3,6 +3,12 @@ import jsonpointer from 'json-pointer';
 import log from 'loglevel';
 import type {IObservableValue} from 'mobx';
 import type {Schema, SchemaEntry} from '../types';
+import type {JsonSchemaValidator} from '../../../utils/JsonSchema';
+
+type PathWithPriority = {
+    path: string,
+    priority: number,
+};
 
 export const SECTION_TYPE = 'section';
 
@@ -67,7 +73,7 @@ function addSchemaProperties(data: Record<string, any>, key: string, schema: Sch
     return data;
 }
 
-function sortObjectByPriority(a, b) {
+function sortObjectByPriority(a: PathWithPriority, b: PathWithPriority) {
     if (a.priority > b.priority) {
         return -1;
     }
@@ -83,9 +89,9 @@ function collectTagPathsWithPriority(
     tagName: string,
     data: Record<string, any>,
     schema: Schema,
-    parentPath: Array<string> = ['']
-) {
-    const pathsWithPriority = [];
+    parentPath: Array<string | number> = ['']
+): Array<PathWithPriority> {
+    const pathsWithPriority: Array<PathWithPriority> = [];
     for (const key in schema) {
         const {items, tags, type, types} = schema[key];
 
@@ -137,23 +143,27 @@ function collectTagPaths(
     tagName: string,
     data: Record<string, any>,
     schema: Schema,
-    parentPath: Array<string> = ['']
+    parentPath: Array<string | number> = ['']
 ) {
     return collectTagPathsWithPriority(tagName, data, schema, parentPath)
         .map((pathWithPriority) => pathWithPriority.path);
 }
 
-export default class AbstractFormStore
+// The stores decide on their own how they provide these properties, e.g. as observables or as computed values
+interface AbstractFormStore {
+    data: {[key: string]: any},
+    loading: boolean,
+    locale: IObservableValue<string> | null | undefined,
+    metadataOptions: {[key: string]: any} | null | undefined,
+    options: {[key: string]: any},
+}
+
+class AbstractFormStore
 {
-    readonly data: {[key: string]: any};
-    readonly options: {[key: string]: any};
-    readonly metadataOptions: {[key: string]: any} | null | undefined;
-    readonly loading: boolean;
-    readonly locale: IObservableValue<string> | null | undefined;
     @observable schema: Schema;
     modifiedFields: Array<string> = [];
     @observable errors: Record<string, any> = {};
-    validator: ((data: Record<string, any>) => boolean) | null | undefined;
+    validator: JsonSchemaValidator | null | undefined;
     pathsByTag: {[tagName: string]: Array<string>} = {};
 
     get forbidden(): boolean {
@@ -183,8 +193,7 @@ export default class AbstractFormStore
         const errors = {};
 
         if (validator && !validator(toJS(this.data))) {
-            // @ts-ignore
-            for (const error of validator.errors) {
+            for (const error of validator.errors || []) {
                 switch (error.keyword) {
                     case 'type':
                     case 'if':
@@ -264,3 +273,5 @@ export default class AbstractFormStore
 
     destroy() {}
 }
+
+export default AbstractFormStore;

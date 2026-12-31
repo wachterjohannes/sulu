@@ -1,7 +1,7 @@
 import {action, autorun, computed, get, set, isArrayLike, observable, toJS, when} from 'mobx';
 import jsonpointer from 'json-pointer';
 import log from 'loglevel';
-import {createAjv} from '../../../utils/Ajv';
+import {compileJsonSchema} from '../../../utils/JsonSchema';
 import ResourceStore from '../../../stores/ResourceStore';
 import AbstractFormStore, {SECTION_TYPE} from './AbstractFormStore';
 import metadataStore from './metadataStore';
@@ -11,15 +11,13 @@ import type {IObservableValue} from 'mobx';
 // TODO do not hardcode "template", use some kind of metadata instead
 const TYPE_PROPERTY = 'template';
 
-const ajv = createAjv();
-
 function mergeData(
     localSchema: Schema,
     remoteSchema: Schema,
     localData: Record<string, any>,
     remoteData: Record<string, any>
 ) {
-    let result = {};
+    let result: Record<string, any> = {};
     if (!localSchema || !remoteSchema) {
         return result;
     }
@@ -63,8 +61,12 @@ function mergeData(
             && isArrayLike(localData[name]) && isArrayLike(remoteData[name])
         ) {
             for (let key = 0; key < Math.max(remoteData[name].length, localData[name].length); ++key) {
-                const remoteChildData = toJS(remoteData[name].length > key ? remoteData[name][key] || {} : {});
-                const localChildData = toJS(localData[name].length > key ? localData[name][key] || {} : {});
+                const remoteChildData: Record<string, any> = toJS(
+                    remoteData[name].length > key ? remoteData[name][key] || {} : {}
+                );
+                const localChildData: Record<string, any> = toJS(
+                    localData[name].length > key ? localData[name][key] || {} : {}
+                );
 
                 const localChildDataType = localChildData?.type;
                 const resultType = localChildDataType && localChildDataType in remoteTypes
@@ -72,8 +74,7 @@ function mergeData(
                     : remoteChildData?.type || remoteDefaultType;
 
                 const localChildSchema =
-                    // @ts-ignore
-                    localTypes[localChildData.type]?.form || localTypes[localDefaultType].form;
+                    localTypes[localChildData.type]?.form || localTypes[localDefaultType as string].form;
 
                 const remoteChildSchema = remoteTypes[resultType].form;
 
@@ -112,14 +113,19 @@ function mergeData(
 export default class ResourceFormStore extends AbstractFormStore implements FormStoreInterface {
     resourceStore: ResourceStore;
     formKey: string;
-    options: { [key: string]: any };
-    @observable types: { [key: string]: SchemaType } = {};
+    options: {[key: string]: any};
+    @observable types: {[key: string]: SchemaType} = {};
     @observable schemaLoading: boolean = true;
     @observable typesLoading: boolean = true;
     schemaDisposer: (() => void) | null | undefined;
     metadataOptions: {[key: string]: any} | null | undefined;
 
-    constructor(resourceStore: ResourceStore, formKey: string, options: Record<string, any> = {}, metadataOptions?: Record<string, any> | null | undefined) {
+    constructor(
+        resourceStore: ResourceStore,
+        formKey: string,
+        options: Record<string, any> = {},
+        metadataOptions?: Record<string, any> | null | undefined
+    ) {
         super();
 
         this.resourceStore = resourceStore;
@@ -177,7 +183,7 @@ export default class ResourceFormStore extends AbstractFormStore implements Form
     };
 
     handleSchemaResponse = ([schema, jsonSchema]: [Schema, Record<string, any>]) => {
-        this.validator = jsonSchema ? ajv.compile(jsonSchema) : undefined;
+        this.validator = jsonSchema ? compileJsonSchema(jsonSchema) : undefined;
         this.pathsByTag = {};
 
         return this.loadAndMergeRemoteData(this.schema, schema).then(action(() => {
@@ -241,7 +247,7 @@ export default class ResourceFormStore extends AbstractFormStore implements Form
         });
     }
 
-    delete(options: Record<string, any>): Promise<Record<string, any>> {
+    delete(options?: Record<string, any>): Promise<Record<string, any>> {
         return this.resourceStore.delete({...this.options, ...options});
     }
 

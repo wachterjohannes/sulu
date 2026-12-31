@@ -50,7 +50,7 @@ jest.mock('sulu-admin-bundle/containers', () => ({
     }),
 }));
 
-jest.mock('react-leaflet', () => ({
+jest.mock('../../../components/Map', () => ({
     MapContainer: jest.fn((props) => {
         mockMapContainerProps.push(props);
 
@@ -529,4 +529,25 @@ test('Should enable confirm button if longitude and latitude are both not set or
     await user.type(getNumberInputs()[1], '0');
     expect(mockOverlayProps.confirmDisabled).toEqual(false);
     view.unmount();
+});
+
+test('Should call a member overridden by a subclass of LocationOverlay', async() => {
+    const user = userEvent.setup();
+    const spy = jest.fn();
+    class CustomLocationOverlay extends LocationOverlay {
+        handleResetLocation = spy;
+    }
+
+    render(
+        <CustomLocationOverlay
+            locale="en"
+            onClose={jest.fn()}
+            onConfirm={jest.fn()}
+            open={true}
+            value={null}
+        />
+    );
+    await user.click(screen.getByRole('button', {name: 'overlay action 0'}));
+
+    expect(spy).toHaveBeenCalledTimes(1);
 });

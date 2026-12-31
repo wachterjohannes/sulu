@@ -1,11 +1,11 @@
 import React from 'react';
 import Mousetrap from 'mousetrap';
-import {computed, observable} from 'mobx';
+import {computed, decorate, observable} from 'mobx';
+import {extendable} from '../../compat/extendable';
 import Menu from '../Menu';
 import Popover from '../Popover';
 import Suggestion from './Suggestion';
 import autoCompletePopoverStyles from './autoCompletePopover.scss';
-
 
 type Props = {
     anchorElement: any,
@@ -19,115 +19,121 @@ type Props = {
     suggestions: Array<Record<string, any>>,
 };
 
-export default class AutoCompletePopover extends React.Component<Props> {
-    static defaultProps = {
+const AutoCompletePopover = extendable(function AutoCompletePopover(props: Props, self) {
+    const {
+        anchorElement,
+        idProperty,
+        minWidth,
+        onSelect,
+        open,
+        query,
+        searchProperties,
+        suggestions,
+    } = props;
+
+    return (
+        <Popover
+            anchorElement={anchorElement}
+            horizontalOffset={5}
+            onClose={self.handlePopoverClose}
+            open={open}
+            popoverChildRef={self.setSuggestionsRef}
+            verticalOffset={-2}
+        >
+            {
+                (setPopoverElementRef, popoverStyle) => (
+                    <Menu
+                        menuRef={setPopoverElementRef}
+                        style={popoverStyle}
+                    >
+                        {suggestions.map((searchResult) => (
+                            <Suggestion
+                                key={searchResult[idProperty]}
+                                minWidth={minWidth}
+                                onSelect={onSelect}
+                                query={query}
+                                value={searchResult}
+                            >
+                                {(highlight) => searchProperties.map((field) => (
+                                    <span className={autoCompletePopoverStyles.column} key={field}>
+                                        {highlight(searchResult[field])}
+                                    </span>
+                                ))}
+                            </Suggestion>
+                        ))}
+                    </Menu>
+                )
+            }
+        </Popover>
+    );
+}, {
+    defaultProps: {
         idProperty: 'id',
         minWidth: 0,
-    };
+    },
+    setup(self) {
+        self.setSuggestionsRef = (suggestionsRef?: any) => {
+            self.suggestionsRef = suggestionsRef;
+        };
 
-    @observable suggestionsRef: any;
+        self.handlePopoverClose = () => {
+            if (self.props.onClose) {
+                self.props.onClose();
+            }
+        };
 
-    @computed get buttons() {
-        if (!this.suggestionsRef) {
-            return [];
-        }
+        self.handleUp = () => {
+            const previousButton = self.buttons[self.activeButtonIndex - 1];
+            if (previousButton) {
+                previousButton.focus();
+            }
+        };
 
-        return Array.from(this.suggestionsRef.getElementsByTagName('button'));
-    }
+        self.handleDown = () => {
+            const nextButton = self.buttons[self.activeButtonIndex + 1];
+            if (nextButton) {
+                nextButton.focus();
+            }
+        };
+    },
+    methods: {
+        get buttons(): Array<HTMLButtonElement> {
+            if (!this.suggestionsRef) {
+                return [];
+            }
 
-    @computed get activeButtonIndex() {
-        return this.buttons.findIndex((button) => button === document.activeElement);
-    }
+            return Array.from(this.suggestionsRef.getElementsByTagName('button'));
+        },
 
-    setSuggestionsRef = (suggestionsRef?: any) => {
-        this.suggestionsRef = suggestionsRef;
-    };
+        get activeButtonIndex(): number {
+            return this.buttons.findIndex((button) => button === document.activeElement);
+        },
 
-    handlePopoverClose = () => {
-        if (this.props.onClose) {
-            this.props.onClose();
-        }
-    };
+        componentDidMount() {
+            if (this.props.open === true) {
+                Mousetrap.bind('up', this.handleUp);
+                Mousetrap.bind('down', this.handleDown);
+            }
+        },
 
-    handleUp = () => {
-        const previousButton = this.buttons[this.activeButtonIndex - 1];
-        if (previousButton) {
-            previousButton.focus();
-        }
-    };
+        componentDidUpdate(prevProps: Props) {
+            if (this.props.open === true && prevProps.open === false) {
+                Mousetrap.bind('up', this.handleUp);
+                Mousetrap.bind('down', this.handleDown);
+            }
 
-    handleDown = () => {
-        const nextButton = this.buttons[this.activeButtonIndex + 1];
-        if (nextButton) {
-            nextButton.focus();
-        }
-    };
+            if (this.props.open === false && prevProps.open === true) {
+                Mousetrap.unbind('up');
+                Mousetrap.unbind('down');
+            }
+        },
+    },
+});
 
-    componentDidMount() {
-        if (this.props.open === true) {
-            Mousetrap.bind('up', this.handleUp);
-            Mousetrap.bind('down', this.handleDown);
-        }
-    }
+decorate(AutoCompletePopover, {
+    suggestionsRef: observable,
+    buttons: computed,
+    activeButtonIndex: computed,
+});
 
-    componentDidUpdate(prevProps: Props) {
-        if (this.props.open === true && prevProps.open === false) {
-            Mousetrap.bind('up', this.handleUp);
-            Mousetrap.bind('down', this.handleDown);
-        }
-
-        if (this.props.open === false && prevProps.open === true) {
-            Mousetrap.unbind('up');
-            Mousetrap.unbind('down');
-        }
-    }
-
-    render() {
-        const {
-            anchorElement,
-            idProperty,
-            minWidth,
-            onSelect,
-            open,
-            query,
-            searchProperties,
-            suggestions,
-        } = this.props;
-
-        return (
-            <Popover
-                anchorElement={anchorElement}
-                horizontalOffset={5}
-                onClose={this.handlePopoverClose}
-                open={open}
-                popoverChildRef={this.setSuggestionsRef}
-                verticalOffset={-2}
-            >
-                {
-                    (setPopoverElementRef, popoverStyle) => (
-                        <Menu
-                            menuRef={setPopoverElementRef}
-                            style={popoverStyle}
-                        >
-                            {suggestions.map((searchResult) => (
-                                <Suggestion
-                                    key={searchResult[idProperty]}
-                                    minWidth={minWidth}
-                                    onSelect={onSelect}
-                                    query={query}
-                                    value={searchResult}
-                                >
-                                    {(highlight) => searchProperties.map((field) => (
-                                        <span className={autoCompletePopoverStyles.column} key={field}>
-                                            {highlight(searchResult[field])}
-                                        </span>
-                                    ))}
-                                </Suggestion>
-                            ))}
-                        </Menu>
-                    )
-                }
-            </Popover>
-        );
-    }
-}
+export default AutoCompletePopover;

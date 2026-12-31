@@ -5,6 +5,7 @@ import {extendObservable as mockExtendObservable} from 'mobx';
 import MultiSelectionStore from '../../../stores/MultiSelectionStore';
 import SmartContentStore from '../stores/SmartContentStore';
 import FilterOverlay from '../FilterOverlay';
+import type {FilterCriteria} from '../types';
 
 const mockReact = require('react');
 let mockMultiListOverlayProps: Array<Record<string, any>> = [];
@@ -117,7 +118,7 @@ jest.mock('../../../components/MultiSelect', () => {
             {
                 multiple: true,
                 onChange: (event) => props.onChange(
-                    Array.from(event.currentTarget.selectedOptions).map((option) => option.value)
+                    Array.from<HTMLOptionElement>(event.currentTarget.selectedOptions).map((option) => option.value)
                 ),
                 value: Array.from(props.values || []),
             },
@@ -217,7 +218,7 @@ jest.mock('../../../stores/MultiSelectionStore', () => jest.fn(function(resource
     mockMultiSelectionStoreInstances.push(this);
 }));
 
-const defaultValue = {
+const defaultValue: FilterCriteria = {
     dataSource: 1,
     includeSubFolders: true,
     categories: [],
@@ -585,4 +586,34 @@ test('Reset all fields when reset action is clicked', async() => {
     expect(smartContentStore.presentation).toEqual('two');
     expect(smartContentStore.limit).toEqual(5);
     expect(smartContentStore.types).toEqual([]);
+});
+
+test('Should call the overridden handleConfirm of a subclass', async() => {
+    const user = userEvent.setup();
+    const overrideSpy = jest.fn();
+
+    class ExtendedFilterOverlay extends FilterOverlay {
+        handleConfirm = overrideSpy;
+    }
+
+    render(
+        <ExtendedFilterOverlay
+            categoryRootKey={undefined}
+            dataSourceAdapter={undefined}
+            dataSourceListKey={undefined}
+            dataSourceResourceKey={undefined}
+            defaultValue={defaultValue}
+            onClose={jest.fn()}
+            open={true}
+            presentations={{}}
+            sections={[]}
+            smartContentStore={new SmartContentStore('content')}
+            sortings={[]}
+            title="Test"
+            types={[]}
+        />
+    );
+    await user.click(screen.getByLabelText('overlay-confirm'));
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

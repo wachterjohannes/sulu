@@ -24,7 +24,7 @@ jest.mock('sulu-admin-bundle/stores', () => ({
 
 test('Pass correct fields to SearchResult component', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/seo/description':
                 return 'SEO description';
@@ -49,7 +49,7 @@ test('Pass correct fields to SearchResult component', () => {
 
 test('Pass correct fields to SearchResult component with PageTreeRoute', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/seo/description':
                 return 'SEO description';
@@ -85,7 +85,7 @@ test('Pass correct localized fields to SearchResult component', () => {
             'test'
         )
     );
-    formInspector.getValueByPath.mockImplementation((path) => {
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
         switch (path) {
             case '/seo/description':
                 return 'SEO description';
@@ -106,4 +106,36 @@ test('Pass correct localized fields to SearchResult component', () => {
     expect(screen.getByText('SEO description')).toBeInTheDocument();
     expect(screen.getByText('SEO title')).toBeInTheDocument();
     expect(screen.getByText('www.example.org/en/url')).toBeInTheDocument();
+});
+
+test('Call extractUrl of a subclass', () => {
+    const overrideSpy = jest.fn();
+    class CustomSearchResult extends SearchResult {
+        extractUrl(...args: Parameters<InstanceType<typeof SearchResult>['extractUrl']>) {
+            overrideSpy();
+
+            return super.extractUrl(...args);
+        }
+    }
+
+    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));
+    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => {
+        switch (path) {
+            case '/seo/description':
+                return 'SEO description';
+            case '/seo/title':
+                return 'SEO title';
+            case '/url':
+                return '/url';
+        }
+    });
+
+    render(
+        <CustomSearchResult
+            {...fieldTypeDefaultProps}
+            formInspector={formInspector}
+        />
+    );
+
+    expect(overrideSpy).toHaveBeenCalled();
 });

@@ -1,4 +1,5 @@
-import React, {Component} from 'react';
+import React from 'react';
+import {extendable} from '../../compat/extendable';
 import styles from './feedbackButton.scss';
 import FeedbackIcon from './icons/ActionIcon';
 
@@ -12,24 +13,15 @@ type Props = {
 /**
  * @internal
  */
-export default class ActionButton extends Component<Props> {
-    render() {
-        const {
-            onClick,
-            messages: {
-                title: titleMessage,
-            },
-        } = this.props;
-
-        return (
-            <div className={styles.feedbackContainer}>
-                <div className={styles.feedbackTab} onClick={onClick} role="button">
-                    <span className={styles.feedbackIcon}>
-                        <FeedbackIcon />
-                    </span>
-                    {titleMessage}
-                </div>
+export default extendable(function ActionButton({onClick, messages: {title}}: Props) {
+    return (
+        <div className={styles.feedbackContainer}>
+            <div className={styles.feedbackTab} onClick={onClick} role="button">
+                <span className={styles.feedbackIcon}>
+                    <FeedbackIcon />
+                </span>
+                {title}
             </div>
-        );
-    }
-}
+        </div>
+    );
+});
