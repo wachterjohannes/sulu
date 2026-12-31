@@ -166,9 +166,13 @@ class UpdateBuildCommandTest extends TestCase
         $commandTester = $this->createCommandTester('dev-feature/react');
         $commandTester->setInputs(['y', '', 'y']);
 
+        // the default branch changes with every version of sulu
+        $defaultBranch = (new \ReflectionClassConstant(UpdateBuildCommand::class, 'DEFAULT_DEV_VERSION'))->getValue();
+        $this->assertIsString($defaultBranch);
+
         $this->assertSame(0, $commandTester->execute([]));
         $this->assertSame(
-            'https://raw.githubusercontent.com/sulu/skeleton/3.0/assets/admin/app.js',
+            'https://raw.githubusercontent.com/sulu/skeleton/' . $defaultBranch . '/assets/admin/app.js',
             $this->requestedUrls[0]
         );
         $this->assertStringEqualsFile($this->getAssetPath('npm.log'), "install\nrun build\n");
