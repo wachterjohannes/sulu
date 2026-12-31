@@ -1,7 +1,19 @@
 import {createHashHistory as createOriginalHashHistory, parsePath as parseOriginalPath} from 'history';
 import createHashHistory, {parsePath} from '../createHashHistory';
 
-const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+// jsdom navigates asynchronously, and a blocked navigation is followed by a second one
+const wait = () => new Promise<void>((resolve) => {
+    const finish = () => {
+        EventTarget.prototype.removeEventListener.call(window, 'popstate', handlePopState);
+        resolve();
+    };
+    let timer = setTimeout(finish, 500);
+    const handlePopState = () => {
+        clearTimeout(timer);
+        timer = setTimeout(finish, 50);
+    };
+    EventTarget.prototype.addEventListener.call(window, 'popstate', handlePopState);
+});
 
 beforeAll(() => {
     // the setup of the tests replaces the location by a mock, which does not know the hash
