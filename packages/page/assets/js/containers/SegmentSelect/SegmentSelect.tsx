@@ -36,6 +36,7 @@ const SegmentSelect = extendable(function SegmentSelect({disabled, value}: Props
         </Fragment>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleWebspaceSegmentChange = (webspaceKey, segment) => {
             const {onChange, value} = self.props;

@@ -38,6 +38,7 @@ export default extendable(function SingleSelect(props: FieldTypeProps<string | n
         </SingleSelectComponent>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value: string | number) => {
             const {onChange, onFinish} = self.props;

@@ -2,6 +2,7 @@ import React from 'react';
 import log from 'loglevel';
 import {extendable} from '../../../compat/extendable';
 import InputComponent from '../../../components/Input';
+import {getIntegerSchemaOption, getSchemaOption} from './schemaOptions';
 import type {FieldTypeProps} from '../../../types';
 import type {FocusEvent} from 'react';
 
@@ -16,79 +17,37 @@ export default extendable(function Input(props: FieldTypeProps<string | null | u
         error,
         disabled,
         onChange,
-        schemaOptions: {
-            headline: {
-                value: headline,
-            } = {},
-            autofocus: {
-                value: autoFocus,
-            } = {},
-            max_characters: {
-                value: maxCharacters,
-            } = {},
-            soft_max_length: {
-                value: softMaxLength,
-            } = {},
-            max_segments: {
-                value: maxSegments,
-            } = {},
-            segment_delimiter: {
-                value: segmentDelimiter,
-            } = {},
-        } = {},
+        schemaOptions,
         value,
     } = props;
 
-    if (headline !== undefined && typeof headline !== 'boolean') {
-        throw new Error('The "headline" schema option must be a boolean!');
-    }
+    const maxCharacters = getIntegerSchemaOption(schemaOptions, 'max_characters');
 
-    if (maxCharacters !== undefined) {
+    if (schemaOptions?.max_characters?.value !== undefined) {
         log.warn(
             'The "max_characters" schema option is deprecated since version 2.3 and will be removed. ' +
             'Use the "soft_max_length" option instead.'
         );
     }
 
-    if (maxCharacters !== undefined && isNaN(Number(maxCharacters))) {
-        throw new Error('The "max_characters" schema option must be a number!');
-    }
-
-    if (softMaxLength !== undefined && isNaN(Number(softMaxLength))) {
-        throw new Error('The "soft_max_length" schema option must be a number!');
-    }
-
-    const evaluatedSoftMaxLength = softMaxLength || maxCharacters;
-
-    if (maxSegments !== undefined && isNaN(Number(maxSegments))) {
-        throw new Error('The "max_segments" schema option must be a number!');
-    }
-
-    if (segmentDelimiter !== undefined && typeof segmentDelimiter !== 'string') {
-        throw new Error('The "segment_delimiter" schema option must be a string!');
-    }
-
     return (
         <InputComponent
-            autoFocus={!!autoFocus}
+            autoFocus={!!schemaOptions?.autofocus?.value}
             disabled={!!disabled}
-            headline={headline}
+            headline={getSchemaOption(schemaOptions, 'headline', 'boolean')}
             id={dataPath}
-            maxCharacters={
-                evaluatedSoftMaxLength
-                    ? parseInt(String(evaluatedSoftMaxLength))
-                    : undefined
-            }
-            maxSegments={maxSegments ? parseInt(String(maxSegments)) : undefined}
+            maxCharacters={getIntegerSchemaOption(schemaOptions, 'soft_max_length') ?? maxCharacters}
+            maxSegments={getIntegerSchemaOption(schemaOptions, 'max_segments')}
             onBlur={self.handleBlur}
             onChange={onChange as (value: string | null | undefined) => void}
             onFocus={self.handleFocus}
-            segmentDelimiter={segmentDelimiter}
+            segmentDelimiter={getSchemaOption(schemaOptions, 'segment_delimiter', 'string')}
             valid={!error}
             value={value}
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleBlur = () => {
             self.props.onFinish();

@@ -16,4 +16,6 @@ export default extendable(function Email(props: FieldTypeProps<string | null | u
             value={value}
         />
     );
+}, {
+    alwaysRenders: true,
 });

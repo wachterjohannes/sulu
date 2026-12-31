@@ -1,11 +1,11 @@
 import classNames from 'classnames';
 import {action, decorate, observable} from 'mobx';
 import React, {Fragment} from 'react';
-import {Portal} from 'react-portal';
 import {extendable} from '../../compat/extendable';
 import {afterElementsRendered} from '../../utils/DOM';
 import Backdrop from '../Backdrop';
 import Button from '../Button';
+import Portal from '../Portal';
 import Snackbar, {type SnackbarType} from '../Snackbar';
 import dialogStyles from './dialog.scss';
 import type {ReactNode} from 'react';

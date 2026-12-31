@@ -14,6 +14,7 @@ export default extendable(function RoleAssignments({disabled, value}: Props, sel
         <RoleAssignmentsContainer disabled={!!disabled} onChange={self.handleChange} value={value ? value : []} />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value) => {
             const {onChange, onFinish} = self.props;

@@ -71,6 +71,7 @@ export default extendable(function FeatureBadge(props: Props, self: Self) {
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleClick = (event: MouseEvent) => {
             event.stopPropagation();

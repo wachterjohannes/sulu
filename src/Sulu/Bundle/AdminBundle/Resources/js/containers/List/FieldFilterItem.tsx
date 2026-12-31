@@ -86,15 +86,10 @@ const FieldFilterItem = extendable(function FieldFilterItem(props: Props, self: 
             onChange(column, self.value);
         };
 
-        const {filterType, filterTypeParameters, onClose, open, value} = self.props;
+        const {filterTypeParameters, onClose, open, value} = self.props;
+        const filterType = self.props.filterType!;
 
         self.value = value;
-
-        if (!filterType) {
-            throw new Error(
-                'The field does not have a "filterType". This should not happen and is likely a bug.'
-            );
-        }
 
         self.fieldFilterType = new (listFieldFilterTypeRegistry.get(filterType))(
             self.handleFieldFilterTypeChange,

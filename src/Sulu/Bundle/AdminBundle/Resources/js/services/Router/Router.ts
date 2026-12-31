@@ -1,11 +1,11 @@
 import {action, autorun, computed, isArrayLike, observable, toJS} from 'mobx';
 import equal from 'fast-deep-equal';
 import log from 'loglevel';
-import {compile} from 'path-to-regexp';
-import {parsePath} from 'history';
 import {transformDateForUrl, transformUrlToDate} from '../../utils/Date';
 import routeRegistry from './registries/routeRegistry';
 import resourceViewRegistry from './registries/resourceViewRegistry';
+import {parsePath} from './createHashHistory';
+import {compilePath} from './pathToRegexp';
 import Route from './Route';
 import type {AttributeMap, UpdateAttributesHook, UpdateRouteHook, UpdateRouteMethod} from './types';
 import type {IObservableValue} from 'mobx';
@@ -360,7 +360,7 @@ export default class Router {
             attributes[key] = value;
         }
 
-        const url = compile(this.route.path)(attributes);
+        const url = compilePath(this.route.path, attributes);
         const searchParameters = new URLSearchParams();
         const {availableAttributes} = this.route;
         Object.keys(attributes).forEach((key) => {

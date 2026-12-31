@@ -4,6 +4,7 @@
  * "mobx" is an alias for this file, "@original/mobx" for the library.
  */
 import * as mobx from '@original/mobx';
+import {$mobx, isObservable} from '@original/mobx';
 import type {
     IArrayDidChange,
     IArrayWillChange,
@@ -18,7 +19,6 @@ export * from '@original/mobx';
 type Dict = Record<PropertyKey, any>;
 type Decorator = (target: any, key: any, descriptor?: any) => any;
 
-const {$mobx, isObservable} = mobx;
 const {defineProperty, getOwnPropertyDescriptor, getPrototypeOf} = Object;
 const own = (object: any, key: PropertyKey) => !!getOwnPropertyDescriptor(object, key);
 const hidden = (object: any, key: PropertyKey, value: any) =>
@@ -317,12 +317,14 @@ export function runInAction(name: any, callback?: any) {
 export const makeObservable: typeof mobx.makeObservable = (target: any, annotations?: any, options?: any) =>
     annotations ? mobx.makeObservable(target, annotations, options) : target;
 
-export function decorate<T>(target: T, decorators: Dict): T {
+/** The initial values are only passed by code that babel-plugin-mobx-decorators.js generates for decorated fields. */
+export function decorate<T>(target: T, decorators: Dict, initializers: Dict = {}): T {
     const object = typeof target === 'function' ? target.prototype : target;
     for (const key in decorators) {
+        const initializer = own(initializers, key) && initializers[key];
         const descriptor = [].concat(decorators[key]).reduce(
             (result: any, decorator: Decorator) => decorator(object, key, result),
-            getOwnPropertyDescriptor(object, key)
+            initializer ? {initializer} : getOwnPropertyDescriptor(object, key)
         );
         if (descriptor) {
             defineProperty(object, key, descriptor);
@@ -332,7 +334,7 @@ export function decorate<T>(target: T, decorators: Dict): T {
     return target;
 }
 
-// --- keys, values, entries, has and get only know observable properties, no plainly assigned ones and no computed values
+// --- keys, values, entries, has and get only know observable properties, no plain ones and no computed values
 
 Object.assign(getPrototypeOf((mobx.observable({}) as any)[$mobx]), {
     has_(this: any, key: string) {
@@ -527,11 +529,11 @@ declare module '@original/mobx' {
         set(index: number, value: T): void,
         toJS(): T[],
     }
-    interface IObservableValue<T> {
+    interface IObservableValue<T> { // eslint-disable-line @typescript-eslint/no-unused-vars
         intercept(handler: IInterceptor<any>): Lambda,
         observe(listener: (change: any) => void, fireImmediately?: boolean): Lambda,
     }
-    interface IComputedValue<T> {
+    interface IComputedValue<T> { // eslint-disable-line @typescript-eslint/no-unused-vars
         observe(listener: (change: any) => void, fireImmediately?: boolean): Lambda,
     }
 }

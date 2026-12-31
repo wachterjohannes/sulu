@@ -18,6 +18,7 @@ export default extendable(function SelectionHandle(props: Props, self) {
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = () => {
             const {onChange} = self.props;

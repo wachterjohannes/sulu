@@ -18,6 +18,7 @@ export default extendable(function EditableCustomUrlPart(props: Props, self: Edi
 
     return <Input onBlur={onBlur} onChange={self.handleChange} value={value} />;
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value?: string | null | undefined) => {
             const {index, onChange} = self.props;

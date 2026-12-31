@@ -53,4 +53,6 @@ export default extendable(function AddressCardPreview({
             {country}
         </section>
     );
+}, {
+    alwaysRenders: true,
 });

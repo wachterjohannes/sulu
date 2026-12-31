@@ -1,5 +1,5 @@
 import React from 'react';
-import textVersion from 'textversionjs';
+import {htmlToText} from '../../../utils/Html';
 import type {ReactNode} from 'react';
 import type {BlockPreviewTransformer} from '../types';
 
@@ -11,7 +11,7 @@ export default class StripHtmlBlockPreviewTransformer implements BlockPreviewTra
             return null;
         }
 
-        const text = textVersion(value, {headingStyle: 'linebreak', listStyle: 'linebreak'});
+        const text = htmlToText(value, {isPlain: true});
 
         return (
             <p>

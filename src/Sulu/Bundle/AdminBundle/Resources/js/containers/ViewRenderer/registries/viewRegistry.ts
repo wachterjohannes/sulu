@@ -1,3 +1,4 @@
+import {addEntry, getEntry} from '../../../services/registry';
 import type {View, ViewConfig} from '../types';
 
 class ViewRegistry {
@@ -14,28 +15,16 @@ class ViewRegistry {
     }
 
     add(name: string, view: View, viewConfig?: ViewConfig) {
-        if (name in this.views) {
-            throw new Error('The key "' + name + '" has already been used for another view');
-        }
-
-        this.views[name] = view;
+        addEntry(this.views, name, view, 'view');
         this.viewConfigs[name] = viewConfig ? viewConfig : {};
     }
 
     get(name: string): View {
-        if (name in this.views) {
-            return this.views[name];
-        }
-
-        throw new Error('There is not view for the key "' + name + '" registered');
+        return getEntry(this.views, name, 'view');
     }
 
     getConfig(name: string): ViewConfig {
-        if (name in this.viewConfigs) {
-            return this.viewConfigs[name];
-        }
-
-        throw new Error('There is not view config for the key "' + name + '" registered');
+        return getEntry(this.viewConfigs, name, 'view config');
     }
 }
 

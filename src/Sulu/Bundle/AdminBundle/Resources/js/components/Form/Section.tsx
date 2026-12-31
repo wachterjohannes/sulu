@@ -30,6 +30,7 @@ export default extendable(function Section({children, label, colSpan}: Props) {
         </Grid.Section>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         colSpan: 12,
     },

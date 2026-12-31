@@ -33,4 +33,6 @@ export default extendable(function CKEditor5(props: TextEditorProps) {
             value={value}
         />
     );
+}, {
+    alwaysRenders: true,
 });

@@ -46,6 +46,7 @@ const SnackbarAction = extendable(function SnackbarAction({action}: {action: Act
         </button>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleClick = (event) => {
             // nested inside the clickable snackbar, so its own onClick must not be triggered as well

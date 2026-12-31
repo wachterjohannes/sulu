@@ -35,6 +35,7 @@ export const inherit = <C extends {prototype: any}, P extends {prototype: any}>(
 export default extendable<ListAdapterProps, object, ListAdapterStatics>(function AbstractAdapter() {
     return null;
 }, {
+    alwaysRenders: true,
     statics: {
         hasColumnOptions: false,
         paginatable: true,

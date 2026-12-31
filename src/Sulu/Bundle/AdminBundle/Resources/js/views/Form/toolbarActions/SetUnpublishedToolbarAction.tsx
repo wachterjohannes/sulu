@@ -1,7 +1,8 @@
 import React from 'react';
 import {action, observable} from 'mobx';
 import jexl from 'jexl';
-import log from 'loglevel';
+import assertSet from '../../../services/assertSet';
+import {replaceDeprecatedOption} from '../../../services/optionValidator';
 import Dialog from '../../../components/Dialog';
 import ResourceRequester from '../../../services/ResourceRequester';
 import ResourceStore from '../../../stores/ResourceStore';
@@ -23,22 +24,7 @@ export default class SetUnpublishedToolbarAction extends AbstractFormToolbarActi
         options: {[key: string]: unknown},
         parentResourceStore: ResourceStore
     ) {
-        const {
-            display_condition: displayCondition,
-            visible_condition: visibleCondition,
-        } = options;
-
-        if (displayCondition) {
-            // @deprecated
-            log.warn(
-                'The "display_condition" option is deprecated since version 2.0 and will be removed. ' +
-                'Use the "visible_condition" option instead.'
-            );
-
-            if (!visibleCondition) {
-                options.visible_condition = displayCondition;
-            }
-        }
+        replaceDeprecatedOption(options, 'display_condition', 'visible_condition');
 
         super(resourceFormStore, form, router, locales, options, parentResourceStore);
     }
@@ -102,11 +88,7 @@ export default class SetUnpublishedToolbarAction extends AbstractFormToolbarActi
             resourceKey,
         } = this.resourceFormStore;
 
-        if (!id) {
-            throw new Error(
-                'The page can only be unpublished if an ID is given! This should not happen and is likely a bug.'
-            );
-        }
+        assertSet(id, 'id');
 
         this.unpublishing = true;
 

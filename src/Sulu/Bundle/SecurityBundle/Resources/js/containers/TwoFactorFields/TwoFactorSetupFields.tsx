@@ -1,7 +1,7 @@
 import React, {Fragment} from 'react';
-import QRCode from 'react-qr-code';
 import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {Input} from 'sulu-admin-bundle/components';
+import QRCodeImage from 'sulu-admin-bundle/components/QRCode/QRCodeImage';
 import {translate} from 'sulu-admin-bundle/utils';
 import styles from './twoFactorFields.scss';
 
@@ -32,7 +32,7 @@ export default extendable(function TwoFactorSetupFields({
             {showSecret &&
                 <Fragment>
                     <div className={styles.qrCode}>
-                        <QRCode size={168} value={qrContent || ''} />
+                        <QRCodeImage size={168} value={qrContent || ''} />
                     </div>
                     <div className={styles.section}>
                         <div className={styles.label}>
@@ -60,6 +60,7 @@ export default extendable(function TwoFactorSetupFields({
         </div>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         codeValid: true,
         showSecret: true,

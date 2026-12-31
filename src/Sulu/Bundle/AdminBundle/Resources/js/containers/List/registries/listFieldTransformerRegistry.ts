@@ -1,3 +1,4 @@
+import {addEntry, getEntry} from '../../../services/registry';
 import type {FieldTransformer} from '../types';
 
 class ListFieldTransformerRegistry {
@@ -16,23 +17,11 @@ class ListFieldTransformerRegistry {
     }
 
     add(name: string, Type: FieldTransformer) {
-        if (name in this.fieldTransformers) {
-            throw new Error('The key "' + name + '" has already been used for another field transformer');
-        }
-
-        this.fieldTransformers[name] = Type;
+        addEntry(this.fieldTransformers, name, Type, 'field transformer');
     }
 
     get(name: string): FieldTransformer {
-        if (!(name in this.fieldTransformers)) {
-            throw new Error(
-                'The list field transformer with the key "' + name + '" is not defined. ' +
-                'You probably forgot to add it to the registry using the "add" method.' +
-                '\n\nRegistered keys: ' + Object.keys(this.fieldTransformers).sort().join(', ')
-            );
-        }
-
-        return this.fieldTransformers[name];
+        return getEntry(this.fieldTransformers, name, 'field transformer');
     }
 }
 

@@ -13,6 +13,7 @@ const createOptions = (resolve = (name) => name, envOptions = {}) => ({
         [resolve('@babel/preset-react'), {runtime: 'automatic'}],
         () => ({
             plugins: [
+                require('./babel-plugin-mobx-decorators.js'),
                 [resolve('@babel/plugin-proposal-decorators'), {legacy: true}],
                 resolve('@babel/plugin-transform-class-properties'),
             ],

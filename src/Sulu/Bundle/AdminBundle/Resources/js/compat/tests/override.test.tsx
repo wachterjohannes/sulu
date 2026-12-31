@@ -4,6 +4,7 @@ import {autorun, computed, decorate, observable, runInAction} from 'mobx';
 import {observer} from 'mobx-react';
 import {extendable} from '../extendable';
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- used as type
 declare class CoreClass extends React.Component {
     get x(): string;
 }
@@ -39,9 +40,9 @@ test('An undecorated getter of a subclass overrides a computed member of an exte
         }
     }
 
-    expect(render(<Core />).container.textContent).toEqual('-base');
-    expect(render(<Sub />).container.textContent).toEqual('-sub+base');
-    expect(render(<SubSub />).container.textContent).toEqual('-subsub+sub+base');
+    expect(render(<Core />).container).toHaveTextContent(/^-base$/);
+    expect(render(<Sub />).container).toHaveTextContent(/^-sub\+base$/);
+    expect(render(<SubSub />).container).toHaveTextContent(/^-subsub\+sub\+base$/);
 });
 
 test('A decorated getter of a subclass overrides a computed member of an extendable component', () => {
@@ -52,7 +53,7 @@ test('A decorated getter of a subclass overrides a computed member of an extenda
         }
     }
 
-    expect(render(<Sub />).container.textContent).toEqual('-sub+base');
+    expect(render(<Sub />).container).toHaveTextContent(/^-sub\+base$/);
 });
 
 test('An undecorated getter of a subclass overrides a computed member of an observer class', () => {
@@ -74,7 +75,7 @@ test('An undecorated getter of a subclass overrides a computed member of an obse
         }
     }
 
-    expect(render(<Sub />).container.textContent).toEqual('-sub+base');
+    expect(render(<Sub />).container).toHaveTextContent(/^-sub\+base$/);
 });
 
 test('An undecorated getter of a store subclass stays reactive and does not affect its parent', () => {

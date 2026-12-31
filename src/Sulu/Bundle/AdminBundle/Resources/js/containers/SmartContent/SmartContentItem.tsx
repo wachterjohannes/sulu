@@ -43,4 +43,6 @@ export default extendable(function SmartContentItem(props: Props) {
             ))}
         </div>
     );
+}, {
+    alwaysRenders: true,
 });

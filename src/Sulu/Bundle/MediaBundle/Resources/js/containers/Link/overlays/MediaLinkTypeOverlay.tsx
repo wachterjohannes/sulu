@@ -81,6 +81,7 @@ export default extendable(function MediaLinkTypeOverlay(props: LinkTypeOverlayPr
         </Dialog>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value: Value, media?: Media | null | undefined) => {
             const {onHrefChange} = self.props;

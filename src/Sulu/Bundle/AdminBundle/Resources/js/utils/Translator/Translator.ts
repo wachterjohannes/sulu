@@ -1,5 +1,5 @@
 import log from 'loglevel';
-import IntlMessageFormat from 'intl-messageformat';
+import MessageFormat from './MessageFormat';
 import type {TranslationMap} from './types';
 
 let translationMap;
@@ -8,7 +8,7 @@ function setTranslations(translations: TranslationMap, locale: string) {
     translationMap = Object.keys(translations).reduce((messages, translationKey) => {
         // TODO add locale for correct translation of numbers, dates, ...
         try {
-            messages[translationKey] = new IntlMessageFormat(translations[translationKey], locale);
+            messages[translationKey] = new MessageFormat(translations[translationKey], locale);
         } catch (e) {
             log.error(
                 'The translation key ' + translationKey + ' could not be translated. ' +

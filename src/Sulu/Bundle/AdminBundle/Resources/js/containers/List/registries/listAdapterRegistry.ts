@@ -1,3 +1,4 @@
+import {addEntry, getEntry} from '../../../services/registry';
 import type {ListAdapter} from '../adapters/AbstractAdapter';
 
 class ListAdapterRegistry {
@@ -18,35 +19,16 @@ class ListAdapterRegistry {
     }
 
     add(name: string, Adapter: ListAdapter, options: Record<string, any> = {}) {
-        if (name in this.adapters) {
-            throw new Error('The key "' + name + '" has already been used for another list adapter');
-        }
-
-        this.adapters[name] = Adapter;
+        addEntry(this.adapters, name, Adapter, 'list adapter');
         this.options[name] = options;
     }
 
     get(name: string): ListAdapter {
-        if (!(name in this.adapters)) {
-            throw new Error(
-                'The list adapter with the key "' + name + '" is not defined. ' +
-                'You probably forgot to add it to the registry using the "add" method.' +
-                '\n\nRegistered keys: ' + Object.keys(this.adapters).sort().join(', ')
-            );
-        }
-
-        return this.adapters[name];
+        return getEntry(this.adapters, name, 'list adapter');
     }
 
     getOptions(name: string) {
-        if (!(name in this.options)) {
-            throw new Error(
-                'There are no options for a list adapter with the key "' + name + '" registered.' +
-                '\n\nRegistered keys: ' + Object.keys(this.options).sort().join(', ')
-            );
-        }
-
-        return this.options[name];
+        return getEntry(this.options, name, 'option for a list adapter');
     }
 }
 

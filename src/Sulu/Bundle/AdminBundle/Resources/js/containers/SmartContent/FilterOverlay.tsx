@@ -10,6 +10,7 @@ import MultiListOverlay from '../../containers/MultiListOverlay';
 import SingleListOverlay from '../../containers/SingleListOverlay';
 import MultiAutoComplete from '../../containers/MultiAutoComplete';
 import MultiSelectionStore from '../../stores/MultiSelectionStore';
+import {assertType} from '../../services/optionValidator';
 import {translate} from '../../utils/Translator';
 import MultiSelect from '../../components/MultiSelect';
 import SmartContentStore from './stores/SmartContentStore';
@@ -68,6 +69,18 @@ interface FilterOverlaySelf {
     handleSortOrderChange: (sortOrder: string | number) => void,
     handlePresentationChange: (presentation: string | number) => void,
     handleLimitChange: (limit?: number | null | undefined) => void,
+}
+
+function assertOneOf<T extends string>(
+    value: string | number,
+    allowedValues: Array<T>,
+    description: string
+): asserts value is T {
+    if (!allowedValues.some((allowedValue) => allowedValue === value)) {
+        throw new Error(
+            'The ' + description + ' must be one of "' + allowedValues.join('", "') + '", but received "' + value + '"!'
+        );
+    }
 }
 
 const FilterOverlay = extendable(function FilterOverlay(props: Props, self: FilterOverlaySelf) {
@@ -384,23 +397,13 @@ const FilterOverlay = extendable(function FilterOverlay(props: Props, self: Filt
         });
 
         self.handleCategoryOperatorChange = action((categoryOperator: string | number) => {
-            if (categoryOperator !== 'or' && categoryOperator !== 'and') {
-                throw new Error(
-                    'The tag operator must either be "or" or "and", but "' + categoryOperator + '" was given.'
-                    + ' This should not happen and is likely a bug.'
-                );
-            }
+            assertOneOf(categoryOperator, ['or', 'and'], 'category operator');
 
             self.categoryOperator = categoryOperator;
         });
 
         self.handleTagOperatorChange = action((tagOperator: string | number) => {
-            if (tagOperator !== 'or' && tagOperator !== 'and') {
-                throw new Error(
-                    'The tag operator must either be "or" or "and", but "' + tagOperator + '" was given.'
-                    + ' This should not happen and is likely a bug.'
-                );
-            }
+            assertOneOf(tagOperator, ['or', 'and'], 'tag operator');
 
             self.tagOperator = tagOperator;
         });
@@ -414,33 +417,21 @@ const FilterOverlay = extendable(function FilterOverlay(props: Props, self: Filt
         });
 
         self.handleSortByChange = action((sortBy: string | number) => {
-            if (sortBy !== undefined && typeof sortBy !== 'string') {
-                throw new Error(
-                    'The field for sorting must be a string or undefined, but "' + sortBy + '" was given.'
-                    + ' This should not happen and is likely a bug.'
-                );
+            if (sortBy !== undefined) {
+                assertType('field for sorting', sortBy, 'string');
             }
 
             self.sortBy = sortBy;
         });
 
         self.handleSortOrderChange = action((sortOrder: string | number) => {
-            if (sortOrder !== 'asc' && sortOrder !== 'desc') {
-                throw new Error(
-                    'The sort order is only allowed to be "asc" or "desc", but "' + sortOrder + '" was given.'
-                    + ' This should not happen and is likely a bug.'
-                );
-            }
+            assertOneOf(sortOrder, ['asc', 'desc'], 'sort order');
+
             self.sortOrder = sortOrder;
         });
 
         self.handlePresentationChange = action((presentation: string | number) => {
-            if (typeof presentation !== 'string') {
-                throw new Error(
-                    'The presentation must be represented as a string, but "' + presentation + '" was given.'
-                    + ' This should not happen and is likely a bug.'
-                );
-            }
+            assertType('presentation', presentation, 'string');
 
             self.presentation = presentation;
         });

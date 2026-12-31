@@ -1,106 +1,38 @@
-const mapping = {
-    // images
-    'image': {
-        icon: 'fa-file-image-o',
-        backgroundColor: '#f67e00',
-    },
+const createType = (name: string, backgroundColor: string = '#585858') => ({
+    icon: `fa-file-${name}-o`,
+    backgroundColor,
+});
 
-    // audio
-    'audio': {
-        icon: 'fa-file-audio-o',
-        backgroundColor: '#f67e00',
-    },
+const word = createType('word', '#2c5897');
+const excel = createType('excel', '#00723a');
+const powerpoint = createType('powerpoint', '#d14628');
 
-    // video
-    'video': {
-        icon: 'fa-file-video-o',
-        backgroundColor: '#f67e00',
-    },
-
-    // text
-    'text': {
-        icon: 'fa-file-text-o',
-        backgroundColor: '#585858',
-    },
+const mapping: Record<string, {backgroundColor: string, icon: string}> = {
+    'image': createType('image', '#f67e00'),
+    'audio': createType('audio', '#f67e00'),
+    'video': createType('video', '#f67e00'),
+    'text': createType('text'),
 
     // documents
-    'application/pdf': {
-        icon: 'fa-file-pdf-o',
-        backgroundColor: '#bb0806',
-    },
-    'text/plain': {
-        icon: 'fa-file-text-o',
-        backgroundColor: '#585858',
-    },
-    'text/rtf': {
-        icon: 'fa-file-text-o',
-        backgroundColor: '#585858',
-    },
-    'application/rtf': {
-        icon: 'fa-file-text-o',
-        backgroundColor: '#585858',
-    },
-    'text/html': {
-        icon: 'fa-file-code-o',
-        backgroundColor: '#67217a',
-    },
-    'application/json': {
-        icon: 'fa-file-code-o',
-        backgroundColor: '#585858',
-    },
-    'application/msword': {
-        icon: 'fa-file-word-o',
-        backgroundColor: '#2c5897',
-    },
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': {
-        icon: 'fa-file-word-o',
-        backgroundColor: '#2c5897',
-    },
-    'application/vnd.ms-excel': {
-        icon: 'fa-file-excel-o',
-        backgroundColor: '#00723a',
-    },
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
-        icon: 'fa-file-excel-o',
-        backgroundColor: '#00723a',
-    },
-    'application/vnd.ms-powerpoint': {
-        icon: 'fa-file-powerpoint-o',
-        backgroundColor: '#d14628',
-    },
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation': {
-        icon: 'fa-file-powerpoint-o',
-        backgroundColor: '#d14628',
-    },
+    'application/pdf': createType('pdf', '#bb0806'),
+    'application/rtf': createType('text'),
+    'text/html': createType('code', '#67217a'),
+    'application/json': createType('code'),
+    'application/msword': word,
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': word,
+    'application/vnd.ms-excel': excel,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': excel,
+    'application/vnd.ms-powerpoint': powerpoint,
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': powerpoint,
 
     // archives
-    'application/gzip': {
-        icon: 'fa-file-archive-o',
-        backgroundColor: '#585858',
-    },
-    'application/zip': {
-        icon: 'fa-file-archive-o',
-        backgroundColor: '#585858',
-    },
-
-    // misc
-    'application/octet-stream': {
-        icon: 'fa-file-o',
-        backgroundColor: '#585858',
-    },
+    'application/gzip': createType('archive'),
+    'application/zip': createType('archive'),
 };
 
 export default class MimeTypeMapper {
     static get(mimeType: string) {
-        const fileType = mimeType.split('/')[0];
-
-        if (mapping[mimeType]) {
-            return mapping[mimeType];
-        } else if (mapping[fileType]) {
-            return mapping[fileType];
-        }
-
-        return {
+        return mapping[mimeType] || mapping[mimeType.split('/')[0]] || {
             icon: 'fa-file-o',
             backgroundColor: '#585858',
         };

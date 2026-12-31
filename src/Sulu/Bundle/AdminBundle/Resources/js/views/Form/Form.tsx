@@ -9,6 +9,7 @@ import {default as FormContainer, ResourceFormStore, resourceFormStoreFactory} f
 import {withToolbar} from '../../containers/Toolbar';
 import ResourceStore from '../../stores/ResourceStore';
 import CollaborationStore from '../../stores/CollaborationStore';
+import assertSet from '../../services/assertSet';
 import {translate} from '../../utils/Translator';
 import {Route} from '../../services/Router';
 import formToolbarActionRegistry from './registries/formToolbarActionRegistry';
@@ -243,9 +244,7 @@ const Form = extendable(function Form(props: Props, self: FormSelf) {
                 );
             }
 
-            if (!self.form) {
-                throw new Error('The form ref has not been set! This should not happen and is likely a bug.');
-            }
+            assertSet(self.form, 'form reference');
             self.form.submit(options);
         });
 
@@ -380,9 +379,9 @@ const Form = extendable(function Form(props: Props, self: FormSelf) {
         });
 
         self.handleDirtyWarningConfirmClick = action(() => {
-            if (!self.postponedUpdateRouteMethod || !self.postponedRoute || !self.postponedRouteAttributes) {
-                throw new Error('Some routing information is missing. This should not happen and is likely a bug.');
-            }
+            assertSet(self.postponedUpdateRouteMethod, 'postponedUpdateRouteMethod');
+            assertSet(self.postponedRoute, 'postponedRoute');
+            assertSet(self.postponedRouteAttributes, 'postponedRouteAttributes');
 
             self.postponedUpdateRouteMethod(self.postponedRoute.name, self.postponedRouteAttributes);
             self.postponedUpdateRouteMethod = undefined;

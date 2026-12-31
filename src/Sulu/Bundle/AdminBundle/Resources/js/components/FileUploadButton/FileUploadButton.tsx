@@ -36,6 +36,7 @@ export default extendable(function FileUploadButton(
         </div>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         accept: undefined,
         disabled: false,
@@ -45,4 +46,5 @@ export default extendable(function FileUploadButton(
     setup(self) {
         self.handleDrop = (files) => self.props.onUpload(files[0]);
     },
+    usesHooks: true,
 });

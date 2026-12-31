@@ -13,4 +13,6 @@ export default extendable(function View({children}: Props) {
             {children}
         </div>
     );
+}, {
+    alwaysRenders: true,
 });

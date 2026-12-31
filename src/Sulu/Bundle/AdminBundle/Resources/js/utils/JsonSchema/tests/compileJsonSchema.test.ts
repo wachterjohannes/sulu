@@ -41,7 +41,8 @@ const createGenerator = (random: () => number, isDraft7: boolean) => {
     };
 
     const createProperties = (depth: number) => ({
-        ...(chance(0.85) ? {properties: Object.fromEntries(names().map((name) => [name, createSchema(depth - 1)]))} : {}),
+        ...(chance(0.85) ? {properties: Object.fromEntries(names().map((name) => [name,
+            createSchema(depth - 1)]))} : {}),
         ...(chance(0.6) ? {required: names()} : {}),
     });
 
@@ -153,7 +154,8 @@ const createGenerator = (random: () => number, isDraft7: boolean) => {
                 nested: {type: 'object', properties: {id: {$ref: '#/definitions/simple'}, 'a/b': {type: 'null'}}},
                 recursive: {
                     type: 'object',
-                    properties: {items: {type: 'array', items: {$ref: '#/definitions/recursive'}}, title: {type: 'string'}},
+                    properties: {items: {type: 'array', items: {$ref: '#/definitions/recursive'}},
+                        title: {type: 'string'}},
                     required: ['title'],
                 },
                 'a/b c': {properties: {title: {type: 'number'}}},
@@ -272,7 +274,8 @@ test('Return the errors for the fields of blocks', () => {
                     allOf: [
                         {
                             if: {type: 'object', properties: {type: {const: 'editor'}}, required: ['type']},
-                            then: {type: 'object', properties: {title: {type: 'string', minLength: 3}}, required: ['id']},
+                            then: {type: 'object', properties: {title: {type: 'string', minLength: 3}},
+                                required: ['id']},
                         },
                     ],
                 },

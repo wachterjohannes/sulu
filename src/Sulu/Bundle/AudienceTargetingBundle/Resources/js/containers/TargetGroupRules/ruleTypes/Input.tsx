@@ -19,6 +19,7 @@ export default extendable(function Input(props: RuleTypeProps, self: Self) {
         <InputComponent onChange={self.handleChange} value={value[name]} />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value) => {
             const {

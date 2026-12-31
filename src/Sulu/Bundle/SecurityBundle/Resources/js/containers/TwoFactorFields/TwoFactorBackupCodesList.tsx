@@ -23,4 +23,6 @@ export default extendable(function TwoFactorBackupCodesList({backupCodes, onCopy
             </Button>
         </div>
     );
+}, {
+    alwaysRenders: true,
 });

@@ -13,4 +13,6 @@ export default extendable(function Dropzone({children, ...props}: Props, self: P
     self.open = state.open;
 
     return <>{children(state)}</>;
+}, {
+    usesHooks: true,
 });

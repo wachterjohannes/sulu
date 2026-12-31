@@ -19,6 +19,7 @@ export default extendable(function ToolbarButton(props: ToolbarButtonProps, self
         </button>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         skin: 'primary',
     },

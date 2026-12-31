@@ -36,6 +36,7 @@ export default extendable(function RolePermissions({
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value) => {
             const {onChange, onFinish} = self.props;

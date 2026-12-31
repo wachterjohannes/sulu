@@ -1,7 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
-import {Portal} from 'react-portal';
 import {extendable} from '../../compat/extendable';
+import Portal from '../Portal';
 import snackbarContainerStyles from './snackbarContainer.scss';
 import type {ReactNode} from 'react';
 

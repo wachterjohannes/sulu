@@ -580,12 +580,11 @@ export default (rootSchema: JsonSchema): JsonSchemaValidator => {
             // ajv compiles schemas with further references on their own, so their schema paths start from the beginning
             const isSeparate = /"\$ref":/.test(JSON.stringify(schema));
             // schemas can contain themselves
-            let check: Check;
             references.set(
                 ref,
                 (data, path, state) => check(data, path, isSeparate ? {errors: state.errors} : state)
             );
-            check = compile(schema, isSeparate ? '#' : ref);
+            const check = compile(schema, isSeparate ? '#' : ref);
         }
 
         return references.get(ref)!;

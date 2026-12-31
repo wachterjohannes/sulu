@@ -1,10 +1,10 @@
 import React, {Fragment} from 'react';
-import {Portal} from 'react-portal';
 import {action, computed, decorate, observable} from 'mobx';
 import Mousetrap from 'mousetrap';
 import {extendable} from '../../compat/extendable';
 import {afterElementsRendered} from '../../utils/DOM';
 import Backdrop from '../Backdrop';
+import Portal from '../Portal';
 import PopoverPositioner from './PopoverPositioner';
 import popoverStyles from './popover.scss';
 import type {HorizontalAnchorMode, PopoverDimensions} from './types';

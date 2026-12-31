@@ -64,6 +64,7 @@ type Self = {
 const CKEditor5 = extendable(function CKEditor5(props: Props, self: Self) {
     return <div ref={self.setContainerRef}></div>;
 }, {
+    alwaysRenders: true,
     defaultProps: {
         disabled: false,
         formats: ['h2', 'h3', 'h4', 'h5', 'h6'],

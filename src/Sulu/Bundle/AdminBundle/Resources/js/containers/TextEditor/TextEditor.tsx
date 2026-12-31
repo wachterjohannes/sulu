@@ -12,6 +12,7 @@ export default extendable(function TextEditor({adapter, ...textEditorProps}: Pro
 
     return <TextEditorAdapter {...textEditorProps} />;
 }, {
+    alwaysRenders: true,
     defaultProps: {
         disabled: false,
     },

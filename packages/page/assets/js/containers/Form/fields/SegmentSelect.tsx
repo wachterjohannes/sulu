@@ -18,6 +18,7 @@ export default extendable(function SegmentSelect({disabled, formInspector, value
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value) => {
             const {onChange, onFinish} = self.props;

@@ -26,4 +26,6 @@ export default extendable(function Heading({children, description, icon, label}:
             }
         </>
     );
+}, {
+    alwaysRenders: true,
 });

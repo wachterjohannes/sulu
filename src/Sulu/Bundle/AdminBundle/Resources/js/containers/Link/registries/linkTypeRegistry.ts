@@ -1,3 +1,4 @@
+import {addEntry, getEntry} from '../../../services/registry';
 import type {ComponentType} from 'react';
 import type {
     LinkTypeOptions,
@@ -25,12 +26,8 @@ class linkTypeRegistry {
         title: string,
         options?: LinkTypeOptions | null | undefined
     ) {
-        if (name in this.titles) {
-            throw new Error('The key "' + name + '" has already been used for another link type');
-        }
-
+        addEntry(this.titles, name, title, 'link type');
         this.overlays[name] = overlay;
-        this.titles[name] = title;
         this.options[name] = options;
     }
 
@@ -39,36 +36,15 @@ class linkTypeRegistry {
     }
 
     getOverlay(name: string): ComponentType<LinkTypeOverlayProps> {
-        if (!(name in this.overlays)) {
-            throw new Error(
-                'There is no overlay for an link type with the key "' + name + '" registered.' +
-                '\n\nRegistered keys: ' + Object.keys(this.overlays).sort().join(', ')
-            );
-        }
-
-        return this.overlays[name];
+        return getEntry(this.overlays, name, 'link type overlay');
     }
 
     getTitle(name: string): string {
-        if (!(name in this.titles)) {
-            throw new Error(
-                'There is no title for an link type with the key "' + name + '" registered.' +
-                '\n\nRegistered keys: ' + Object.keys(this.titles).sort().join(', ')
-            );
-        }
-
-        return this.titles[name];
+        return getEntry(this.titles, name, 'link type title');
     }
 
     getOptions(name: string): LinkTypeOptions | null | undefined {
-        if (!(name in this.options)) {
-            throw new Error(
-                'There are no options for an link type with the key "' + name + '" registered.' +
-                '\n\nRegistered keys: ' + Object.keys(this.options).sort().join(', ')
-            );
-        }
-
-        return this.options[name];
+        return getEntry(this.options, name, 'option for a link type');
     }
 }
 

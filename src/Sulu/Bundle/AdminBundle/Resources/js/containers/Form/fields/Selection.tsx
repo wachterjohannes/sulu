@@ -1,19 +1,27 @@
 import React from 'react';
 import {computed, decorate, intercept, isArrayLike, observable, reaction, toJS} from 'mobx';
 import equals from 'fast-deep-equal';
-import jsonpointer from 'json-pointer';
 import log from 'loglevel';
 import {extendable} from '../../../compat/extendable';
-import FormInspector from '../FormInspector';
 import List from '../../../containers/List';
 import ListStore from '../../../containers/List/stores/ListStore';
 import MultiSelectionStore from '../../../stores/MultiSelectionStore';
 import MultiAutoComplete from '../../../containers/MultiAutoComplete';
 import {translate} from '../../../utils/Translator';
 import MultiSelectionComponent from '../../MultiSelection';
-import userStore from '../../../stores/userStore';
+import assertSet from '../../../services/assertSet';
+import {getSchemaOption} from './schemaOptions';
+import {
+    buildRequestOptions,
+    getListOptions,
+    getLocale,
+    getSelectionType,
+    initializeRequestOptions,
+    navigateToItem,
+} from './selectionOptions';
 import selectionStyles from './selection.scss';
 import type {FieldTypeProps} from '../../../types';
+import type FormInspector from '../FormInspector';
 import type {SchemaOption} from '../types';
 import type {IObservableValue} from 'mobx';
 
@@ -68,24 +76,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
 }, {
     setup(self) {
         self.handleItemClick = (itemId: string | number, item?: Record<string, any> | null | undefined) => {
-            const {router} = self.props;
-
-            const {resultToView, viewName} = self;
-
-            if (!router) {
-                return;
-            }
-
-            router.navigate(
-                viewName,
-                Object.keys(resultToView).reduce<Record<string, unknown>>((parameters, resultPath) => {
-                    parameters[resultToView[resultPath]] = jsonpointer.get(
-                        item as Record<string, any>,
-                        '/' + resultPath
-                    );
-                    return parameters;
-                }, {})
-            );
+            navigateToItem(self.props.router, self.viewName, self.resultToView, item);
         };
 
         self.handleMultiSelectionChange = (selectedIds: Value) => {
@@ -98,13 +89,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
         self.handleListSelectionChange = (selectedIds: Value) => {
             const {onChange, onFinish} = self.props;
 
-            if (!self.listStore) {
-                throw new Error(
-                    'The ListStore has not been initialized! This should not happen and is likely a bug.'
-                );
-            }
-
-            if (self.listStore.dataLoading || self.listStore.loading) {
+            if (self.listStore!.dataLoading || self.listStore!.loading) {
                 return;
             }
 
@@ -117,13 +102,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
         self.handleAutoCompleteSelectionChange = (selectedIds: Value) => {
             const {onChange, onFinish} = self.props;
 
-            if (!self.autoCompleteSelectionStore) {
-                throw new Error(
-                    'The SelectionStore has not been initialized! This should not happen and is likely a bug.'
-                );
-            }
-
-            if (self.autoCompleteSelectionStore.loading) {
+            if (self.autoCompleteSelectionStore!.loading) {
                 return;
             }
 
@@ -144,55 +123,13 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
             fieldTypeOptions: {
                 resource_key: resourceKey,
             },
-            formInspector,
-            schemaOptions: {
-                request_parameters: {
-                    value: unvalidatedRequestParameters = [],
-                } = {},
-                resource_store_properties_to_request: {
-                    value: unvalidatedResourceStorePropertiesToRequest = [],
-                } = {},
-            },
         } = self.props;
 
         if (!resourceKey) {
             throw new Error('The selection field needs a "resource_key" option to work properly');
         }
 
-        if (!isArrayLike(unvalidatedRequestParameters)) {
-            throw new Error('The "request_parameters" schemaOption must be an array!');
-        }
-        const requestParameters = unvalidatedRequestParameters;
-
-        if (!isArrayLike(unvalidatedResourceStorePropertiesToRequest)) {
-            throw new Error('The "resource_store_properties_to_request" schemaOption must be an array!');
-        }
-        const resourceStorePropertiesToRequest = unvalidatedResourceStorePropertiesToRequest;
-
-        self.requestOptions = self.buildRequestOptions(
-            requestParameters,
-            resourceStorePropertiesToRequest,
-            formInspector
-        );
-
-        // update requestOptions observable if one of the "resource_store_properties_to_request" properties is changed
-        formInspector.addFinishFieldHandler((dataPath) => {
-            const observedDataPaths = resourceStorePropertiesToRequest.map((property) => {
-                return typeof property.value === 'string' ? '/' + property.value : '/' + property.name;
-            });
-
-            if (observedDataPaths.includes(dataPath)) {
-                const newRequestOptions = self.buildRequestOptions(
-                    requestParameters,
-                    resourceStorePropertiesToRequest,
-                    formInspector
-                );
-
-                if (!equals(self.requestOptions, newRequestOptions)) {
-                    self.requestOptions = newRequestOptions;
-                }
-            }
-        });
+        initializeRequestOptions(self);
 
         if (self.type === 'list') {
             const {
@@ -223,10 +160,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
             self.changeListOptionsDisposer = reaction(
                 () => self.requestOptions,
                 (requestOptions) => {
-                    const listStore = self.listStore;
-                    if (!listStore) {
-                        throw new Error('The ListStore has not been initialized! This is likely a bug.');
-                    }
+                    const listStore = self.listStore!;
 
                     // reset liststore to reload whole tree instead of children of current active item
                     listStore.reset();
@@ -276,25 +210,11 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
         },
 
         componentWillUnmount() {
-            if (this.changeListDisposer) {
-                this.changeListDisposer();
-            }
-
-            if (this.changeAutoCompleteSelectionDisposer) {
-                this.changeAutoCompleteSelectionDisposer();
-            }
-
-            if (this.changeListOptionsDisposer) {
-                this.changeListOptionsDisposer();
-            }
-
-            if (this.changeLocaleDisposer) {
-                this.changeLocaleDisposer();
-            }
-
-            if (this.listStore) {
-                this.listStore.destroy();
-            }
+            this.changeListDisposer?.();
+            this.changeAutoCompleteSelectionDisposer?.();
+            this.changeListOptionsDisposer?.();
+            this.changeLocaleDisposer?.();
+            this.listStore?.destroy();
         },
 
         get value(): Value | null | undefined {
@@ -320,28 +240,11 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
         get locale(): IObservableValue<string> {
             const {formInspector} = this.props;
 
-            return formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale);
+            return getLocale(formInspector);
         },
 
         get type(): string {
-            const defaultType = this.props.fieldTypeOptions.default_type;
-            if (typeof defaultType !== 'string') {
-                throw new Error('The "default_type" field-type option must be a string!');
-            }
-
-            const {schemaOptions} = this.props;
-
-            const {
-                type: {
-                    value: type = defaultType,
-                } = {},
-            } = schemaOptions;
-
-            if (typeof type !== 'string') {
-                throw new Error('The "type" schema option must be a string!');
-            }
-
-            return type;
+            return getSelectionType(this.props);
         },
 
         get autoCompleteIdProperty(): string {
@@ -372,25 +275,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
             return filterParameter;
         },
 
-        buildRequestOptions(
-            requestParameters: Array<SchemaOption>,
-            resourceStorePropertiesToRequest: Array<SchemaOption>,
-            formInspector: FormInspector
-        ) {
-            const requestOptions: Record<string, unknown> = {};
-
-            requestParameters.forEach((parameter) => {
-                requestOptions[parameter.name] = parameter.value;
-            });
-
-            resourceStorePropertiesToRequest.forEach((propertyToRequest) => {
-                const {name: parameterName, value: propertyName} = propertyToRequest;
-                const propertyPath = typeof propertyName === 'string' ? propertyName : parameterName;
-                requestOptions[parameterName] = toJS(formInspector.getValueByPath('/' + propertyPath));
-            });
-
-            return requestOptions;
-        },
+        buildRequestOptions,
 
         get viewName(): string {
             const {
@@ -433,71 +318,26 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
                         },
                     },
                 },
-                schemaOptions: {
-                    types: {
-                        value: types,
-                    } = {},
-                    templateKeys: {
-                        value: templateKeys,
-                    } = {},
-                    groups: {
-                        value: groups,
-                    } = {},
-                    item_disabled_condition: {
-                        value: itemDisabledCondition,
-                    } = {},
-                    allow_deselect_for_disabled_items: {
-                        value: allowDeselectForDisabledItems = true,
-                    } = {},
-                    sortable: {
-                        value: sortable = true,
-                    } = {},
-                },
+                schemaOptions,
             } = this.props;
 
-            if (types !== undefined && typeof types !== 'string') {
-                throw new Error('The "types" schema option must be a string if given!');
-            }
-
-            if (templateKeys !== undefined && typeof templateKeys !== 'string') {
-                throw new Error('The "templateKeys" schema option must be a string if given!');
-            }
-
-            if (groups !== undefined && typeof groups !== 'string') {
-                throw new Error('The "groups" schema option must be a string if given!');
-            }
-
-            if (itemDisabledCondition !== undefined && typeof itemDisabledCondition !== 'string') {
-                throw new Error('The "item_disabled_condition" schema option must be a string if given!');
-            }
-
-            if (allowDeselectForDisabledItems !== undefined && typeof allowDeselectForDisabledItems !== 'boolean') {
-                throw new Error('The "allow_deselect_for_disabled_items" schema option must be a boolean if given!');
-            }
-
-            if (sortable !== undefined && typeof sortable !== 'boolean') {
-                throw new Error('The "sortable" schema option must be a boolean if given!');
-            }
+            const options = {...this.requestOptions, ...getListOptions(schemaOptions)};
+            const itemDisabledCondition = getSchemaOption(schemaOptions, 'item_disabled_condition', 'string');
+            const allowDeselectForDisabledItems = getSchemaOption(
+                schemaOptions,
+                'allow_deselect_for_disabled_items',
+                'boolean'
+            ) ?? true;
+            const sortable = getSchemaOption(schemaOptions, 'sortable', 'boolean') ?? true;
 
             if (!adapter) {
                 throw new Error('The selection field needs a "adapter" option to work properly');
             }
 
-            const options = {...this.requestOptions};
-            if (types) {
-                options.types = types;
-            }
-            if (templateKeys) {
-                options.templateKeys = templateKeys;
-            }
-            if (groups) {
-                options.groups = groups;
-            }
-
             return (
                 <MultiSelectionComponent
                     adapter={adapter}
-                    allowDeselectForDisabledItems={!!allowDeselectForDisabledItems}
+                    allowDeselectForDisabledItems={allowDeselectForDisabledItems}
                     disabled={!!disabled}
                     disabledIds={resourceKey === formInspector.resourceKey && formInspector.id
                         ? [formInspector.id]
@@ -521,11 +361,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
         },
 
         renderAutoComplete() {
-            if (!this.autoCompleteSelectionStore) {
-                throw new Error(
-                    'The SelectionStore has not been initialized! This should not happen and is likely a bug.'
-                );
-            }
+            assertSet(this.autoCompleteSelectionStore, 'autoCompleteSelectionStore');
 
             const {
                 dataPath,
@@ -564,9 +400,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
         },
 
         renderList() {
-            if (!this.listStore) {
-                throw new Error('The ListStore has not been initialized! This should not happen and is likely a bug.');
-            }
+            assertSet(this.listStore, 'listStore');
 
             const {
                 disabled,
@@ -577,19 +411,11 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
                         },
                     },
                 },
-                schemaOptions: {
-                    item_disabled_condition: {
-                        value: itemDisabledCondition,
-                    } = {},
-                },
+                schemaOptions,
             } = this.props;
 
             if (!adapter) {
                 throw new Error('The selection field needs a "adapter" option for the list type to work properly');
-            }
-
-            if (itemDisabledCondition !== undefined && typeof itemDisabledCondition !== 'string') {
-                throw new Error('The "item_disabled_condition" schema option must be a string if given!');
             }
 
             return (
@@ -597,7 +423,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
                     <List
                         adapters={[adapter]}
                         disabled={!!disabled}
-                        itemDisabledCondition={itemDisabledCondition}
+                        itemDisabledCondition={getSchemaOption(schemaOptions, 'item_disabled_condition', 'string')}
                         paginated={false}
                         searchable={false}
                         showColumnOptions={false}

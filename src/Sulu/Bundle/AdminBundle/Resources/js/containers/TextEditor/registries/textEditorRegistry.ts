@@ -1,3 +1,4 @@
+import {addEntry, getEntry} from '../../../services/registry';
 import type {ComponentType} from 'react';
 import type {TextEditorProps} from '../types';
 
@@ -17,19 +18,11 @@ class TextEditorRegistry {
     }
 
     add(name: string, textEditor: ComponentType<TextEditorProps>) {
-        if (this.has(name)) {
-            throw new Error('The key "' + name + '" has already been used for another TextEditor');
-        }
-
-        this.textEditors[name] = textEditor;
+        addEntry(this.textEditors, name, textEditor, 'TextEditor');
     }
 
     get(name: string) {
-        if (!this.has(name)) {
-            throw new Error('There is no TextEditor with key "' + name + '" registered');
-        }
-
-        return this.textEditors[name];
+        return getEntry(this.textEditors, name, 'TextEditor');
     }
 }
 

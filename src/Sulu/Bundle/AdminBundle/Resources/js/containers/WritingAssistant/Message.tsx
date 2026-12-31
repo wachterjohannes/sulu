@@ -121,6 +121,7 @@ export default extendable(function Message(props: Props, self: Self) {
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleOnRetry = () => {
             const {

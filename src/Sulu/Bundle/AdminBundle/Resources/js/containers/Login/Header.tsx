@@ -14,6 +14,7 @@ export default extendable(function Header({children, small}: Props) {
         <div className={classNames(headerStyles.header, {[headerStyles.small]: small})}>{children}</div>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         small: false,
     },

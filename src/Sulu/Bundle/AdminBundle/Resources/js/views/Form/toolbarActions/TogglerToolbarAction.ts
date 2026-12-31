@@ -1,4 +1,5 @@
 import {action, computed, observable} from 'mobx';
+import {getRequiredOption} from '../../../services/optionValidator';
 import ResourceRequester from '../../../services/ResourceRequester';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
 
@@ -6,51 +7,19 @@ export default class TogglerToolbarAction extends AbstractFormToolbarAction {
     @observable loading: boolean = false;
 
     @computed get property() {
-        const {
-            property,
-        } = this.options;
-
-        if (typeof property !== 'string') {
-            throw new Error('The "property" option must be a string value!');
-        }
-
-        return property;
+        return getRequiredOption(this.options, 'property', 'string');
     }
 
     @computed get label() {
-        const {
-            label,
-        } = this.options;
-
-        if (typeof label !== 'string') {
-            throw new Error('The "label" option must be a string value!');
-        }
-
-        return label;
+        return getRequiredOption(this.options, 'label', 'string');
     }
 
     @computed get activateAction() {
-        const {
-            activate,
-        } = this.options;
-
-        if (typeof activate !== 'string') {
-            throw new Error('The "activate" option must be a string value!');
-        }
-
-        return activate;
+        return getRequiredOption(this.options, 'activate', 'string');
     }
 
     @computed get deactivateAction() {
-        const {
-            deactivate,
-        } = this.options;
-
-        if (typeof deactivate !== 'string') {
-            throw new Error('The "deactivate" option must be a string value!');
-        }
-
-        return deactivate;
+        return getRequiredOption(this.options, 'deactivate', 'string');
     }
 
     @computed get isActive() {

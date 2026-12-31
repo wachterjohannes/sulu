@@ -98,4 +98,6 @@ export default extendable(function LinkTypeOverlay(props: LinkTypeOverlayProps) 
             </Form>
         </Dialog>
     );
+}, {
+    alwaysRenders: true,
 });

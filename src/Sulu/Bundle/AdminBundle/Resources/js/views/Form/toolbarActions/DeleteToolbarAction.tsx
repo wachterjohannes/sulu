@@ -1,7 +1,7 @@
 import React, {Fragment} from 'react';
 import {action, computed, observable} from 'mobx';
 import jexl from 'jexl';
-import log from 'loglevel';
+import {assertOptionType, getOption, replaceDeprecatedOption} from '../../../services/optionValidator';
 import Dialog from '../../../components/Dialog';
 import DeleteDependantResourcesDialog from '../../../containers/DeleteDependantResourcesDialog';
 import DeleteReferencedResourceDialog from '../../../containers/DeleteReferencedResourceDialog';
@@ -35,37 +35,13 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
         options: {[key: string]: unknown},
         parentResourceStore: ResourceStore
     ) {
-        const {
-            delete_locale: deleteLocaleOption,
-            display_condition: displayCondition,
-            visible_condition: visibleCondition,
-        } = options;
+        const deleteLocaleOption = getOption(options, 'delete_locale', 'boolean');
 
-        if (deleteLocaleOption !== undefined && typeof deleteLocaleOption !== 'boolean') {
-            throw new Error(
-                'The "delete_locale" option must be a boolean, but received ' +
-                typeof deleteLocaleOption + '!'
-            );
-        }
-
-        if (displayCondition) {
-            // @deprecated
-            log.warn(
-                'The "display_condition" option is deprecated since version 2.0 and will be removed. ' +
-                'Use the "visible_condition" option instead.'
-            );
-
-            if (!visibleCondition) {
-                options.visible_condition = displayCondition;
-            }
-        }
+        replaceDeprecatedOption(options, 'display_condition', 'visible_condition');
 
         super(resourceFormStore, form, router, locales, options, parentResourceStore);
 
-        // Initialize deleteLocale based on the option
-        if (deleteLocaleOption === true) {
-            this.deleteLocale = true;
-        }
+        this.deleteLocale = !!deleteLocaleOption;
     }
 
     handleDeleteReferencedResourcesDialogCancel = () => {
@@ -189,49 +165,22 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
             return;
         }
 
+        const deleteLocale = !!deleteLocaleOption;
         const isOnlyOneContentLocale = jexl.evalSync(
             'contentLocales && contentLocales|length == 1',
             this.conditionData
         );
 
-        if (deleteLocaleOption) {
-            // Delete locale mode
-            return {
-                disabled: !id || !!isOnlyOneContentLocale,
-                icon: 'su-trash-alt',
-                label: translate('sulu_admin.delete_locale'),
-                onClick: action(() => {
-                    this.deleteLocale = true;
-                    this.showDialog = true;
-                }),
-                type: 'button' as const,
-            };
-        } else {
-            // Regular delete mode
-            if (!id) {
-                return {
-                    disabled: true,
-                    icon: 'su-trash-alt',
-                    label: translate('sulu_admin.delete'),
-                    onClick: action(() => {
-                        this.deleteLocale = false;
-                        this.showDialog = true;
-                    }),
-                    type: 'button' as const,
-                };
-            }
-
-            return {
-                disabled: false,
-                icon: 'su-trash-alt',
-                label: translate('sulu_admin.delete'),
-                onClick: action(() => {
-                    this.deleteLocale = false;
-                    this.showDialog = true;
-                }),
-                type: 'button' as const,
-            };
-        }
+        return {
+            disabled: !id || (deleteLocale && !!isOnlyOneContentLocale),
+            icon: 'su-trash-alt',
+            label: translate(deleteLocale ? 'sulu_admin.delete_locale' : 'sulu_admin.delete'),
+            onClick: action(() => {
+                this.deleteLocale = deleteLocale;
+                this.showDialog = true;
+            }),
+            type: 'button' as const,
+        };
     }
 
     navigateBack = () => {
@@ -243,9 +192,7 @@ export default class DeleteToolbarAction extends AbstractFormToolbarAction {
 
         const backViewAttributes: Record<string, unknown> = {locale: locale ? locale.get() : undefined};
         if (routerAttributesToBackView) {
-            if (typeof routerAttributesToBackView !== 'object') {
-                throw new Error('The "router_attributes_to_back_view" option must be an object!');
-            }
+            assertOptionType('router_attributes_to_back_view', routerAttributesToBackView, 'object');
 
             Object.keys(routerAttributesToBackView).forEach((key) => {
                 const attributeKey = routerAttributesToBackView[key];

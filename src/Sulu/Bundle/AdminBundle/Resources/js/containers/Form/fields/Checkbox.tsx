@@ -3,6 +3,7 @@ import {computed, decorate} from 'mobx';
 import {extendable} from '../../../compat/extendable';
 import CheckboxComponent from '../../../components/Checkbox';
 import Toggler from '../../../components/Toggler';
+import {assertOptionType} from '../../../services/optionValidator';
 import Heading from './Heading';
 import type {FieldTypeProps} from '../../../types';
 import type {SchemaOption, SchemaOptions} from '../types';
@@ -67,21 +68,10 @@ const Checkbox = extendable(function Checkbox(props: FieldTypeProps<boolean>, se
 
         const {onChange, schemaOptions, value} = self.props;
 
-        const {
-            default_value: {
-                value: defaultValue,
-            } = {},
-        } = schemaOptions;
+        const defaultValue = schemaOptions.default_value?.value ?? undefined;
+        assertOptionType('default_value', defaultValue, 'boolean');
 
-        if (defaultValue === undefined || defaultValue === null) {
-            return;
-        }
-
-        if (typeof defaultValue !== 'boolean') {
-            throw new Error('The "default_value" schema option must be a boolean if given!');
-        }
-
-        if (value === undefined) {
+        if (value === undefined && defaultValue !== undefined) {
             onChange(defaultValue, {isDefaultValue: true});
         }
     },

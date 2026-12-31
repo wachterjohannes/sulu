@@ -1,6 +1,8 @@
 import React from 'react';
 import {action, observable} from 'mobx';
 import jexl from 'jexl';
+import assertSet from '../../../services/assertSet';
+import {getRequiredOption} from '../../../services/optionValidator';
 import Dialog from '../../../components/Dialog';
 import {default as FormContainer, memoryFormStoreFactory, ResourceFormStore} from '../../../containers/Form';
 import Router from '../../../services/Router';
@@ -26,20 +28,13 @@ export default class SaveWithFormDialogToolbarAction extends AbstractFormToolbar
     ) {
         super(resourceFormStore, form, router, locales, options, parentResourceStore);
 
-        const {formKey} = options;
-
-        if (typeof formKey !== 'string') {
-            throw new Error('The "formKey" option of the SaveWithFormDialogToolbarAction must be a string!');
-        }
-
-        this.dialogFormStore = memoryFormStoreFactory.createFromFormKey(formKey);
+        this.dialogFormStore = memoryFormStoreFactory.createFromFormKey(
+            getRequiredOption(options, 'formKey', 'string')
+        );
     }
 
     handleConfirm = () => {
-        if (!this.dialogForm) {
-            throw new Error('The dialog form was not initialized. This should not happen and is likely a bug.');
-        }
-
+        assertSet(this.dialogForm, 'form of the dialog');
         this.dialogForm.submit();
     };
 
@@ -57,12 +52,6 @@ export default class SaveWithFormDialogToolbarAction extends AbstractFormToolbar
     };
 
     getNode() {
-        const {title} = this.options;
-
-        if (typeof title !== 'string') {
-            throw new Error('The "title" option of the SaveWithFormDialogToolbarAction must be a string!');
-        }
-
         return (
             <Dialog
                 cancelText={translate('sulu_admin.cancel')}
@@ -71,7 +60,7 @@ export default class SaveWithFormDialogToolbarAction extends AbstractFormToolbar
                 onCancel={this.handleCancel}
                 onConfirm={this.handleConfirm}
                 open={this.showDialog}
-                title={title}
+                title={getRequiredOption(this.options, 'title', 'string')}
             >
                 <FormContainer
                     onSubmit={this.handleSubmit}

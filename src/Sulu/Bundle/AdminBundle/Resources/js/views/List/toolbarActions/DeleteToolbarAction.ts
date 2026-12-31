@@ -1,4 +1,5 @@
 import jexl from 'jexl';
+import {getOption} from '../../../services/optionValidator';
 import {translate} from '../../../utils';
 import AbstractListToolbarAction from './AbstractListToolbarAction';
 import type {ToolbarItemConfig} from '../../../containers/Toolbar/types';
@@ -24,12 +25,6 @@ export default class DeleteToolbarAction extends AbstractListToolbarAction {
     }
 
     handleClick = () => {
-        const {allow_conflict_deletion: allowConflictDeletion = true} = this.options;
-
-        if (allowConflictDeletion !== undefined && typeof allowConflictDeletion !== 'boolean') {
-            throw new Error('The "allow_conflict_deletion" option must have a boolean value!');
-        }
-
-        this.list.requestSelectionDelete(allowConflictDeletion);
+        this.list.requestSelectionDelete(getOption(this.options, 'allow_conflict_deletion', 'boolean') ?? true);
     };
 }

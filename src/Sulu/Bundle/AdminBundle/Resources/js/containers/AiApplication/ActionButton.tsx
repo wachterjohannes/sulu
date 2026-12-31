@@ -24,4 +24,6 @@ export default extendable(function ActionButton({onClick, messages: {title}}: Pr
             </div>
         </div>
     );
+}, {
+    alwaysRenders: true,
 });

@@ -35,5 +35,6 @@ export default extendable(function CardCollection({children, onAdd, onEdit, onRe
         </>
     );
 }, {
+    alwaysRenders: true,
     statics: {Card},
 });

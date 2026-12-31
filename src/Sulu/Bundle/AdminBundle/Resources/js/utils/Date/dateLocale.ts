@@ -28,10 +28,34 @@ function parseMeridiems(value: string): Array<[number, string, string]> {
     });
 }
 
-function parseLocaleData(value: string): DateLocaleData {
+/** Returns the names Intl uses for the months or the weekdays. */
+function getIntlNames(locale: string, type: 'month' | 'weekday', options: Intl.DateTimeFormatOptions): Array<string> {
+    const format = new Intl.DateTimeFormat(locale, {...options, calendar: 'gregory', timeZone: 'UTC'});
+
+    return Array.from({length: type === 'month' ? 12 : 7}, (value, index) => {
+        // the first of January 2023 is a Sunday
+        const date = Date.UTC(2023, type === 'month' ? index : 0, type === 'month' ? 1 : index + 1);
+
+        return options.day
+            ? format.formatToParts(date).find((part) => part.type === type)?.value || ''
+            : format.format(date);
+    });
+}
+
+function getWeekdays(locale: string, value: string): Array<string> {
+    if (value === 'narrow') {
+        return getIntlNames(locale, 'weekday', {weekday: 'narrow'});
+    }
+
+    return value
+        ? value.split('_')
+        : getIntlNames(locale, 'weekday', {weekday: 'short'}).map((weekday) => weekday.substring(0, 2));
+}
+
+function parseLocaleData(locale: string): DateLocaleData {
     const [
-        months,
-        monthsAfterDay,
+        monthNames,
+        monthNamesAfterDay,
         shortMonths,
         weekdays,
         firstDay,
@@ -42,7 +66,12 @@ function parseLocaleData(value: string): DateLocaleData {
         LTS,
         meridiems,
         numbers,
-    ] = value.split('|');
+    ] = locales[locale].split('|');
+
+    const months = monthNames ? monthNames.split('_') : getIntlNames(locale, 'month', {month: 'long'});
+    const monthsAfterDay = monthNamesAfterDay === 'day'
+        ? getIntlNames(locale, 'month', {day: 'numeric', month: 'long'})
+        : monthNamesAfterDay && monthNamesAfterDay.split('_');
 
     const time = LT || 'HH:mm';
     const longDate = LL || 'D MMMM YYYY';
@@ -58,12 +87,12 @@ function parseLocaleData(value: string): DateLocaleData {
             LTS: LTS || time.replace('mm', 'mm:ss'),
         },
         meridiems: parseMeridiems(meridiems || 'AM_1200PM/am_1200pm'),
-        months: months.split('_'),
-        monthsAfterDay: (monthsAfterDay || months).split('_'),
+        months,
+        monthsAfterDay: monthsAfterDay || months,
         shortMonths: shortMonths
             ? shortMonths.split('_')
-            : months.split('_').map((month) => month.substring(0, 3)),
-        weekdays: weekdays.split('_'),
+            : months.map((month) => month.substring(0, 3)),
+        weekdays: getWeekdays(locale, weekdays),
         zero: (numbers || '0').charCodeAt(0),
     };
 }
@@ -74,14 +103,15 @@ export function getDateLocale(): string {
 
 export function getDateLocaleData(): DateLocaleData {
     if (!currentData) {
-        currentData = parseLocaleData(locales[currentLocale]);
+        currentData = parseLocaleData(currentLocale);
     }
 
     return currentData;
 }
 
 /**
- * Uses the most specific known part of the locale, e.g. "de" for "de-LU", and keeps the current one for unknown languages.
+ * Uses the most specific known part of the locale, e.g. "de" for "de-LU", and keeps the current one for unknown
+ * languages.
  */
 export function setDateLocale(locale: string) {
     const parts = locale.toLowerCase().replace(/_/g, '-').split('-');

@@ -1,5 +1,5 @@
 import React, {Fragment} from 'react';
-import {isArrayLike} from 'mobx';
+import {getRequiredOption} from '../../../services/optionValidator';
 import {ResourceFormStore} from '../../../containers/Form';
 import Router from '../../../services/Router';
 import ResourceStore from '../../../stores/ResourceStore';
@@ -29,37 +29,16 @@ export default class DropdownToolbarAction extends AbstractFormToolbarAction {
             parentResourceStore
         );
 
-        const {toolbarActions} = this.options;
-
-        if (!isArrayLike(toolbarActions)) {
-            throw new Error('The passed "toolbarActions" option must be of type object or array');
-        }
-
-        this.toolbarActions = toolbarActions.map(
-            (action) => {
-                if (action === null || typeof action !== 'object') {
-                    throw new Error('The passed entries in the "actions" option must be objects');
-                }
-
-                const {type, options} = action;
-
-                if (typeof type !== 'string') {
-                    throw new Error('The "type" of each entry in the "actions" options must be a string');
-                }
-
-                if (options === null || typeof options !== 'object') {
-                    throw new Error('The "options" of each entry in the "actions" options must be a string');
-                }
-
-                return new (formToolbarActionRegistry.get(type))(
-                    this.resourceFormStore,
-                    this.form,
-                    router,
-                    this.locales,
-                    options as {[key: string]: unknown},
-                    parentResourceStore
-                );
-            });
+        this.toolbarActions = getRequiredOption(this.options, 'toolbarActions', 'array').map((toolbarAction) => {
+            return new (formToolbarActionRegistry.get(getRequiredOption(toolbarAction, 'type', 'string')))(
+                this.resourceFormStore,
+                this.form,
+                router,
+                this.locales,
+                getRequiredOption(toolbarAction, 'options', 'object'),
+                parentResourceStore
+            );
+        });
     }
 
     getNode(index?: number | null | undefined) {
@@ -75,15 +54,8 @@ export default class DropdownToolbarAction extends AbstractFormToolbarAction {
     }
 
     getToolbarItemConfig(): DropdownItemConfig | null | undefined {
-        const {icon, label} = this.options;
-
-        if (typeof label !== 'string') {
-            throw new Error('The "label" option must be a string!');
-        }
-
-        if (typeof icon !== 'string') {
-            throw new Error('The "icon" option must be a string!');
-        }
+        const label = getRequiredOption(this.options, 'label', 'string');
+        const icon = getRequiredOption(this.options, 'icon', 'string');
 
         const childToolbarItemConfigs = this.toolbarActions
             .map((toolbarAction) => toolbarAction.getToolbarItemConfig())

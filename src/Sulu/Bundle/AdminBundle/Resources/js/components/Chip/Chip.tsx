@@ -37,6 +37,7 @@ export default extendableGeneric(function Chip<T>(props: Props<T>, ...[self]: Ar
         </button>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         disabled: false,
         size: 'small',

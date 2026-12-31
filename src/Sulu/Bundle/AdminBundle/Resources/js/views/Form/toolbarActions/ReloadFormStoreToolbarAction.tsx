@@ -1,6 +1,7 @@
 import {action, computed, observable} from 'mobx';
 import React from 'react';
 import symfonyRouting from 'fos-jsrouting/router';
+import {assertRequiredOptions, getRequiredOption} from '../../../services/optionValidator';
 import Dialog from '../../../components/Dialog';
 import {Requester} from '../../../services';
 import {translate} from '../../../utils';
@@ -34,103 +35,35 @@ export default class ReloadFormStoreToolbarAction extends AbstractFormToolbarAct
             parentResourceStore
         );
 
-        // Required options validation
-        const requiredOptions = [
-            'icon',
-            'route',
-            'dialogKey',
-            'dialogTitle',
-            'dialogDescription',
-        ];
-
-        const missingOptions = requiredOptions.filter((key) => !options[key]);
-        if (missingOptions.length > 0) {
-            throw new Error(`Missing required options: ${missingOptions.join(', ')}`);
-        }
+        assertRequiredOptions(options, ['icon', 'route', 'dialogKey', 'dialogTitle', 'dialogDescription']);
     }
 
     @computed get label() {
-        const {
-            label,
-        } = this.options;
-
-        if (typeof label !== 'string') {
-            throw new Error('The "label" option must be a string value!');
-        }
-
-        return label;
+        return getRequiredOption(this.options, 'label', 'string');
     }
 
     @computed get icon() {
-        const {
-            icon,
-        } = this.options;
-
-        if (typeof icon !== 'string') {
-            throw new Error('The "icon" option must be a string value!');
-        }
-
-        return icon;
+        return getRequiredOption(this.options, 'icon', 'string');
     }
 
     @computed get dialogCancelText() {
-        const {
-            dialogCancelText,
-        } = this.options;
-
-        if (typeof dialogCancelText !== 'string') {
-            throw new Error('The "dialogCancelText" option must be a string value!');
-        }
-
-        return dialogCancelText;
+        return getRequiredOption(this.options, 'dialogCancelText', 'string');
     }
 
     @computed get dialogOkText() {
-        const {
-            dialogOkText,
-        } = this.options;
-
-        if (typeof dialogOkText !== 'string') {
-            throw new Error('The "dialogOkText" option must be a string value!');
-        }
-
-        return dialogOkText;
+        return getRequiredOption(this.options, 'dialogOkText', 'string');
     }
 
     @computed get dialogKey() {
-        const {
-            dialogKey,
-        } = this.options;
-
-        if (typeof dialogKey !== 'string') {
-            throw new Error('The "dialogKey" option must be a string value!');
-        }
-
-        return dialogKey;
+        return getRequiredOption(this.options, 'dialogKey', 'string');
     }
 
     @computed get dialogTitle() {
-        const {
-            dialogTitle,
-        } = this.options;
-
-        if (typeof dialogTitle !== 'string') {
-            throw new Error('The "dialogTitle" option must be a string value!');
-        }
-
-        return dialogTitle;
+        return getRequiredOption(this.options, 'dialogTitle', 'string');
     }
 
     @computed get dialogDescription() {
-        const {
-            dialogDescription,
-        } = this.options;
-
-        if (typeof dialogDescription !== 'string') {
-            throw new Error('The "dialogDescription" option must be a string value!');
-        }
-
-        return dialogDescription;
+        return getRequiredOption(this.options, 'dialogDescription', 'string');
     }
 
     getToolbarItemConfig() {

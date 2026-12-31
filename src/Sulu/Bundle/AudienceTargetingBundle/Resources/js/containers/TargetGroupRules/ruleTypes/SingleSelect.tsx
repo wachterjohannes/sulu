@@ -26,6 +26,7 @@ export default extendable(function SingleSelect(props: RuleTypeProps, self: Self
         </SingleSelectComponent>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value) => {
             const {

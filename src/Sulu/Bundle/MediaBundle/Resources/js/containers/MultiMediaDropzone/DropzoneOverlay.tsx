@@ -1,9 +1,9 @@
 import React from 'react';
 import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import Mousetrap from 'mousetrap';
-import {Portal} from 'react-portal';
 import {translate} from 'sulu-admin-bundle/utils';
 import {Icon} from 'sulu-admin-bundle/components';
+import Portal from 'sulu-admin-bundle/components/Portal';
 import dropzoneOverlayStyles from './dropzoneOverlay.scss';
 import type {ReactNode, SyntheticEvent} from 'react';
 

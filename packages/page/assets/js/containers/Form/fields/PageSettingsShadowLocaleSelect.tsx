@@ -43,6 +43,7 @@ export default extendable(function PageSettingsShadowLocaleSelect({
         </SingleSelect>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value) => {
             const {onChange, onFinish} = self.props;

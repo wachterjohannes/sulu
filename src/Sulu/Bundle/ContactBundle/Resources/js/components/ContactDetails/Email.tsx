@@ -36,6 +36,7 @@ const EmailField = extendable(function Email(props: Props, self: EmailSelf): Rea
         </Field>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleEmailChange = (email?: string | null | undefined) => {
             const {index, onEmailChange} = self.props;

@@ -12,4 +12,6 @@ export default extendable(function Toggler({disabled, label, loading, onClick, s
             </TogglerComponent>
         </Button>
     );
+}, {
+    alwaysRenders: true,
 });

@@ -36,6 +36,7 @@ const PhoneField = extendable(function Phone(props: Props, self: PhoneSelf): Rea
         </Field>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handlePhoneChange = (phone?: string | null | undefined) => {
             const {index, onPhoneChange} = self.props;

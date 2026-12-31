@@ -9,7 +9,6 @@ import type {
     LoadingStrategyInterface,
     ObservableOptions,
     Schema,
-    SchemaEntry,
     SortOrder,
     StructureStrategyInterface,
 } from '../types';
@@ -23,6 +22,18 @@ const USER_SETTING_SORT_ORDER = 'sort_order';
 const USER_SETTING_FILTER = 'filter';
 const USER_SETTING_LIMIT = 'limit';
 const USER_SETTING_SCHEMA = 'schema';
+
+function getSetting(listKey: string, userSettingsKey: string, setting: string) {
+    return userStore.getPersistentSetting([USER_SETTING_PREFIX, listKey, userSettingsKey, setting].join('.'));
+}
+
+function setSetting(listKey: string, userSettingsKey: string, setting: string, value: any) {
+    userStore.setPersistentSetting([USER_SETTING_PREFIX, listKey, userSettingsKey, setting].join('.'), value);
+}
+
+function removeUndefinedValues(object?: Record<string, any>): Record<string, any> {
+    return Object.fromEntries(Object.entries(object || {}).filter(([, value]) => value !== undefined));
+}
 
 function transformFilterValue(value) {
     if (typeof value === 'string') {
@@ -88,74 +99,51 @@ export default class ListStore {
     metadataOptions: Record<string, any> | null | undefined;
 
     static getActiveSetting(listKey: string, userSettingsKey: string): string {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_ACTIVE].join('.');
-
-        return userStore.getPersistentSetting(key);
+        return getSetting(listKey, userSettingsKey, USER_SETTING_ACTIVE);
     }
 
     static setActiveSetting(listKey: string, userSettingsKey: string, value?: any) {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_ACTIVE].join('.');
-
-        userStore.setPersistentSetting(key, value);
+        setSetting(listKey, userSettingsKey, USER_SETTING_ACTIVE, value);
     }
 
     static getFilterSetting(listKey: string, userSettingsKey: string): Record<string, any> {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_FILTER].join('.');
-
-        return transformFilterValue(userStore.getPersistentSetting(key));
+        return transformFilterValue(getSetting(listKey, userSettingsKey, USER_SETTING_FILTER));
     }
 
     static setFilterSetting(listKey: string, userSettingsKey: string, value?: any) {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_FILTER].join('.');
-
-        userStore.setPersistentSetting(key, value);
+        setSetting(listKey, userSettingsKey, USER_SETTING_FILTER, value);
     }
 
     static getSortColumnSetting(listKey: string, userSettingsKey: string): string {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SORT_COLUMN].join('.');
-
-        return userStore.getPersistentSetting(key);
+        return getSetting(listKey, userSettingsKey, USER_SETTING_SORT_COLUMN);
     }
 
     static setSortColumnSetting(listKey: string, userSettingsKey: string, value?: any) {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SORT_COLUMN].join('.');
-
-        userStore.setPersistentSetting(key, value);
+        setSetting(listKey, userSettingsKey, USER_SETTING_SORT_COLUMN, value);
     }
 
     static getSortOrderSetting(listKey: string, userSettingsKey: string): string {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SORT_ORDER].join('.');
-
-        return userStore.getPersistentSetting(key);
+        return getSetting(listKey, userSettingsKey, USER_SETTING_SORT_ORDER);
     }
 
     static setSortOrderSetting(listKey: string, userSettingsKey: string, value?: any) {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SORT_ORDER].join('.');
-
-        userStore.setPersistentSetting(key, value);
+        setSetting(listKey, userSettingsKey, USER_SETTING_SORT_ORDER, value);
     }
 
     static getLimitSetting(listKey: string, userSettingsKey: string): number | undefined {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_LIMIT].join('.');
-
-        return userStore.getPersistentSetting(key);
+        return getSetting(listKey, userSettingsKey, USER_SETTING_LIMIT);
     }
 
     static setLimitSetting(listKey: string, userSettingsKey: string, value?: any) {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_LIMIT].join('.');
-
-        userStore.setPersistentSetting(key, value);
+        setSetting(listKey, userSettingsKey, USER_SETTING_LIMIT, value);
     }
 
     static getSchemaSetting(listKey: string, userSettingsKey: string): Array<Record<string, any>> {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SCHEMA].join('.');
-
-        return userStore.getPersistentSetting(key);
+        return getSetting(listKey, userSettingsKey, USER_SETTING_SCHEMA);
     }
 
     static setSchemaSetting(listKey: string, userSettingsKey: string, value?: any) {
-        const key = [USER_SETTING_PREFIX, listKey, userSettingsKey, USER_SETTING_SCHEMA].join('.');
-        userStore.setPersistentSetting(key, value);
+        setSetting(listKey, userSettingsKey, USER_SETTING_SCHEMA, value);
     }
 
     constructor(
@@ -190,74 +178,51 @@ export default class ListStore {
             }
         };
 
-        const {locale} = this.observableOptions;
-        if (locale) {
-            this.localeDisposer = intercept(locale, (change: IValueWillChange<any>) => {
-                callResetForChangedObservable(change);
-                return change;
-            });
-        }
-
-        this.searchDisposer = intercept(this.searchTerm, (change: IValueWillChange<any>) => {
-            callResetForChangedObservable(change);
+        const interceptChange = (
+            value: IObservableValue<any>,
+            handleChange: (change: IValueWillChange<any>) => void = callResetForChangedObservable
+        ) => intercept(value, (change) => {
+            handleChange(change);
             return change;
         });
 
-        this.filterDisposer = intercept(this.filterOptions, (change: IValueWillChange<any>) => {
+        const {locale} = this.observableOptions;
+        if (locale) {
+            this.localeDisposer = interceptChange(locale);
+        }
+
+        this.searchDisposer = interceptChange(this.searchTerm);
+
+        this.filterDisposer = interceptChange(this.filterOptions, (change) => {
             const oldValue = change.object.get();
-            const oldFilteredValue = oldValue ?
-                Object.keys(oldValue).reduce((oldFilteredValue, currentKey) => {
-                    if (oldValue[currentKey] !== undefined) {
-                        oldFilteredValue[currentKey] = oldValue[currentKey];
-                    }
-
-                    return oldFilteredValue;
-                }, {})
-                : {};
-
             const newValue = change.newValue;
-            const newFilteredValue = newValue ?
-                Object.keys(newValue).reduce((newFilteredValue, currentKey) => {
-                    if (newValue[currentKey] !== undefined) {
-                        newFilteredValue[currentKey] = newValue[currentKey];
-                    }
 
-                    return newFilteredValue;
-                }, {})
-                : {};
-
-            if (!equals(oldFilteredValue, newFilteredValue)) {
+            if (!equals(removeUndefinedValues(oldValue), removeUndefinedValues(newValue))) {
                 callResetForChangedObservable(change);
             }
 
             if (!equals(oldValue, newValue)) {
                 ListStore.setFilterSetting(this.listKey, this.userSettingsKey, change.newValue);
             }
-
-            return change;
         });
 
-        this.sortColumnDisposer = intercept(this.sortColumn, (change: IValueWillChange<any>) => {
+        this.sortColumnDisposer = interceptChange(this.sortColumn, (change) => {
             ListStore.setSortColumnSetting(this.listKey, this.userSettingsKey, change.newValue);
             callResetForChangedObservable(change);
-            return change;
         });
 
-        this.sortOrderDisposer = intercept(this.sortOrder, (change: IValueWillChange<any>) => {
+        this.sortOrderDisposer = interceptChange(this.sortOrder, (change) => {
             ListStore.setSortOrderSetting(this.listKey, this.userSettingsKey, change.newValue);
             callResetForChangedObservable(change);
-            return change;
         });
 
-        this.limitDisposer = intercept(this.limit, (change: IValueWillChange<any>) => {
+        this.limitDisposer = interceptChange(this.limit, (change) => {
             ListStore.setLimitSetting(this.listKey, this.userSettingsKey, change.newValue);
             callResetForChangedObservable(change);
-            return change;
         });
 
-        this.activeSettingDisposer = intercept(this.active, (change: IValueWillChange<any>) => {
+        this.activeSettingDisposer = interceptChange(this.active, (change) => {
             ListStore.setActiveSetting(this.listKey, this.userSettingsKey, change.newValue);
-            return change;
         });
 
         metadataStore.getSchema(this.listKey, this.metadataOptions)
@@ -299,15 +264,7 @@ export default class ListStore {
     }
 
     @computed.struct get filterQueryOption() {
-        const filterOptions = this.filterOptions.get();
-
-        return Object.keys(filterOptions).reduce((filterQueryOption, column) => {
-            if (filterOptions[column] !== undefined) {
-                filterQueryOption[column] = filterOptions[column];
-            }
-
-            return filterQueryOption;
-        }, {});
+        return removeUndefinedValues(this.filterOptions.get());
     }
 
     @computed get userSchema(): Schema {
@@ -339,17 +296,11 @@ export default class ListStore {
     }
 
     changeUserSchema = (schema: Schema) => {
-        const schemaSettings: Array<{schemaKey: string, visibility: SchemaEntry['visibility']}> = [];
-        Object.keys(schema).map((schemaKey) => {
-            const schemaEntry = schema[schemaKey];
-            schemaSettings.push(
-                {
-                    schemaKey,
-                    visibility: schemaEntry.visibility,
-                }
-            );
-        });
-        ListStore.setSchemaSetting(this.listKey, this.userSettingsKey, schemaSettings);
+        ListStore.setSchemaSetting(
+            this.listKey,
+            this.userSettingsKey,
+            Object.keys(schema).map((schemaKey) => ({schemaKey, visibility: schema[schemaKey].visibility}))
+        );
     };
 
     @computed get filterableFields(): Schema | null | undefined {
@@ -357,26 +308,13 @@ export default class ListStore {
             return undefined;
         }
 
-        return Object.keys(this.schema).reduce(
-            (filterableFields, schemaKey) => {
-                if (this.schema[schemaKey].filterType){
-                    filterableFields[schemaKey] = this.schema[schemaKey];
-                }
-
-                return filterableFields;
-            },
-            {}
-        );
+        return Object.fromEntries(Object.entries(this.schema).filter(([, {filterType}]) => filterType));
     }
 
     @computed get fields(): Array<string> {
-        const fields: Array<string> = [];
-        Object.keys(this.userSchema).forEach((schemaKey) => {
-            const schemaEntry = this.userSchema[schemaKey];
-            if (schemaEntry.visibility === 'yes' || schemaEntry.visibility === 'always') {
-                fields.push(schemaKey);
-            }
-        });
+        const {userSchema} = this;
+        const fields = Object.keys(userSchema)
+            .filter((schemaKey) => ['yes', 'always'].includes(userSchema[schemaKey].visibility));
 
         // TODO do not hardcode id but use metdata instead
         if (!fields.includes('id')) {
@@ -387,7 +325,7 @@ export default class ListStore {
     }
 
     @action updateLoadingStrategy = (loadingStrategy: LoadingStrategyInterface) => {
-        if (this.loadingStrategy && this.loadingStrategy === loadingStrategy) {
+        if (this.loadingStrategy === loadingStrategy) {
             return;
         }
 
@@ -422,9 +360,7 @@ export default class ListStore {
     };
 
     @action clear = () => {
-        if (this.structureStrategy) {
-            this.structureStrategy.clear();
-        }
+        this.structureStrategy?.clear();
     };
 
     @action reset() {
@@ -463,11 +399,11 @@ export default class ListStore {
     };
 
     requestMove(id: string | number, parentId: string | number) {
-        const queryOptions: Record<string, any> = {
-            ...this.options,
-            action: 'move',
-            destination: parentId,
-        };
+        return this.requestAction('move', id, parentId);
+    }
+
+    requestAction(action: string, id: string | number, destination: string | number) {
+        const queryOptions: Record<string, any> = {...this.options, action, destination};
 
         const {locale} = this.observableOptions;
         if (locale) {
@@ -505,20 +441,9 @@ export default class ListStore {
         parentId: string | number,
         callback?: ((response: Record<string, any>) => void) | null | undefined
     ) => {
-        const queryOptions: Record<string, any> = {
-            ...this.options,
-            action: 'copy',
-            destination: parentId,
-        };
-
-        const {locale} = this.observableOptions;
-        if (locale) {
-            queryOptions.locale = locale.get();
-        }
-
         this.copying = true;
 
-        return ResourceRequester.post(this.resourceKey, undefined, {...queryOptions, id})
+        return this.requestAction('copy', id, parentId)
             .then(action((response) => {
                 this.copying = false;
                 callback?.(response);
@@ -630,9 +555,7 @@ export default class ListStore {
 
         log.info('List loads "' + this.resourceKey + '" data with the following options:', options);
 
-        if (this.pendingRequest) {
-            this.pendingRequest.abort();
-        }
+        this.pendingRequest?.abort();
 
         this.pendingRequest = this.loadingStrategy.load(
             this.resourceKey,
@@ -646,13 +569,7 @@ export default class ListStore {
             if (this.initialSelectionIds) {
                 this.initialSelectionIds
                     .map((selectionId) => this.findById(selectionId))
-                    .forEach((selectionRow) => {
-                        if (!selectionRow) {
-                            return;
-                        }
-
-                        this.select(selectionRow);
-                    });
+                    .forEach((selectionRow) => selectionRow && this.select(selectionRow));
                 this.initialSelectionIds = undefined;
             }
         })).catch((response) => {
@@ -709,15 +626,11 @@ export default class ListStore {
         this.setActive(undefined);
         this.setActive(id);
 
-        if (this.structureStrategy.activate) {
-            this.structureStrategy.activate(id);
-        }
+        this.structureStrategy.activate?.(id);
     }
 
     @action deactivate(id?: string | null | undefined | number) {
-        if (this.structureStrategy.deactivate) {
-            this.structureStrategy.deactivate(id);
-        }
+        this.structureStrategy.deactivate?.(id);
     }
 
     @action sort(column: string, order: SortOrder) {
@@ -752,7 +665,7 @@ export default class ListStore {
 
     @action select(row: Record<string, any>) {
         // TODO do not hardcode id but use metdata instead
-        if (this.selections.findIndex((item) => item.id === row.id) !== -1) {
+        if (this.selections.some((item) => item.id === row.id)) {
             return;
         }
 
@@ -822,9 +735,6 @@ export default class ListStore {
         this.limitDisposer();
 
         this.activeSettingDisposer();
-
-        if (this.localeDisposer) {
-            this.localeDisposer();
-        }
+        this.localeDisposer?.();
     }
 }

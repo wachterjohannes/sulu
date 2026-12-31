@@ -27,6 +27,7 @@ export default extendableGeneric(function EditLine<T>(props: Props<T>, ...[self]
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value?: string | null | undefined) => {
             const {id, onChange} = self.props;

@@ -190,6 +190,7 @@ const SortableBlockList = extendableGeneric(function SortableBlockList<T extends
             return blockActions;
         },
     },
+    usesHooks: true,
 });
 
 decorate(SortableBlockList, {

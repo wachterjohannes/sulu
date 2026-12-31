@@ -36,6 +36,7 @@ const SocialMediaField = extendable(function SocialMedia(props: Props, self: Soc
         </Field>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleInputChange = (username?: string | null | undefined) => {
             const {index, onUsernameChange} = self.props;

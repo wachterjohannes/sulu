@@ -2,6 +2,7 @@ import React from 'react';
 import {computed, decorate} from 'mobx';
 import {extendable} from '../../../compat/extendable';
 import HeadingComponent from '../../../components/Heading';
+import {getSchemaOption} from './schemaOptions';
 import type {ReactNode} from 'react';
 import type {FieldTypeProps} from '../../../types';
 import type {SchemaOptions} from '../types';
@@ -40,13 +41,7 @@ const Heading = extendable(function Heading(props: Props<undefined>, self: Headi
         },
 
         get icon(): string | undefined {
-            const icon = this.schemaOptions.icon?.value;
-
-            if (icon !== undefined && typeof icon !== 'string') {
-                throw new Error('The "icon" schemaOption of the Heading must be a string or undefined!');
-            }
-
-            return icon;
+            return getSchemaOption(this.schemaOptions, 'icon', 'string');
         },
 
         get label(): string | undefined {

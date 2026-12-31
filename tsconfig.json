@@ -128,11 +128,11 @@
             "sulu-website-bundle": [
                 "./src/Sulu/Bundle/WebsiteBundle/Resources/js"
             ],
+            "@original/es-toolkit/compat": [
+                "./node_modules/es-toolkit/compat"
+            ],
             "@original/mobx": [
                 "./node_modules/mobx/dist/mobx"
-            ],
-            "@original/mobx-react": [
-                "./node_modules/mobx-react/dist/mobxreact"
             ],
             "@original/react": [
                 "./node_modules/@types/react"

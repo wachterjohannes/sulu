@@ -2,6 +2,7 @@ import React from 'react';
 import {computed} from 'mobx';
 import Input from '../../../components/Input';
 import SingleSelect from '../../../components/SingleSelect';
+import assertSet from '../../../services/assertSet';
 import AbstractFieldFilterType from './AbstractFieldFilterType';
 import numberFieldFilterTypeStyles from './numberFieldFilterType.scss';
 
@@ -60,9 +61,7 @@ class NumberFieldFilterType extends AbstractFieldFilterType<NumberFilterValue | 
     }
 
     handleOperatorChange = (operatorValue?: string | null | undefined) => {
-        if (!operatorValue) {
-            throw new Error('The operator cannot be changed to undefined! This should not happen and is likely a bug.');
-        }
+        assertSet(operatorValue, 'operator');
 
         const {onChange} = this;
         onChange({[operatorValue]: this.number});

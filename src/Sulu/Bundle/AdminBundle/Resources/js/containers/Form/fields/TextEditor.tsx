@@ -27,6 +27,7 @@ export default extendable(function TextEditor(props: FieldTypeProps<string | nul
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleFocus = (event: { target: EventTarget }) => {
             const {

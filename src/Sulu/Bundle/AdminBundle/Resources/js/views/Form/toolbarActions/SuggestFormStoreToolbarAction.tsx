@@ -1,5 +1,6 @@
 import {action, computed, observable, when} from 'mobx';
 import React from 'react';
+import {assertRequiredOptions, getRequiredOption} from '../../../services/optionValidator';
 import Dialog from '../../../components/Dialog';
 import Grid from '../../../components/Grid';
 import Button from '../../../components/Button';
@@ -59,19 +60,11 @@ export default class SuggestFormStoreToolbarAction extends AbstractGenerateFormS
             parentResourceStore
         );
 
-        if (!options.suggestionFormKey) {
-            throw new Error('Missing required options: suggestionFormKey');
-        }
+        assertRequiredOptions(options, ['suggestionFormKey']);
     }
 
     @computed get suggestionFormKey() {
-        const {suggestionFormKey} = this.options;
-
-        if (typeof suggestionFormKey !== 'string') {
-            throw new Error('The "suggestionFormKey" option must be a string value!');
-        }
-
-        return suggestionFormKey;
+        return getRequiredOption(this.options, 'suggestionFormKey', 'string');
     }
 
     @computed get insertText() {

@@ -66,3 +66,11 @@ test.each([
         expect(valueNode).toEqual(expectedValueNode);
     });
 });
+
+test('Throw an error and do not call the onChange handler when no operator is chosen', () => {
+    const changeSpy = jest.fn();
+    const numberFieldFilterType = new NumberFieldFilterType(changeSpy, {}, {eq: 8});
+
+    expect(() => numberFieldFilterType.handleOperatorChange(undefined)).toThrow('The operator is not set');
+    expect(changeSpy).not.toHaveBeenCalled();
+});

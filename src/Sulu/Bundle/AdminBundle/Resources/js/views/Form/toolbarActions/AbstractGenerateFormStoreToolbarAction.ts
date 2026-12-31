@@ -1,6 +1,7 @@
 import {action, computed, observable} from 'mobx';
 import jexl from 'jexl';
 import symfonyRouting from 'fos-jsrouting/router';
+import {assertRequiredOptions, getOption, getRequiredOption} from '../../../services/optionValidator';
 import {
     ACCOUNT_LIMIT_MESSAGE_KEYS,
     getAccountLimitContactEmail,
@@ -47,19 +48,14 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
             parentResourceStore
         );
 
-        const requiredOptions = [
+        assertRequiredOptions(options, [
             'icon',
             'route',
             'contentExpressions',
             'dialogKey',
             'dialogTitle',
             'dialogDescription',
-        ];
-
-        const missingOptions = requiredOptions.filter((key) => !options[key]);
-        if (missingOptions.length > 0) {
-            throw new Error(`Missing required options: ${missingOptions.join(', ')}`);
-        }
+        ]);
 
         if (!Array.isArray(options.contentExpressions)) {
             throw new Error('contentExpressions must be an array of objects with get and path properties');
@@ -67,111 +63,43 @@ export default class AbstractGenerateFormStoreToolbarAction extends AbstractForm
     }
 
     @computed get label() {
-        const {label} = this.options;
-
-        if (typeof label !== 'string') {
-            throw new Error('The "label" option must be a string value!');
-        }
-
-        return label;
+        return getRequiredOption(this.options, 'label', 'string');
     }
 
     @computed get icon() {
-        const {icon} = this.options;
-
-        if (typeof icon !== 'string') {
-            throw new Error('The "label" option must be a string value!');
-        }
-
-        return icon;
+        return getRequiredOption(this.options, 'icon', 'string');
     }
 
     @computed get formKey() {
-        const {formKey} = this.options;
-
-        if (undefined === formKey) {
-            return undefined;
-        }
-
-        if (typeof formKey !== 'string') {
-            throw new Error('The "formKey" option must be a string value!');
-        }
-
-        return formKey;
+        return getOption(this.options, 'formKey', 'string');
     }
 
     @computed get dialogCancelText() {
-        const {dialogCancelText} = this.options;
-
-        if (typeof dialogCancelText !== 'string') {
-            throw new Error('The "dialogCancelText" option must be a string value!');
-        }
-
-        return dialogCancelText;
+        return getRequiredOption(this.options, 'dialogCancelText', 'string');
     }
 
     @computed get dialogKey() {
-        const {dialogKey} = this.options;
-
-        if (typeof dialogKey !== 'string') {
-            throw new Error('The "dialogKey" option must be a string value!');
-        }
-
-        return dialogKey;
+        return getRequiredOption(this.options, 'dialogKey', 'string');
     }
 
     @computed get dialogOkText() {
-        const {dialogOkText} = this.options;
-
-        if (typeof dialogOkText !== 'string') {
-            throw new Error('The "dialogOkText" option must be a string value!');
-        }
-
-        return dialogOkText;
+        return getRequiredOption(this.options, 'dialogOkText', 'string');
     }
 
     @computed get dialogTitle() {
-        const {dialogTitle} = this.options;
-
-        if (typeof dialogTitle !== 'string') {
-            throw new Error('The "dialogTitle" option must be a string value!');
-        }
-
-        return dialogTitle;
+        return getRequiredOption(this.options, 'dialogTitle', 'string');
     }
 
     @computed get dialogDescription() {
-        const {dialogDescription} = this.options;
-
-        if (typeof dialogDescription !== 'string') {
-            throw new Error('The "dialogDescription" option must be a string value!');
-        }
-
-        return dialogDescription;
+        return getRequiredOption(this.options, 'dialogDescription', 'string');
     }
 
     @computed get contentExpressions(): Array<{ get: string, path: string, property: string }> {
-        const {contentExpressions} = this.options;
-
-        if (!Array.isArray(contentExpressions)) {
-            throw new Error('The "contentExpressions" option must be an array value!');
-        }
-
-        return ((contentExpressions as any) as Array<{ get: string, path: string, property: string }>);
+        return getRequiredOption(this.options, 'contentExpressions', 'array');
     }
 
     @computed get formMetadataOptionsExpressions(): Array<{ get: string, property: string }> | null | undefined {
-        const {formMetadataOptionsExpressions} = this.options;
-
-        if (undefined === formMetadataOptionsExpressions) {
-            return undefined;
-        }
-
-        if (!Array.isArray(formMetadataOptionsExpressions)) {
-            throw new Error('The "formMetadataOptionsExpressions" option must be an array value!');
-        }
-
-        return ((formMetadataOptionsExpressions as any) as Array<{ get: string, property: string }>);
+        return getOption(this.options, 'formMetadataOptionsExpressions', 'array');
     }
 
     getToolbarItemConfig() {

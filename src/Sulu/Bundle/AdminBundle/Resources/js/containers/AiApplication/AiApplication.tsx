@@ -55,6 +55,7 @@ type Self = {
     canonicalFieldType: (schemaType: string) => 'text_line' | 'text_area' | 'text_editor',
     contentData: Record<string, any> | null | undefined,
     delta: number,
+    closeOverlay: () => void,
     handleGlobalClick: (event: Event) => void,
     handleScrollResize: () => void,
     handleSuluFocus: (event: Event) => void,
@@ -65,6 +66,7 @@ type Self = {
     handleWritingAssistantConfirm: (optimizedText: string) => void,
     handleWritingAssistantOpen: () => void,
     hasFocus: boolean,
+    insertText: (text: string) => void,
     isInsideBlock: (formInspector: FormInspector, schemaPath: string) => boolean,
     isRelevantElement: (element: HTMLElement) => boolean,
     moveCursorToEnd: (element: HTMLInputElement) => void,
@@ -419,36 +421,40 @@ export default extendable(function AiApplication(props: Props, self: Self) {
             }
         };
 
-        self.handleWritingAssistantClose = action(() => {
+        // only one of the two overlays can be open at a time
+        self.closeOverlay = () => {
             self.selectedText = self.selectedComponent.getValue();
             self.writingAssistantOpen = false;
+            self.translateOpen = false;
             self.setFocus(false);
+        };
+
+        self.insertText = (text: string) => {
+            self.selectedComponent.setValue(text);
+
+            if (self.selectedElement instanceof HTMLInputElement) {
+                self.moveCursorToEnd(self.selectedElement);
+            }
+
+            self.writingAssistantOpen = false;
+            self.translateOpen = false;
+            self.setFocus(true);
+        };
+
+        self.handleWritingAssistantClose = action(() => {
+            self.closeOverlay();
         });
 
         self.handleWritingAssistantConfirm = action((optimizedText: string) => {
-            self.selectedComponent.setValue(optimizedText);
-
-            if (self.selectedElement instanceof HTMLInputElement) {
-                self.moveCursorToEnd(self.selectedElement);
-            }
-            self.writingAssistantOpen = false;
-            self.setFocus(true);
+            self.insertText(optimizedText);
         });
 
         self.handleTranslateClose = action(() => {
-            self.selectedText = self.selectedComponent.getValue();
-            self.translateOpen = false;
-            self.setFocus(false);
+            self.closeOverlay();
         });
 
         self.handleTranslateConfirm = action((translatedText: string) => {
-            self.selectedComponent.setValue(translatedText);
-
-            if (self.selectedElement instanceof HTMLInputElement) {
-                self.moveCursorToEnd(self.selectedElement);
-            }
-            self.translateOpen = false;
-            self.setFocus(true);
+            self.insertText(translatedText);
         });
 
         self.handleWritingAssistantOpen = action(() => {

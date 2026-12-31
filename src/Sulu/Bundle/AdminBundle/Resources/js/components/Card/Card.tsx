@@ -24,6 +24,7 @@ export default extendableGeneric(function Card<T extends string | number>(props:
         </section>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleEditClick = () => {
             const {id, onEdit} = self.props;

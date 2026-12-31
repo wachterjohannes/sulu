@@ -4,6 +4,7 @@ import {extendable} from '../../../compat/extendable';
 import CardCollectionComponent from '../../../components/CardCollection';
 import Overlay from '../../../components/Overlay';
 import Form, {memoryFormStoreFactory} from '../../../containers/Form';
+import assertSet from '../../../services/assertSet';
 import {translate} from '../../../utils/Translator';
 import cardCollectionStyles from './cardCollection.scss';
 import type {FormStoreInterface} from '../../../containers/Form';
@@ -93,9 +94,7 @@ const CardCollection = extendable(function CardCollection(
                 value,
             } = self.props;
 
-            if (!value) {
-                throw new Error('The index to edit does not exists. This should not happen and is likely a bug.');
-            }
+            assertSet(value, 'value to edit');
 
             self.overlayIndex = index;
             self.formStore = memoryFormStoreFactory.createFromSchema(schema, jsonSchema, toJS(value[index]));
@@ -104,9 +103,7 @@ const CardCollection = extendable(function CardCollection(
         self.handleRemove = action((index: number) => {
             const {onChange, value} = self.props;
 
-            if (!value) {
-                throw new Error('The index to remove does not exists. This should not happen and is likely a bug.');
-            }
+            assertSet(value, 'value to remove');
 
             onChange(value.filter((element, elementIndex) => elementIndex !== index));
         });
@@ -116,13 +113,7 @@ const CardCollection = extendable(function CardCollection(
         });
 
         self.handleConfirm = () => {
-            if (!self.formRef) {
-                throw new Error(
-                    'The reference to the form does not exist, although the overlay was confirmed.'
-                    + ' This should not happen and is likely a bug.'
-                );
-            }
-
+            assertSet(self.formRef, 'form reference');
             self.formRef.submit();
         };
 
@@ -130,12 +121,7 @@ const CardCollection = extendable(function CardCollection(
             const {onChange, onFinish, value} = self.props;
             const {formStore} = self;
 
-            if (!formStore) {
-                throw new Error(
-                    'The formStore does not exist, although it was submitted. '
-                    + 'This should nto happen and is likely a bug.'
-                );
-            }
+            assertSet(formStore, 'formStore');
 
             if (value === null || value === undefined) {
                 onChange([formStore.data]);

@@ -432,3 +432,9 @@ test('Should log warnings for deprecated options', () => {
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('The "minSize" option is deprecated'));
     expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('The "maxSize" option is deprecated'));
 });
+
+test('Should keep null as value of the deprecated errorCodeMapping option', () => {
+    expect(createUploadToolbarAction({errorCodeMapping: null}).errorCodeMapping).toEqual(null);
+    expect(createUploadToolbarAction({}).errorCodeMapping).toEqual({});
+    expect(() => createUploadToolbarAction({errorCodeMapping: 'test'}).errorCodeMapping).toThrow(/"errorCodeMapping"/);
+});

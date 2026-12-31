@@ -17,4 +17,6 @@ export default extendable(function Hint({icon, title}: Props) {
             {title}
         </div>
     );
+}, {
+    alwaysRenders: true,
 });

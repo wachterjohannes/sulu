@@ -16,4 +16,6 @@ export default extendable(function Phone(props: FieldTypeProps<string | null | u
             value={value}
         />
     );
+}, {
+    alwaysRenders: true,
 });

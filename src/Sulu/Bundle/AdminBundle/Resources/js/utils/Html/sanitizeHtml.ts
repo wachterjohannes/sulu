@@ -8,12 +8,13 @@ const addClosedElements = (tags: string, elements: string) => {
 };
 
 addClosedElements(
-    'p address article aside blockquote details div dl fieldset figcaption figure footer form header hr main nav ol pre '
-    + 'section table ul',
+    'p address article aside blockquote details div dl fieldset figcaption figure footer form header hr main nav ol '
+    + 'pre section table ul',
     'p'
 );
 addClosedElements('h1 h2 h3 h4 h5 h6', 'h1 h2 h3 h4 h5 h6 p');
-addClosedElements('select input output button datalist textarea', 'input option optgroup select button datalist textarea');
+addClosedElements('select input output button datalist textarea',
+    'input option optgroup select button datalist textarea');
 addClosedElements('optgroup', 'optgroup option');
 addClosedElements('tr', 'tr th td');
 addClosedElements('td', 'thead th td');
@@ -47,8 +48,8 @@ function decodeEntities(text: string): string {
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
- * Returns HTML that contains only the allowed tags without any attributes. All other tags are escaped including the tags
- * inside of them, so that they are visible as text. Comments are removed.
+ * Returns HTML that contains only the allowed tags without any attributes. All other tags are escaped including the
+ * tags inside of them, so that they are visible as text. Comments are removed.
  */
 export default function sanitizeHtml(html: string, allowedTags: Array<string>): string {
     const elements: Array<string> = [];

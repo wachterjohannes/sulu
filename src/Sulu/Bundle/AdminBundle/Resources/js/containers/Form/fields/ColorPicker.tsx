@@ -16,4 +16,6 @@ export default extendable(function ColorPicker(props: FieldTypeProps<string | nu
             value={value}
         />
     );
+}, {
+    alwaysRenders: true,
 });

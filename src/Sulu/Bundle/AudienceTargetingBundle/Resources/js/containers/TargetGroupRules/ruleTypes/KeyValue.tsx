@@ -19,6 +19,7 @@ export default extendable(function KeyValue({options, value}: RuleTypeProps, sel
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleParameterChange = (parameter) => {
             const {onChange, options} = self.props;

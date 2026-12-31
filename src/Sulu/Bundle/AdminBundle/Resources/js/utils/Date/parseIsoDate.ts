@@ -4,7 +4,8 @@ const isoRegExp = new RegExp(
 );
 
 /**
- * Parses calendar dates in the ISO 8601 format, without a time zone they are local dates. Returns undefined for everything
+ * Parses calendar dates in the ISO 8601 format, without a time zone they are local dates. Returns undefined for
+ * everything
  * else.
  */
 export default function parseIsoDate(value: any): Date | undefined {

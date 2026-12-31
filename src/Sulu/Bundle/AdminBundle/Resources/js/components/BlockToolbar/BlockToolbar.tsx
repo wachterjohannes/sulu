@@ -88,6 +88,7 @@ export default extendable(function BlockToolbar(props: Props, self) {
         </section>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         actions: [],
         allSelected: false,

@@ -87,20 +87,25 @@ test('Computed values and autoruns should see new props before the component is 
 });
 
 test('Observer classes and functions reading the props of another component should follow them', () => {
-    let instance: any;
+    const parent = React.createRef<any>();
     const store = observable({visible: false});
-    const Other = observer(() => <i>{store.visible && instance.props.title}</i>);
+    const Other = observer(function Other() {
+        return <i>{store.visible && parent.current.props.title}</i>;
+    });
     @observer
     class OtherClass extends React.Component {
         render() {
-            return <b>{store.visible && instance.props.title}</b>;
+            return <b>{store.visible && parent.current.props.title}</b>;
         }
     }
     const Parent: any = createComponents().Parent;
-    const setInstance = (value: any) => {
-        instance = value;
-    };
-    const App = ({title}: {title: string}) => <><Other /><Parent ref={setInstance} title={title} /><OtherClass /></>;
+    const App = ({title}: {title: string}) => (
+        <>
+            <Other />
+            <Parent ref={parent} title={title} />
+            <OtherClass />
+        </>
+    );
 
     const {container, rerender} = render(<App title="a" />);
     act(() => {
@@ -114,7 +119,7 @@ test('Observer classes and functions reading the props of another component shou
 
 test('An open ArrowMenu should show changed children without a warning of React', () => {
     const renderMenu = (label: string) => (
-        <ArrowMenu anchorElement={<button>Open</button>} open={true}>
+        <ArrowMenu anchorElement={<button type="button">Open</button>} open={true}>
             <ArrowMenu.Section title="Section">
                 <ArrowMenu.Action onClick={jest.fn()}>{label}</ArrowMenu.Action>
             </ArrowMenu.Section>

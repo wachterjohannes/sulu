@@ -46,6 +46,7 @@ const TwoFactorMethodButton = extendable(function TwoFactorMethodButton(props: P
         </button>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleClick = () => {
             const {method, onClick} = self.props;

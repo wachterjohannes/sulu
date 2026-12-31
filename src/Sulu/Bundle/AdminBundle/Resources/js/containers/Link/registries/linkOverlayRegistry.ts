@@ -26,19 +26,17 @@ class linkOverlayRegistry {
     }
 
     getOverlay(type: string): ComponentType<LinkTypeOverlayProps> {
-        if (this.overlays[type]) {
-            return this.overlays[type];
+        const overlay = this.overlays[type] || this.overlays.default;
+
+        if (!overlay) {
+            throw new Error(
+                'There is no overlay for an link type with the key "' + type +
+                '" registered and no default overlay is set.' +
+                '\n\nRegistered keys: ' + Object.keys(this.overlays).sort().join(', ')
+            );
         }
 
-        if (this.overlays['default']) {
-            return this.overlays['default'];
-        }
-
-        throw new Error(
-            'There is no overlay for an link type with the key "' + type +
-            '" registered and no default overlay is set.' +
-            '\n\nRegistered keys: ' + Object.keys(this.overlays).sort().join(', ')
-        );
+        return overlay;
     }
 }
 

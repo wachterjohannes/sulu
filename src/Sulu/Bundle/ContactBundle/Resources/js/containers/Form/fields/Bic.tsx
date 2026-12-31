@@ -21,4 +21,6 @@ export default extendable(function Bic({
             value={value}
         />
     );
+}, {
+    alwaysRenders: true,
 });

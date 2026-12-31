@@ -4,6 +4,7 @@ import {extendable} from '../../compat/extendable';
 import Dialog from '../../components/Dialog';
 import Form from '../../components/Form';
 import SingleSelect from '../../components/SingleSelect';
+import {assertType} from '../../services/optionValidator';
 import {translate} from '../../utils/Translator';
 import type {SchemaType} from './types';
 
@@ -63,9 +64,7 @@ const MissingTypeDialog = extendable(function MissingTypeDialog(props: Props, se
         };
 
         self.handleTypeChange = action((type: string | number) => {
-            if (typeof type !== 'string') {
-                throw new Error('Only strings are accepted as types! This should not happen and is likely a bug.');
-            }
+            assertType('selected type', type, 'string');
 
             self.selectedType = type;
         });

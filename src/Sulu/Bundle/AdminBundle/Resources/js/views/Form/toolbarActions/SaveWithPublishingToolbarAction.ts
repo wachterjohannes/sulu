@@ -1,5 +1,6 @@
 import jexl from 'jexl';
 import log from 'loglevel';
+import {replaceDeprecatedOption} from '../../../services/optionValidator';
 import {translate} from '../../../utils/Translator';
 import {ResourceFormStore} from '../../../containers/Form';
 import ResourceStore from '../../../stores/ResourceStore';
@@ -18,41 +19,13 @@ export default class SaveWithPublishingToolbarAction extends AbstractFormToolbar
         options: {[key: string]: unknown},
         parentResourceStore: ResourceStore
     ) {
-        const {
-            publish_display_condition: publishDisplayCondition,
-            save_display_condition: saveDisplayCondition,
-            publish_visible_condition: publishVisibleCondition,
-            save_visible_condition: saveVisibleCondition,
-        } = options;
-
         log.warn(
             'The "SaveWithPublishingToolbarAction" is deprecated since 2.3 and will be removed. ' +
             'Use a "DropdownToolbarAction" with a "SaveToolbarAction" and "PublishToolbarAction" instead.'
         );
 
-        if (publishDisplayCondition) {
-            // @deprecated
-            log.warn(
-                'The "publish_display_condition" option is deprecated since version 2.0 and will be removed. ' +
-                'Use the "publish_visible_condition" option instead.'
-            );
-
-            if (!publishVisibleCondition) {
-                options.publish_visible_condition = publishDisplayCondition;
-            }
-        }
-
-        if (saveDisplayCondition) {
-            // @deprecated
-            log.warn(
-                'The "save_display_condition" option is deprecated since version 2.0 and will be removed. ' +
-                'Use the "save_visible_condition" option instead.'
-            );
-
-            if (!saveVisibleCondition) {
-                options.save_visible_condition = saveDisplayCondition;
-            }
-        }
+        replaceDeprecatedOption(options, 'publish_display_condition', 'publish_visible_condition');
+        replaceDeprecatedOption(options, 'save_display_condition', 'save_visible_condition');
 
         super(resourceFormStore, form, router, locales, options, parentResourceStore);
     }

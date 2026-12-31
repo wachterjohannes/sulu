@@ -15,6 +15,7 @@ export default extendable(function PasswordConfirmation(
 
     return <PasswordConfirmationComponent disabled={!!disabled} onChange={self.handleChange} valid={!error} />;
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value?: string | null | undefined) => {
             const {onFinish, onChange} = self.props;

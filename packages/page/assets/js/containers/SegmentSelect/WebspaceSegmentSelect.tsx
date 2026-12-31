@@ -47,6 +47,7 @@ export default extendable(function WebspaceSegmentSelect({
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleSelectChange = (value) => {
             const {onChange, webspace} = self.props;

@@ -8,6 +8,8 @@ const Search = extendable(function Search({router}: ViewProps) {
     return (
         <SearchContainer router={router} />
     );
+}, {
+    alwaysRenders: true,
 });
 
 export default withToolbar(Search, function() {

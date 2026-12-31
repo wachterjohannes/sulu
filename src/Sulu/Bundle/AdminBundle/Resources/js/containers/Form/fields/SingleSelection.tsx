@@ -1,16 +1,24 @@
 import React from 'react';
-import {computed, decorate, isArrayLike, observable, reaction, toJS} from 'mobx';
+import {computed, decorate, observable, reaction} from 'mobx';
 import log from 'loglevel';
-import jsonpointer from 'json-pointer';
-import equals from 'fast-deep-equal';
 import {extendable} from '../../../compat/extendable';
 import ResourceSingleSelect from '../../../containers/ResourceSingleSelect';
 import SingleAutoComplete from '../../../containers/SingleAutoComplete';
 import SingleSelectionContainer from '../../../containers/SingleSelection';
-import userStore from '../../../stores/userStore';
+import assertSet from '../../../services/assertSet';
+import {assertOptionType, getRequiredOption} from '../../../services/optionValidator';
 import {translate} from '../../../utils/Translator';
-import FormInspector from '../FormInspector';
 import SingleSelectionStore from '../../../stores/SingleSelectionStore';
+import {getSchemaOption} from './schemaOptions';
+import {
+    buildRequestOptions,
+    getListOptions,
+    getLocale,
+    getSelectionType,
+    initializeRequestOptions,
+    navigateToItem,
+} from './selectionOptions';
+import type FormInspector from '../FormInspector';
 import type {SchemaOption} from '../types';
 import type {FieldTypeProps} from '../../../types';
 import type {IObservableValue} from 'mobx';
@@ -57,13 +65,7 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
 }, {
     setup(self) {
         self.handleAutoCompleteSelectionChange = (selectedItem?: Record<string, any> | null | undefined) => {
-            if (!self.autoCompleteSelectionStore) {
-                throw new Error(
-                    'The SelectionStore has not been initialized! This should not happen and is likely a bug.'
-                );
-            }
-
-            if (self.autoCompleteSelectionStore.loading) {
+            if (self.autoCompleteSelectionStore!.loading) {
                 return;
             }
 
@@ -80,24 +82,7 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
         };
 
         self.handleItemClick = (itemId: Value, item?: Record<string, any> | null | undefined) => {
-            const {router} = self.props;
-
-            const {resultToView, viewName} = self;
-
-            if (!router) {
-                return;
-            }
-
-            router.navigate(
-                viewName,
-                Object.keys(resultToView).reduce<Record<string, unknown>>((parameters, resultPath) => {
-                    parameters[resultToView[resultPath]] = jsonpointer.get(
-                        item as Record<string, any>,
-                        '/' + resultPath
-                    );
-                    return parameters;
-                }, {})
-            );
+            navigateToItem(self.props.router, self.viewName, self.resultToView, item);
         };
 
         if (self.type !== 'list_overlay' && self.type !== 'single_select' && self.type !== 'auto_complete') {
@@ -111,55 +96,13 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
             fieldTypeOptions: {
                 resource_key: resourceKey,
             },
-            formInspector,
-            schemaOptions: {
-                request_parameters: {
-                    value: unvalidatedRequestParameters = [],
-                } = {},
-                resource_store_properties_to_request: {
-                    value: unvalidatedResourceStorePropertiesToRequest = [],
-                } = {},
-            },
         } = self.props;
 
         if (!resourceKey) {
             throw new Error('The selection field needs a "resource_key" option to work properly');
         }
 
-        if (!isArrayLike(unvalidatedRequestParameters)) {
-            throw new Error('The "request_parameters" schemaOption must be an array!');
-        }
-        const requestParameters = unvalidatedRequestParameters;
-
-        if (!isArrayLike(unvalidatedResourceStorePropertiesToRequest)) {
-            throw new Error('The "resource_store_properties_to_request" schemaOption must be an array!');
-        }
-        const resourceStorePropertiesToRequest = unvalidatedResourceStorePropertiesToRequest;
-
-        self.requestOptions = self.buildRequestOptions(
-            requestParameters,
-            resourceStorePropertiesToRequest,
-            formInspector
-        );
-
-        // update requestOptions observable if one of the "resource_store_properties_to_request" properties is changed
-        formInspector.addFinishFieldHandler((dataPath) => {
-            const observedDataPaths = resourceStorePropertiesToRequest.map((property) => {
-                return typeof property.value === 'string' ? '/' + property.value : '/' + property.name;
-            });
-
-            if (observedDataPaths.includes(dataPath)) {
-                const newRequestOptions = self.buildRequestOptions(
-                    requestParameters,
-                    resourceStorePropertiesToRequest,
-                    formInspector
-                );
-
-                if (!equals(self.requestOptions, newRequestOptions)) {
-                    self.requestOptions = newRequestOptions;
-                }
-            }
-        });
+        initializeRequestOptions(self);
 
         if (self.type === 'auto_complete') {
             self.autoCompleteSelectionStore = new SingleSelectionStore(
@@ -178,60 +121,23 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
         requestOptions: undefined,
 
         componentWillUnmount() {
-            if (this.changeAutoCompleteSelectionDisposer) {
-                this.changeAutoCompleteSelectionDisposer();
-            }
+            this.changeAutoCompleteSelectionDisposer?.();
         },
 
-        buildRequestOptions(
-            requestParameters: Array<SchemaOption>,
-            resourceStorePropertiesToRequest: Array<SchemaOption>,
-            formInspector: FormInspector
-        ) {
-            const requestOptions: Record<string, unknown> = {};
-
-            requestParameters.forEach((parameter) => {
-                requestOptions[parameter.name] = parameter.value;
-            });
-
-            resourceStorePropertiesToRequest.forEach((propertyToRequest) => {
-                const {name: parameterName, value: propertyName} = propertyToRequest;
-                const propertyPath = typeof propertyName === 'string' ? propertyName : parameterName;
-                requestOptions[parameterName] = toJS(formInspector.getValueByPath('/' + propertyPath));
-            });
-
-            return requestOptions;
-        },
+        buildRequestOptions,
 
         get value(): Value {
             return this.props.value;
         },
 
         get type(): string {
-            const defaultType = this.props.fieldTypeOptions.default_type;
-            if (typeof defaultType !== 'string') {
-                throw new Error('The "default_type" field-type option must be a string!');
-            }
-
-            const {schemaOptions} = this.props;
-
-            const {
-                type: {
-                    value: type = defaultType,
-                } = {},
-            } = schemaOptions;
-
-            if (typeof type !== 'string') {
-                throw new Error('The "type" schema option must be a string!');
-            }
-
-            return type;
+            return getSelectionType(this.props);
         },
 
         get locale(): IObservableValue<string> {
             const {formInspector} = this.props;
 
-            return formInspector.locale ? formInspector.locale : observable.box(userStore.contentLocale);
+            return getLocale(formInspector);
         },
 
         get viewName(): string {
@@ -276,84 +182,24 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                         },
                     },
                 },
-                schemaOptions: {
-                    form_options_to_list_options: {
-                        value: unvalidatedFormOptionsToListOptions = [],
-                    } = {},
-                    item_disabled_condition: {
-                        value: itemDisabledCondition,
-                    } = {},
-                    allow_deselect_for_disabled_items: {
-                        value: allowDeselectForDisabledItems = true,
-                    } = {},
-                    types: {
-                        value: types,
-                    } = {},
-                    templateKeys: {
-                        value: templateKeys,
-                    } = {},
-                    groups: {
-                        value: groups,
-                    } = {},
-                } = {},
+                schemaOptions,
             } = this.props;
 
-            if (types !== undefined && typeof types !== 'string') {
-                throw new Error('The "types" schema option must be a string if given!');
-            }
+            assertOptionType('detail_options', typeDetailOptions || undefined, 'object');
 
-            if (templateKeys !== undefined && typeof templateKeys !== 'string') {
-                throw new Error('The "templateKeys" schema option must be a string if given!');
-            }
-
-            if (groups !== undefined && typeof groups !== 'string') {
-                throw new Error('The "groups" schema option must be a string if given!');
-            }
-
-            if (itemDisabledCondition !== undefined && typeof itemDisabledCondition !== 'string') {
-                throw new Error('The "item_disabled_condition" schema option must be a string if given!');
-            }
-
-            if (allowDeselectForDisabledItems !== undefined && typeof allowDeselectForDisabledItems !== 'boolean') {
-                throw new Error('The "allow_deselect_for_disabled_items" schema option must be a boolean if given!');
-            }
-
-            if (!isArrayLike(unvalidatedFormOptionsToListOptions)) {
-                throw new Error('The "form_options_to_list_options" option has to be an array if defined!');
-            }
-            const formOptionsToListOptions = unvalidatedFormOptionsToListOptions;
-
-            if (typeDetailOptions && typeof typeDetailOptions !== 'object') {
-                throw new Error('The "detail_options" option has to be an array if defined!');
-            }
-
-            const formListOptions = formOptionsToListOptions.reduce<Record<string, unknown>>((
-                currentOptions,
-                formOption
-            ) => {
-                if (!formOption.name) {
+            const formListOptions: Record<string, unknown> = {};
+            for (const {name} of getSchemaOption(schemaOptions, 'form_options_to_list_options', 'array') || []) {
+                if (!name) {
                     throw new Error('All options set in "form_options_to_list_options" must define name!');
                 }
-                currentOptions[formOption.name] = formInspector.options[formOption.name];
 
-                return currentOptions;
-            }, {});
-
-            const typeOptions: Record<string, unknown> = {};
-            if (types) {
-                typeOptions.types = types;
-            }
-            if (templateKeys) {
-                typeOptions.templateKeys = templateKeys;
-            }
-            if (groups) {
-                typeOptions.groups = groups;
+                formListOptions[name] = formInspector.options[name];
             }
 
             const listOptions = {
                 ...this.requestOptions,
                 ...formListOptions,
-                ...typeOptions,
+                ...getListOptions(schemaOptions),
             };
 
             const detailOptions = {
@@ -364,7 +210,9 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
             return (
                 <SingleSelectionContainer
                     adapter={adapter}
-                    allowDeselectForDisabledItems={!!allowDeselectForDisabledItems}
+                    allowDeselectForDisabledItems={
+                        getSchemaOption(schemaOptions, 'allow_deselect_for_disabled_items', 'boolean') ?? true
+                    }
                     detailOptions={detailOptions}
                     disabled={!!disabled}
                     disabledIds={resourceKey === formInspector.resourceKey && formInspector.id
@@ -374,7 +222,7 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                     displayProperties={displayProperties}
                     emptyText={translate(emptyText)}
                     icon={icon}
-                    itemDisabledCondition={itemDisabledCondition}
+                    itemDisabledCondition={getSchemaOption(schemaOptions, 'item_disabled_condition', 'string')}
                     listKey={listKey || resourceKey}
                     listOptions={listOptions}
                     locale={this.locale}
@@ -393,11 +241,7 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                 fieldTypeOptions: {
                     resource_key: resourceKey,
                     types: {
-                        single_select: {
-                            display_property: displayProperty,
-                            id_property: idProperty,
-                            overlay_title: overlayTitle,
-                        } = {},
+                        single_select: options = {},
                     },
                 },
                 schemaOptions: {
@@ -407,22 +251,14 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                 } = {},
             } = this.props;
 
-            if (typeof displayProperty !== 'string') {
-                throw new Error('The "display_property" field-type option must be a string!');
-            }
-
-            if (typeof idProperty !== 'string') {
-                throw new Error('The "id_property" field-type option must be a string!');
-            }
-
             return (
                 <ResourceSingleSelect
                     disabled={!!disabled}
-                    displayProperty={displayProperty}
+                    displayProperty={getRequiredOption(options, 'display_property', 'string')}
                     editable={!!editable}
-                    idProperty={idProperty}
+                    idProperty={getRequiredOption(options, 'id_property', 'string')}
                     onChange={this.handleChange}
-                    overlayTitle={translate(overlayTitle)}
+                    overlayTitle={translate(options.overlay_title)}
                     resourceKey={resourceKey}
                     value={this.value}
                 />
@@ -435,11 +271,7 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                 dataPath,
                 fieldTypeOptions,
                 formInspector,
-                schemaOptions: {
-                    data_path_to_auto_complete: {
-                        value: unvalidatedDataPathToAutoComplete = [],
-                    } = {},
-                },
+                schemaOptions,
             } = this.props;
 
             if (!fieldTypeOptions.types.auto_complete) {
@@ -457,10 +289,7 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                 },
             } = fieldTypeOptions;
 
-            if (!isArrayLike(unvalidatedDataPathToAutoComplete)) {
-                throw new Error('The "data_path_to_auto_complete" schemaOption must be an array!');
-            }
-            const dataPathToAutoComplete = unvalidatedDataPathToAutoComplete;
+            const dataPathToAutoComplete = getSchemaOption(schemaOptions, 'data_path_to_auto_complete', 'array') || [];
 
             if (dataPathToAutoComplete.length > 0 ){
                 // @deprecated
@@ -470,26 +299,12 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                 );
             }
 
-            const options = {
-                ...dataPathToAutoComplete.reduce<Record<string, unknown>>((options, schemaEntry) => {
-                    const {name, value} = schemaEntry;
-                    if (typeof name !== 'string' || typeof value !== 'string') {
-                        throw new Error(
-                            'An entry of the "data_path_to_auto_complete" schemaOption must provide strings for ' +
-                            'their name and value'
-                        );
-                    }
+            assertSet(this.autoCompleteSelectionStore, 'autoCompleteSelectionStore');
 
-                    options[value] = formInspector.getValueByPath('/' + name);
-
-                    return options;
-                }, {}),
-                ...this.requestOptions,
-            };
-
-            if (!this.autoCompleteSelectionStore) {
-                throw new Error(
-                    'The SelectionStore has not been initialized! This should not happen and is likely a bug.'
+            const dataPathOptions: Record<string, unknown> = {};
+            for (const entry of dataPathToAutoComplete) {
+                dataPathOptions[getRequiredOption(entry, 'value', 'string')] = formInspector.getValueByPath(
+                    '/' + getRequiredOption(entry, 'name', 'string')
                 );
             }
 
@@ -498,7 +313,7 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                     disabled={!!disabled}
                     displayProperty={displayProperty}
                     id={dataPath}
-                    options={options}
+                    options={{...dataPathOptions, ...this.requestOptions}}
                     searchProperties={searchProperties}
                     selectionStore={this.autoCompleteSelectionStore}
                 />

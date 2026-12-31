@@ -10,4 +10,6 @@ type Props = {
 
 export default extendable(function GhostIndicator({className, locale}: Props) {
     return <span className={classNames(ghostIndicatorStyles.ghostIndicator, className)}>{locale}</span>;
+}, {
+    alwaysRenders: true,
 });

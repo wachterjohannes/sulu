@@ -1,24 +1,19 @@
 import jexl from 'jexl';
+import {assertOptionType, getOption} from '../../../services/optionValidator';
 import {translate} from '../../../utils/Translator';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
 
 export default class SaveToolbarAction extends AbstractFormToolbarAction {
     getToolbarItemConfig() {
         const {
-            label = 'sulu_admin.save',
             visible_condition: visibleCondition,
             options: submitOptions,
         } = this.options;
 
         const {dirty, saving} = this.resourceFormStore;
 
-        if (typeof label !== 'string') {
-            throw new Error('The "label" option must be a string!');
-        }
-
-        if (submitOptions && typeof submitOptions !== 'object') {
-            throw new Error('The "options" option must be an object!');
-        }
+        const label = getOption(this.options, 'label', 'string') ?? 'sulu_admin.save';
+        assertOptionType('options', submitOptions || undefined, 'object');
 
         const visibleConditionFulfilled = !visibleCondition || jexl.evalSync(visibleCondition, this.conditionData);
 

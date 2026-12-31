@@ -272,7 +272,7 @@
             }
         },
         {
-            "files": ["babel.config.js", "webpack.config.js"],
+            "files": ["babel*.js", "webpack*.js"],
             "env": {
                 "node": true
             }

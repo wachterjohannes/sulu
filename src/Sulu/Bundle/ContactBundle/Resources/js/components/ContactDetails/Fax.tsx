@@ -36,6 +36,7 @@ const FaxField = extendable(function Fax(props: Props, self: FaxSelf): ReactNode
         </Field>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleFaxChange = (fax?: string | null | undefined) => {
             const {index, onFaxChange} = self.props;

@@ -1,7 +1,8 @@
 import React from 'react';
-import {computed, decorate, isArrayLike} from 'mobx';
+import {computed, decorate} from 'mobx';
 import {extendable} from '../../../compat/extendable';
 import MultiSelectComponent from '../../../components/MultiSelect';
+import {assertOptionType, assertType, getRequiredOption} from '../../../services/optionValidator';
 import type {FieldTypeProps} from '../../../types';
 import type {IObservableArray} from 'mobx';
 
@@ -31,6 +32,7 @@ const Select = extendable(function Select(props: Props, self: SelectSelf) {
         </MultiSelectComponent>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value: Array<string | number>) => {
             const {onChange, onFinish} = self.props;
@@ -44,41 +46,24 @@ const Select = extendable(function Select(props: Props, self: SelectSelf) {
 
         const {onChange, schemaOptions, value} = self.props;
 
-        const {
-            default_values: {
-                value: defaultOptions,
-            } = {},
-        } = schemaOptions;
+        const defaultOptions = schemaOptions.default_values?.value ?? undefined;
+        assertOptionType('default_values', defaultOptions, 'array');
 
-        if (defaultOptions === undefined || defaultOptions === null) {
-            return;
-        }
-
-        if (!isArrayLike(defaultOptions)) {
-            throw new Error('The "default_values" schema option must be an array!');
-        }
-
-        const defaultValues = defaultOptions.map(({name: defaultValue}) => {
-            if (typeof defaultValue !== 'number' && typeof defaultValue !== 'string') {
-                throw new Error('A single schema option of "default_values" must be a string or number');
+        const defaultValues = defaultOptions?.map(({name}) => {
+            if (typeof name !== 'number') {
+                assertType('name of an entry in the "default_values" option', name, 'string');
             }
 
-            return defaultValue;
+            return name;
         });
 
-        if (value === undefined) {
+        if (value === undefined && defaultValues) {
             onChange(defaultValues, {isDefaultValue: true});
         }
     },
     methods: {
         get values(): Array<any> | IObservableArray<any> {
-            const {values} = this.props.schemaOptions;
-
-            if (!values || !isArrayLike(values.value)) {
-                throw new Error('The "values" option has to be set for the Select FieldType');
-            }
-
-            return values.value;
+            return getRequiredOption({values: this.props.schemaOptions.values?.value}, 'values', 'array');
         },
     },
 });

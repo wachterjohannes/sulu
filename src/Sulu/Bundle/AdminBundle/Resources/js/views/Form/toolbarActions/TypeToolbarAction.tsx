@@ -1,6 +1,7 @@
 import jexl from 'jexl';
 import React from 'react';
 import {observable, action} from 'mobx';
+import {getOption} from '../../../services/optionValidator';
 import Dialog from '../../../components/Dialog';
 import {translate} from '../../../utils';
 import AbstractFormToolbarAction from './AbstractFormToolbarAction';
@@ -18,12 +19,9 @@ export default class TypeToolbarAction extends AbstractFormToolbarAction {
 
         const {
             disabled_condition: disabledCondition,
-            sort_by: sortBy,
         } = this.options;
 
-        if (sortBy !== undefined && typeof sortBy !== 'string') {
-            throw new Error('The "sort_by" option must be a string if given!');
-        }
+        const sortBy = getOption(this.options, 'sort_by', 'string');
 
         const isDisabled = disabledCondition ? jexl.evalSync(disabledCondition, this.conditionData) : false;
 

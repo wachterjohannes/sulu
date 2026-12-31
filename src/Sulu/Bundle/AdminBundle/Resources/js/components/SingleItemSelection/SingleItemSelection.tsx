@@ -99,6 +99,7 @@ export default extendableGeneric(function SingleItemSelection<T extends string |
         </div>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         allowRemoveWhileItemDisabled: false,
         disabled: false,

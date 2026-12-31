@@ -1,3 +1,4 @@
+import {assertType, getOption} from '../../../services/optionValidator';
 import AbstractListItemAction from './AbstractListItemAction';
 import type {ItemActionConfig} from '../../../containers/List/types';
 
@@ -9,30 +10,14 @@ export default class DetailLinkItemAction extends AbstractListItemAction {
     };
 
     getItemActionConfig(item?: Record<string, any> | null | undefined): ItemActionConfig {
-        const {
-            icon = 'su-eye',
-            resource_key_property: resourceKeyProperty = 'resourceKey',
-            resource_id_property: resourceIdProperty = 'resourceId',
-            resource_view_attributes_property: resourceViewAttributesProperty = 'resourceViewAttributes',
-        } = this.options;
-
-        if (typeof icon !== 'string') {
-            throw new Error('The "icon" option cannot be null and must contain a string value!');
-        }
-
-        if (typeof resourceKeyProperty !== 'string') {
-            throw new Error('The "resource_key_property" option cannot be null and must contain a string value!');
-        }
-
-        if (typeof resourceIdProperty !== 'string') {
-            throw new Error('The "resource_id_property" option cannot be null and must contain a string value!');
-        }
-
-        if (typeof resourceViewAttributesProperty !== 'string') {
-            throw new Error(
-                'The "resource_view_attributes_property" option cannot be null and must contain a string value!'
-            );
-        }
+        const icon = getOption(this.options, 'icon', 'string') ?? 'su-eye';
+        const resourceKeyProperty = getOption(this.options, 'resource_key_property', 'string') ?? 'resourceKey';
+        const resourceIdProperty = getOption(this.options, 'resource_id_property', 'string') ?? 'resourceId';
+        const resourceViewAttributesProperty = getOption(
+            this.options,
+            'resource_view_attributes_property',
+            'string'
+        ) ?? 'resourceViewAttributes';
 
         const resourceKey = item ? item[resourceKeyProperty] : null;
         const resourceId = item ? item[resourceIdProperty] : null;
@@ -40,21 +25,23 @@ export default class DetailLinkItemAction extends AbstractListItemAction {
             ? item[resourceViewAttributesProperty]
             : {};
 
-        if (resourceKey && typeof resourceKey !== 'string') {
-            throw new Error('The value of the property given via "resource_key_property" must have a string value!');
+        const describe = (property: string, option: string) => (
+            'value of the "' + property + '" property given via "' + option + '"'
+        );
+
+        if (resourceKey) {
+            assertType(describe(resourceKeyProperty, 'resource_key_property'), resourceKey, 'string');
         }
 
-        if (resourceId && (typeof resourceId !== 'string' && typeof resourceId !== 'number')) {
-            throw new Error(
-                'The value of the property given via "resource_id_property" must have a string or number value!'
-            );
+        if (resourceId && typeof resourceId !== 'number') {
+            assertType(describe(resourceIdProperty, 'resource_id_property'), resourceId, 'string');
         }
 
-        if (typeof resourceViewAttributes !== 'object') {
-            throw new Error(
-                'The value of the property given via "resource_view_attributes_property" must have a object value!'
-            );
-        }
+        assertType(
+            describe(resourceViewAttributesProperty, 'resource_view_attributes_property'),
+            resourceViewAttributes,
+            'object'
+        );
 
         return {
             icon,

@@ -5,6 +5,7 @@ import React, {Fragment} from 'react';
 import {action, computed, decorate, observable, toJS} from 'mobx';
 import {extendable} from '../../compat/extendable';
 import BlockCollection from '../../components/BlockCollection';
+import assertSet from '../../services/assertSet';
 import {translate} from '../../utils/Translator';
 import {memoryFormStoreFactory, parentConditionDataProvider} from '../Form';
 import FormOverlay from '../FormOverlay';
@@ -14,7 +15,16 @@ import {getDifference} from '../../utils/DifferenceCalculator';
 import blockIdGenerator from '../../services/blockIdGenerator';
 import blockPreviewTransformerRegistry from './registries/blockPreviewTransformerRegistry';
 import FieldRenderer from './FieldRenderer';
-import type {BlockError, ChangeContext, FieldTypeProps, FormStoreInterface, Schema, Tag, Type} from '../Form/types';
+import type {
+    BlockError,
+    ChangeContext,
+    FieldTypeProps,
+    FormStoreInterface,
+    Schema,
+    SchemaOptions,
+    Tag,
+    Type,
+} from '../Form/types';
 import type {BlockEntry} from './types';
 import type {Message} from '../../components/BlockCollection/types';
 
@@ -23,6 +33,21 @@ const BLOCK_PREVIEW_TAG = 'sulu.block_preview';
 const SETTINGS_KEY = 'settings';
 const SETTINGS_PREFIX = '/settings/';
 const SETTINGS_TAG = 'sulu.block_setting_icon';
+
+function getBlockOption(
+    schemaOptions: SchemaOptions,
+    name: string,
+    type: 'boolean' | 'string',
+    property: 'title' | 'value' = 'value'
+): any {
+    const value = schemaOptions[name]?.[property];
+
+    if (value !== undefined && typeof value !== type) {
+        throw new Error('The "block" field types only accepts ' + type + 's as "' + name + '" schema option!');
+    }
+
+    return value;
+}
 
 interface FieldBlocksSelf {
     openedBlockSettingsIndex: number | null | undefined,
@@ -168,19 +193,13 @@ const FieldBlocks = extendable(function FieldBlocks(props: FieldTypeProps<Array<
                 return types[type];
             }
 
-            if (!defaultType) {
-                throw new Error(
-                    'It is impossible that a block has no defaultType. This should not happen and is likely a bug.'
-                );
-            }
-
-            if (!types[defaultType]) {
+            if (!types[defaultType!]) {
                 throw new Error(
                     'The default type should exist in block "' + schemaPath + '".'
                 );
             }
 
-            return types[defaultType];
+            return types[defaultType!];
         };
 
         self.renderBlockContent = (value: Record<string, any>, type: string, index: number, expanded: boolean) => {
@@ -226,39 +245,15 @@ const FieldBlocks = extendable(function FieldBlocks(props: FieldTypeProps<Array<
 
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         self.renderCollapsedBlockContent = (value: Record<string, any>, type: string, index: number) => {
-            const blockSchemaType = self.getBlockSchemaType(type);
-            const blockSchemaTypeForm = self.removeSections(blockSchemaType.form);
+            const blockSchemaTypeForm = self.removeSections(self.getBlockSchemaType(type).form);
+
+            const getPreviewTag = (propertyName: string): Tag | undefined => blockSchemaTypeForm[propertyName].tags
+                ?.find((tag: Tag) => tag.name === BLOCK_PREVIEW_TAG);
+            const getPriority = (propertyName: string) => getPreviewTag(propertyName)?.priority || 0;
 
             const previewPropertyNames = Object.keys(blockSchemaTypeForm)
-                .filter((schemaKey) => {
-                    const schemaEntryTags = blockSchemaTypeForm[schemaKey].tags;
-                    return schemaEntryTags &&
-                        value[schemaKey] &&
-                        schemaEntryTags.some((tag) => tag.name === BLOCK_PREVIEW_TAG);
-                })
-                .sort((propertyName1, propertyName2) => {
-                    const propertyTags1 = blockSchemaTypeForm[propertyName1].tags;
-                    const propertyTags2 = blockSchemaTypeForm[propertyName2].tags;
-
-                    if (!propertyTags1 || !propertyTags2) {
-                        throw new Error(
-                            'All properties without any tag should have been filtered before.'
-                            + ' This should not happen and is likely a bug.'
-                        );
-                    }
-
-                    const propertyTag1 = propertyTags1.find((tag) => tag.name === BLOCK_PREVIEW_TAG);
-                    const propertyTag2 = propertyTags2.find((tag) => tag.name === BLOCK_PREVIEW_TAG);
-
-                    if (!propertyTag1 || !propertyTag2) {
-                        throw new Error(
-                            'All properties not having the "sulu.block_preview" tag should have been filtered before.'
-                            + ' This should not happen and is likely a bug.'
-                        );
-                    }
-
-                    return (propertyTag2.priority || 0) - (propertyTag1.priority || 0);
-                });
+                .filter((propertyName) => value[propertyName] && getPreviewTag(propertyName))
+                .sort((propertyName1, propertyName2) => getPriority(propertyName2) - getPriority(propertyName1));
 
             if (previewPropertyNames.length === 0) {
                 for (const fieldTypeKey of blockPreviewTransformerRegistry.blockPreviewTransformerKeysByPriority) {
@@ -401,11 +396,7 @@ const FieldBlocks = extendable(function FieldBlocks(props: FieldTypeProps<Array<
             let newValue = toJS(value);
 
             if (newValue && types !== oldTypes) {
-                if (!defaultType) {
-                    throw new Error(
-                        'It is impossible that a block has no defaultType. This should not happen and is likely a bug.'
-                    );
-                }
+                assertSet(defaultType, 'defaultType');
 
                 // set block to default type if type does not longer exist
                 // this could happen for example in a template switch
@@ -429,99 +420,27 @@ const FieldBlocks = extendable(function FieldBlocks(props: FieldTypeProps<Array<
         },
 
         get settingsFormKey(): string | undefined {
-            const {
-                schemaOptions: {
-                    settings_form_key: {
-                        value: settingsFormKey,
-                    } = {},
-                },
-            } = this.props;
-
-            if (settingsFormKey !== undefined && typeof settingsFormKey !== 'string') {
-                throw new Error('The "block" field types only accepts strings as "settings_form_key" schema option!');
-            }
-
-            return settingsFormKey;
+            return getBlockOption(this.props.schemaOptions, 'settings_form_key', 'string');
         },
 
         get addButtonText(): string | undefined {
-            const {
-                schemaOptions: {
-                    add_button_text: {
-                        title: addButtonText,
-                    } = {},
-                },
-            } = this.props;
-
-            if (addButtonText !== undefined && typeof addButtonText !== 'string') {
-                throw new Error('The "block" field types only accepts strings as "add_button_text" schema option!');
-            }
-
-            return addButtonText;
+            return getBlockOption(this.props.schemaOptions, 'add_button_text', 'string', 'title');
         },
 
         get pasteButtonText(): string | undefined {
-            const {
-                schemaOptions: {
-                    paste_button_text: {
-                        title: pasteButtonText,
-                    } = {},
-                },
-            } = this.props;
-
-            if (pasteButtonText !== undefined && typeof pasteButtonText !== 'string') {
-                throw new Error('The "block" field types only accepts strings as "paste_button_text" schema option!');
-            }
-
-            return pasteButtonText;
+            return getBlockOption(this.props.schemaOptions, 'paste_button_text', 'string', 'title');
         },
 
         get collapsable(): boolean | undefined {
-            const {
-                schemaOptions: {
-                    collapsable: {
-                        value: collapsable,
-                    } = {},
-                },
-            } = this.props;
-
-            if (collapsable !== undefined && typeof collapsable !== 'boolean') {
-                throw new Error('The "block" field types only accepts booleans as "collapsable" schema option!');
-            }
-
-            return collapsable;
+            return getBlockOption(this.props.schemaOptions, 'collapsable', 'boolean');
         },
 
         get movable(): boolean | undefined {
-            const {
-                schemaOptions: {
-                    movable: {
-                        value: movable,
-                    } = {},
-                },
-            } = this.props;
-
-            if (movable !== undefined && typeof movable !== 'boolean') {
-                throw new Error('The "block" field types only accepts booleans as "collapsable" schema option!');
-            }
-
-            return movable;
+            return getBlockOption(this.props.schemaOptions, 'movable', 'boolean');
         },
 
         get generateBlockIds(): boolean | undefined {
-            const {
-                schemaOptions: {
-                    block_id_generator: {
-                        value: blockIdGenerator,
-                    } = {},
-                },
-            } = this.props;
-
-            if (blockIdGenerator !== undefined && typeof blockIdGenerator !== 'boolean') {
-                throw new Error('The "block" field types only accepts booleans as "block_id_generator" schema option!');
-            }
-
-            return blockIdGenerator;
+            return getBlockOption(this.props.schemaOptions, 'block_id_generator', 'boolean');
         },
 
         get iconsMapping(): Record<string, any> {
@@ -572,6 +491,11 @@ const FieldBlocks = extendable(function FieldBlocks(props: FieldTypeProps<Array<
             this.oldIconValue = jsValue;
 
             for (const key in changedValues) {
+                if (Number(key) >= this.value.length) {
+                    // removed blocks have no icons, and MobX warns about reading them
+                    continue;
+                }
+
                 const value = this.value[key];
 
                 const icons: Array<string> = [];
@@ -610,9 +534,7 @@ const FieldBlocks = extendable(function FieldBlocks(props: FieldTypeProps<Array<
             const {formInspector} = this.props;
 
             return conditionDataProviderRegistry.getAll().reduce(
-                function(data, conditionDataProvider) {
-                    return {...data, ...conditionDataProvider(data, dataPath, formInspector)};
-                },
+                (data, conditionDataProvider) => ({...data, ...conditionDataProvider(data, dataPath, formInspector)}),
                 {...data}
             );
         },

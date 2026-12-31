@@ -8,4 +8,6 @@ export default extendable(function ContactDetails({onChange, onFinish, value}: F
     return (
         <ContactDetailsComponent onBlur={onFinish} onChange={onChange} value={value !== null ? value : undefined} />
     );
+}, {
+    alwaysRenders: true,
 });

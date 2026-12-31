@@ -21,6 +21,7 @@ export default extendable(function PublishIndicator({className, draft, published
         </div>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         draft: false,
         published: false,

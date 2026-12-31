@@ -16,4 +16,6 @@ export default extendable(function SearchResult({description, title, url}: Props
             <div className={searchResultStyles.description}>{description}</div>
         </div>
     );
+}, {
+    alwaysRenders: true,
 });

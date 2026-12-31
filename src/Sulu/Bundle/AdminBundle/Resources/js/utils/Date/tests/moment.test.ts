@@ -13,7 +13,8 @@ import locales from '../locales';
 // compares the results with moment.js, which has been used before and is still used by extensions
 
 const formats = [
-    'L', 'LT', 'LTS', 'LL', 'LLL', 'L LT', 'L · LTS', 'MMMM YYYY', 'D MMMM', 'YYYY-MM-DDTHH:mm:ss', 'YYYY-MM-DD', 'HH:mm:ss',
+    'L', 'LT', 'LTS', 'LL', 'LLL', 'L LT', 'L · LTS', 'MMMM YYYY', 'D MMMM', 'YYYY-MM-DDTHH:mm:ss', 'YYYY-MM-DD',
+    'HH:mm:ss',
     '[Today, D] HH:mm', 'D.M.YY H:m:s',
 ];
 
@@ -60,7 +61,8 @@ describe.each(Object.keys(locales))('Locale "%s"', (locale) => {
         const data = getDateLocaleData();
 
         expect(data.months).toEqual(months.map((month) => localeData.months(month)));
-        expect(data.shortMonths.map((month) => month.substring(0, 3))).toEqual(months.map((month) => localeData.monthsShort(month).substring(0, 3)));
+        expect(data.shortMonths.map((month) => month.substring(0,
+            3))).toEqual(months.map((month) => localeData.monthsShort(month).substring(0, 3)));
         expect(data.weekdays).toEqual(localeData.weekdaysMin());
         expect(data.firstDay).toEqual(localeData.firstDayOfWeek());
         expect(data.formats.L).toEqual(localeData.longDateFormat('L'));
@@ -89,9 +91,12 @@ describe.each(Object.keys(locales))('Locale "%s"', (locale) => {
 
     test('Parse incomplete, wrong and other inputs to the same dates', () => {
         const values = [
-            '', ' ', 'a', 'abc', '1', '12', '123', '1234', '12345678', '1/2', '1.2.', '1-2-3', '31.12.2020', '12/31/2020', '30/02/2021',
-            '2020-12-31', '2020/12/31', '0/0/0', '1.1.70', '1 1 69', '1/1/20205', '32/13/2020', 'x 5 x 6 x 2021', '24:00', '24:01',
-            '23:59', '7', '7:5', '7:60', '1200', '07h30', '01/02/2020 13:45', '01/02/2020 24:00', '01/02/2020 foo', '-5', '١/٢/٢٠٢٠',
+            '', ' ', 'a', 'abc', '1', '12', '123', '1234', '12345678', '1/2', '1.2.', '1-2-3', '31.12.2020',
+            '12/31/2020', '30/02/2021',
+            '2020-12-31', '2020/12/31', '0/0/0', '1.1.70', '1 1 69', '1/1/20205', '32/13/2020', 'x 5 x 6 x 2021',
+            '24:00', '24:01',
+            '23:59', '7', '7:5', '7:60', '1200', '07h30', '01/02/2020 13:45', '01/02/2020 24:00', '01/02/2020 foo',
+            '-5', '١/٢/٢٠٢٠',
         ];
 
         for (const format of ['L', 'LT', 'L LT', 'YYYY-MM-DD', 'HH:mm:ss', 'YYYY-MM-DDTHH:mm:ss']) {
@@ -103,7 +108,8 @@ describe.each(Object.keys(locales))('Locale "%s"', (locale) => {
 
 test('Parse the meridiem like moment', () => {
     const values = [
-        '9 am', '9 pm', '9 p', '9 P.M.', '9a', '12 am', '12 pm', '12:30 am', '13:00 PM', '13:00 am', '0 pm', 'pm', '9:15pm', '9:15 xm',
+        '9 am', '9 pm', '9 p', '9 P.M.', '9a', '12 am', '12 pm', '12:30 am', '13:00 PM', '13:00 am', '0 pm', 'pm',
+        '9:15pm', '9:15 xm',
     ];
 
     expect(values.map((value) => [value, parseDate(value, 'LT')]))
@@ -113,7 +119,8 @@ test('Parse the meridiem like moment', () => {
 });
 
 test.each([
-    'en-US', 'de-AT', 'de-LU', 'de_CH', 'EN-gb', 'pt-BR', 'zh', 'zh-Hans-CN', 'zh-CN', 'no', 'nb-NO', 'sr-Latn-RS', 'tlh', 'xx', 'fil-PH',
+    'en-US', 'de-AT', 'de-LU', 'de_CH', 'EN-gb', 'pt-BR', 'zh', 'zh-Hans-CN', 'zh-CN', 'no', 'nb-NO', 'sr-Latn-RS',
+    'tlh', 'xx', 'fil-PH',
 ])('Find the same locale for "%s"', (locale) => {
     setDateLocale('fr');
     moment.locale('fr');
@@ -125,10 +132,14 @@ test.each([
 
 test('Parse ISO 8601 dates like moment', () => {
     const values = [
-        '2018-03-10T14:09:04+01:00', '2018-03-10T14:09:04+0100', '2018-03-10T14:09:04-05', '2018-03-10T14:09:04Z', '2018-03-10T14:09:04',
-        '2018-03-10T14:09', '2018-03-10T14', '2018-03-10 14:09:04', '2018-03-10', '2018-03', '20180310T140904Z', '20180310',
-        '2018-03-10T14:09:04.123456+00:00', '2018-03-10T14:09:04,5Z', '2018-02-30', '2018-13-01', '2018-03-10T25:00:00', '2018-03-10T24:00:00',
-        '2018-03-10T14:60:00', 'xxx', '', '10.03.2018', '2018-3-1', '2018-03-10T14:09:04 Z', ' 2018-03-10', '2018-03-10 ', '2000-02-29',
+        '2018-03-10T14:09:04+01:00', '2018-03-10T14:09:04+0100', '2018-03-10T14:09:04-05', '2018-03-10T14:09:04Z',
+        '2018-03-10T14:09:04',
+        '2018-03-10T14:09', '2018-03-10T14', '2018-03-10 14:09:04', '2018-03-10', '2018-03', '20180310T140904Z',
+        '20180310',
+        '2018-03-10T14:09:04.123456+00:00', '2018-03-10T14:09:04,5Z', '2018-02-30', '2018-13-01',
+        '2018-03-10T25:00:00', '2018-03-10T24:00:00',
+        '2018-03-10T14:60:00', 'xxx', '', '10.03.2018', '2018-3-1', '2018-03-10T14:09:04 Z', ' 2018-03-10',
+        '2018-03-10 ', '2000-02-29',
         '1900-02-29', '2018-03-10T', '0099-01-01', '2018-03-25T02:30:00',
     ];
 
@@ -169,4 +180,45 @@ test.each(['de', 'en', 'fr', 'nl'])('Format short months like moment.js in "%s"'
         expect(formatDate(date, 'D. MMM YYYY')).toEqual(moment(date).format('D. MMM YYYY'));
         expect(formatDate(date, 'MMM')).toEqual(moment(date).format('MMM'));
     }
+});
+
+// the languages the administration is translated to and the variants with own names for the parts of the day
+describe.each([
+    'ar', 'ar-dz', 'ar-ly', 'ar-ps', 'ar-sa', 'de', 'en', 'fr', 'nl',
+])('Names of locale "%s"', (locale) => {
+    beforeEach(() => {
+        setDateLocale(locale);
+        moment.locale(locale);
+    });
+
+    test('Use the same names for the parts of the day', () => {
+        for (let hour = 0; hour < 24; hour++) {
+            for (const format of ['h:mm A', 'h:mm a', 'A']) {
+                const date = new Date(2022, 1, 2, hour, 31);
+                const value = moment(date).format(format);
+                expect([format, formatDate(date, format)]).toEqual([format, value]);
+                expect([value, parseDate(value, format)]).toEqual([value, getMoment(value, format)]);
+            }
+        }
+    });
+
+    test('Parse names of months to the same dates', () => {
+        const localeData = moment.localeData();
+        const names = [
+            'March', 'Mar', 'Mär', 'mars', 'MAI', 'Mayo', 'Ma', 'x', '',
+            ...dates.flatMap((date) => [
+                moment(date).format('MMMM'),
+                moment(date).format('D MMMM').replace(/^\S+ /, ''),
+                localeData.monthsShort(moment(date)),
+            // the short names of "ar-ps" contain digits, which are only found by moment
+            ]).filter((name) => !/[٠-٩]/.test(name)),
+        ];
+        const values = names.flatMap((name) => ['5 ' + name + ' 2024', '5. ' + name.toUpperCase() + ' 24', name,
+            name + ' 5, 2024']);
+
+        for (const format of ['D MMMM YYYY', 'D. MMM YYYY', 'MMMM', 'MMMM D, YYYY']) {
+            expect(values.map((value) => [format, value, parseDate(value, format)]))
+                .toEqual(values.map((value) => [format, value, getMoment(value, format)]));
+        }
+    });
 });

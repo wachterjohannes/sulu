@@ -26,6 +26,7 @@ export default extendable(function ItemButton(props: Props, self) {
         <Icon className={iconClass} name={icon} onClick={self.handleClick} />
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         visible: true,
     },

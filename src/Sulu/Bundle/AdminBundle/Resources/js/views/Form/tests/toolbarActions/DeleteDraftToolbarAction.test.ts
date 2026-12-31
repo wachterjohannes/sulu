@@ -251,3 +251,14 @@ test('Delete draft when dialog is confirmed', () => {
         expect(deleteDraftToolbarAction.resourceFormStore.dirty).toEqual(false);
     });
 });
+
+test('Throw an error and send no request when confirmed without an id', () => {
+    (ResourceRequester.post as jest.Mock).mockClear();
+
+    const deleteDraftToolbarAction = createDeleteDraftToolbarAction();
+    deleteDraftToolbarAction.resourceFormStore.resourceStore.id = undefined;
+
+    expect(() => deleteDraftToolbarAction.handleDeleteDraftDialogConfirm()).toThrow('The id is not set');
+    expect(ResourceRequester.post).not.toHaveBeenCalled();
+    expect(deleteDraftToolbarAction.deletingDraft).toEqual(false);
+});

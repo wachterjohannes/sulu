@@ -216,6 +216,8 @@ const RectangleSelectionComponent = extendable(function RectangleSelectionCompon
     }
 
     return <RawRectangleSelectionComponent {...props} />;
+}, {
+    alwaysRenders: true,
 });
 
 const RectangleSelectionComponentWithContainerSize = withContainerSize(
@@ -230,6 +232,7 @@ export default extendable(function RectangleSelection(props: Props) {
 
     return <RectangleSelectionComponent {...props} />;
 }, {
+    alwaysRenders: true,
     defaultProps: {
         ...defaultProps,
         containerHeight: 0,

@@ -2,6 +2,7 @@ import React from 'react';
 import {action, computed, decorate, observable} from 'mobx';
 import {extendable} from '../../compat/extendable';
 import Overlay from '../../components/Overlay';
+import assertSet from '../../services/assertSet';
 import {translate} from '../../utils';
 import Form from '../Form';
 import Router from '../../services/Router';
@@ -82,9 +83,7 @@ const FormOverlay = extendable(function FormOverlay(props: Props, self: FormOver
     },
     setup(self) {
         self.handleOverlayConfirm = () => {
-            if (!self.formRef) {
-                throw new Error('The Form ref has not been set! This should not happen and is likely a bug.');
-            }
+            assertSet(self.formRef, 'form reference');
 
             // calling formRef.submit() will trigger either handleFormSubmit() or handleFormError()
             self.formRef.submit();

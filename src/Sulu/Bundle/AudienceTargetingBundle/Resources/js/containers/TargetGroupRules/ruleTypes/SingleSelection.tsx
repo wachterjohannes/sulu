@@ -38,6 +38,7 @@ export default extendable(function SingleSelection(props: RuleTypeProps, self: S
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (id) => {
             const {

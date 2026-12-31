@@ -1,7 +1,7 @@
 import React from 'react';
 import {action, observable, reaction} from 'mobx';
 import jexl from 'jexl';
-import log from 'loglevel';
+import {replaceDeprecatedOption} from '../../../services/optionValidator';
 import Dialog from '../../../components/Dialog';
 import ResourceRequester from '../../../services/ResourceRequester';
 import {translate} from '../../../utils';
@@ -28,22 +28,7 @@ export default class CopyLocaleToolbarAction extends AbstractFormToolbarAction {
         options: {[key: string]: unknown},
         parentResourceStore: ResourceStore
     ) {
-        const {
-            display_condition: displayCondition,
-            visible_condition: visibleCondition,
-        } = options;
-
-        if (displayCondition) {
-            // @deprecated
-            log.warn(
-                'The "display_condition" option is deprecated since version 2.0 and will be removed. ' +
-                'Use the "visible_condition" option instead.'
-            );
-
-            if (!visibleCondition) {
-                options.visible_condition = displayCondition;
-            }
-        }
+        replaceDeprecatedOption(options, 'display_condition', 'visible_condition');
 
         super(resourceFormStore, form, router, locales, options, parentResourceStore);
 

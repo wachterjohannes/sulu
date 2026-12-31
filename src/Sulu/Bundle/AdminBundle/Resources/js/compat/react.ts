@@ -19,15 +19,18 @@ export const LegacyContext = React.createContext<Dict>({});
 
 /** Applies the default props of all kinds of components, as React 17 did when an element was created. */
 export const applyDefaults = (type: any, props: any): any => {
+    let result = props;
     for (; type && type.defaultProps || type && type.$$typeof && type.type; type = type.$$typeof && type.type) {
         for (const key in type.defaultProps) {
-            if (!props || props[key] === undefined) {
-                props = {...props, [key]: type.defaultProps[key]};
+            if (!result || result[key] === undefined) {
+                // one copy for all of them
+                result = result === props ? {...props} : result;
+                result[key] = type.defaultProps[key];
             }
         }
     }
 
-    return props;
+    return result;
 };
 
 // --- string refs: the closest component above the referenced node gets the ref
@@ -80,6 +83,7 @@ const applyLegacyContext = (type: any) => {
             };
         }
     } else if (typeof type === 'function') {
+        // eslint-disable-next-line react-hooks/rules-of-hooks -- it is a component
         result = (props: any) => type(props, React.useContext(LegacyContext));
         result.displayName = type.displayName || type.name;
         result.defaultProps = type.defaultProps;
@@ -92,21 +96,24 @@ const applyLegacyContext = (type: any) => {
 const prepare = (type: any, props: any) =>
     props && typeof props.ref === 'string' ? {...props, ref: stringRef(props.ref)} : props;
 
-export const createElement: typeof React.createElement = function(type: any, props: any) {
-    const args: any = [].slice.call(arguments);
+export const createElement: typeof React.createElement = function(...args: any[]) {
+    const [type, props] = args;
     args[0] = applyLegacyContext(type);
     args[1] = prepare(type, applyDefaults(type, props));
 
     return original.createElement.apply(null, args);
 } as any;
 
-export const cloneElement: typeof React.cloneElement = function(element: any, props: any) {
-    const args: any = [].slice.call(arguments);
-    const defaults = applyDefaults(element.type, {});
+export const cloneElement: typeof React.cloneElement = function(...args: any[]) {
+    const [element, props] = args;
+    let defaults: any;
     args[1] = prepare(element.type, props);
     for (const key in props) {
-        if (props[key] === undefined && defaults[key] !== undefined) {
-            args[1] = {...args[1], [key]: defaults[key]};
+        if (props[key] === undefined) {
+            defaults = defaults || applyDefaults(element.type, {});
+            if (defaults[key] !== undefined) {
+                args[1] = {...args[1], [key]: defaults[key]};
+            }
         }
     }
 

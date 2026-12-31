@@ -32,6 +32,7 @@ export default extendable(function Field(props: Props, self: FieldSelf) {
         </Form.Field>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleRemove = () => {
             const {index, onRemove} = self.props;

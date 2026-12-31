@@ -1,3 +1,4 @@
+import {addEntry} from '../../../services/registry';
 import type {ComponentType} from 'react';
 
 type Entry = {
@@ -26,11 +27,7 @@ class BlockingOverlayRegistry {
     }
 
     add(name: string, overlay: ComponentType<any>, isBlocking: () => boolean = () => false) {
-        if (name in this.overlays) {
-            throw new Error('The key "' + name + '" has already been used for another blocking overlay');
-        }
-
-        this.overlays[name] = {isBlocking, overlay};
+        addEntry(this.overlays, name, {isBlocking, overlay}, 'blocking overlay');
     }
 
     getAll(): Array<{name: string, overlay: ComponentType<any>}> {

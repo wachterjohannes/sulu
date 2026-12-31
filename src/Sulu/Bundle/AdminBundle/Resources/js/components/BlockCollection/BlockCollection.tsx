@@ -87,6 +87,54 @@ interface BlockCollectionSelf<T extends string = any, U extends {_id?: string, t
 
 const BLOCKS_CLIPBOARD_KEY = 'blocks';
 
+/** Adds the state of new blocks, which are expanded and not selected. */
+const insertBlockStates = (self: BlockCollectionSelf, index: number, count: number) => {
+    self.expandedBlocks.splice(index, 0, ...new Array(count).fill(true));
+    self.selectedBlocks.splice(index, 0, ...new Array(count).fill(false));
+    self.generatedBlockIds.splice(index, 0, ...createGeneratedBlockIds(count));
+};
+
+const createGeneratedBlockIds = (count: number): Array<number> =>
+    Array.from({length: count}, () => ++BlockCollection.idCounter);
+
+const setAll = (flags: Array<boolean>, value: boolean) => {
+    flags.forEach((_, index) => {
+        flags[index] = value;
+    });
+};
+
+const requestNewBlockIds = async(generateBlockIds: (count: number) => Promise<Array<string>>, count: number) => {
+    const blockIds = await generateBlockIds(count);
+
+    if (!Array.isArray(blockIds) || blockIds.length !== count) {
+        throw new Error(`generateBlockIds must return an array with exactly ${count} element`);
+    }
+
+    if (blockIds.some((blockId) => blockId === undefined || blockId === null)) {
+        throw new Error('generateBlockIds returned an invalid ID');
+    }
+
+    return blockIds;
+};
+
+/** The field components apply their default values in their constructors. */
+const createBlocks = (type: string, count: number, blockIds?: Array<string>) =>
+    Array.from({length: count}, (_, index) => blockIds ? {type, _id: blockIds[index]} : {type});
+
+/** Copies without ids (including nested blocks) if ids are generated, because every copy gets new ones. */
+const cloneBlocks = (
+    self: BlockCollectionSelf,
+    value: Array<any>,
+    indexes: Array<number>
+): Array<Record<string, any>> => indexes.map((index) => {
+    const block = toJS(value[index]);
+
+    return self.props.generateBlockIds ? self.removeBlockIds(block) : {...block};
+});
+
+const insertBlocks = (value: Array<any>, index: number, blocks: Array<any>): Array<any> =>
+    [...value.slice(0, index), ...blocks, ...value.slice(index)];
+
 const methods: ThisType<BlockCollectionSelf> & Record<string, any> = {
     componentDidUpdate(prevProps: Props<any, any>) {
         const {generateBlockIds, value} = this.props;
@@ -103,15 +151,7 @@ const methods: ThisType<BlockCollectionSelf> & Record<string, any> = {
     },
 
     get selectedBlockIndexes(): Array<number> {
-        const indexes: Array<number> = [];
-
-        this.selectedBlocks.forEach((selected: boolean, index: number) => {
-            if (selected) {
-                indexes.push(index);
-            }
-        });
-
-        return indexes;
+        return this.selectedBlocks.flatMap((selected, index) => selected ? [index] : []);
     },
 
     get hasMaximumReached() {
@@ -330,63 +370,24 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
                     generatedBlockIds.splice(value.length);
                 }
 
-                const collapsed = collapsable ? false : true;
-
-                expandedBlocks.push(...new Array(value.length - expandedBlocks.length).fill(collapsed));
+                expandedBlocks.push(...new Array(value.length - expandedBlocks.length).fill(!collapsable));
                 selectedBlocks.push(...new Array(value.length - selectedBlocks.length).fill(false));
-                generatedBlockIds.push(
-                    ...Array.from(
-                        {length: value.length - generatedBlockIds.length},
-                        () => ++BlockCollection.idCounter
-                    )
-                );
+                generatedBlockIds.push(...createGeneratedBlockIds(value.length - generatedBlockIds.length));
 
                 if (minOccurs && value.length < minOccurs) {
                     const newBlockCount = minOccurs - value.length;
+                    let blockIds: Array<string> | undefined;
 
-                    // Create blocks and generate IDs if needed
-                    let newBlocks;
-                    if (generateBlockIds) {
-                        try {
-                            const blockIds = await generateBlockIds(newBlockCount);
-
-                            if (!blockIds || !Array.isArray(blockIds) || blockIds.length !== newBlockCount) {
-                                throw new Error(
-                                    `generateBlockIds must return an array with exactly ${newBlockCount} elements`
-                                );
-                            }
-
-                            // Create blocks with IDs
-                            newBlocks = Array.from(
-                                {length: newBlockCount},
-                                (_, index) => {
-                                    if (blockIds[index] === undefined || blockIds[index] === null) {
-                                        throw new Error(`generateBlockIds returned an invalid ID at index ${index}`);
-                                    }
-                                    return {type: defaultType, _id: blockIds[index]};
-                                }
-                            );
-                        } catch (error) {
-                            // On error, don't add blocks to maintain consistent state
-                            // Return early to prevent adding blocks with invalid or missing IDs
-                            return;
-                        }
-                    } else {
-                        // Create blocks without IDs when generateBlockIds is not provided
-                        newBlocks = Array.from(
-                            {length: newBlockCount},
-                            () => ({type: defaultType})
-                        );
+                    try {
+                        blockIds = generateBlockIds && await requestNewBlockIds(generateBlockIds, newBlockCount);
+                    } catch (error) {
+                        // no blocks are added without valid ids to keep the state consistent
+                        return;
                     }
 
                     runInAction(() => {
-                        expandedBlocks.push(...new Array(newBlockCount).fill(true));
-                        selectedBlocks.push(...new Array(newBlockCount).fill(false));
-                        generatedBlockIds.push(
-                            ...new Array(newBlockCount).fill(false).map(() => ++BlockCollection.idCounter)
-                        );
-
-                        onChange([...value, ...newBlocks]);
+                        insertBlockStates(self, self.expandedBlocks.length, newBlockCount);
+                        onChange([...value, ...createBlocks(defaultType, newBlockCount, blockIds)]);
                     });
                 }
             } finally {
@@ -402,34 +403,11 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
             }
 
             if (value) {
-                const elementsBefore = value.slice(0, insertionIndex);
-                const elementsAfter = value.slice(insertionIndex);
-
-                // Create new block - field components will apply defaults in their constructors
-                let newBlock;
-                if (generateBlockIds) {
-                    const newBlockIds = await generateBlockIds(1);
-
-                    if (!newBlockIds || !Array.isArray(newBlockIds) || newBlockIds.length !== 1) {
-                        throw new Error('generateBlockIds must return an array with exactly 1 element');
-                    }
-
-                    if (newBlockIds[0] === undefined || newBlockIds[0] === null) {
-                        throw new Error('generateBlockIds returned an invalid ID');
-                    }
-
-                    newBlock = {type: defaultType, _id: newBlockIds[0]};
-                } else {
-                    // Create block without ID when generateBlockIds is not provided
-                    newBlock = {type: defaultType};
-                }
+                const blockIds = generateBlockIds && await requestNewBlockIds(generateBlockIds, 1);
 
                 runInAction(() => {
-                    self.expandedBlocks.splice(insertionIndex, 0, true);
-                    self.selectedBlocks.splice(insertionIndex, 0, false);
-                    self.generatedBlockIds.splice(insertionIndex, 0, ++BlockCollection.idCounter);
-
-                    onChange([...elementsBefore, newBlock, ...elementsAfter]);
+                    insertBlockStates(self, insertionIndex, 1);
+                    onChange(insertBlocks(value, insertionIndex, createBlocks(defaultType, 1, blockIds)));
                 });
             }
         });
@@ -453,15 +431,7 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
                 return;
             }
 
-            self.expandedBlocks.splice(
-                insertionIndex, 0, ...self.pasteableBlocks.map(() => true)
-            );
-            self.selectedBlocks.splice(
-                insertionIndex, 0, ...self.pasteableBlocks.map(() => false)
-            );
-            self.generatedBlockIds.splice(
-                insertionIndex, 0, ...self.pasteableBlocks.map(() => ++BlockCollection.idCounter)
-            );
+            insertBlockStates(self, insertionIndex, self.pasteableBlocks.length);
 
             // Generate IDs for all blocks being pasted (paste always gets new IDs)
             let generatedIds: Array<string> = [];
@@ -483,10 +453,7 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
                 return newBlock;
             });
 
-            const elementsBefore = value.slice(0, insertionIndex);
-            const elementsAfter = value.slice(insertionIndex);
-
-            onChange([...elementsBefore, ...newElements, ...elementsAfter]);
+            onChange(insertBlocks(value, insertionIndex, newElements));
             clipboard.set(BLOCKS_CLIPBOARD_KEY, undefined);
 
             if (onDisplaySnackbar) {
@@ -566,21 +533,7 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
             const insertionIndex = insertAfterIndex + 1;
 
             // Update tracking arrays BEFORE async operations (must be in action context)
-            self.expandedBlocks.splice(
-                insertionIndex,
-                0,
-                ...indexes.map(() => true)
-            );
-            self.selectedBlocks.splice(
-                insertionIndex,
-                0,
-                ...indexes.map(() => false)
-            );
-            self.generatedBlockIds.splice(
-                insertionIndex,
-                0,
-                ...indexes.map(() => ++BlockCollection.idCounter)
-            );
+            insertBlockStates(self, insertionIndex, indexes.length);
 
             // Generate all IDs upfront in a single batch request
             let generatedIds: Array<string> = [];
@@ -589,23 +542,15 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
             }
 
             // Build all duplicated blocks from the ORIGINAL value array
-            const duplicatedBlocks = indexes.map((sourceIndex, count) => {
-                // Remove all _id fields (including nested ones) from the duplicated block
-                const duplicatedBlock = generateBlockIds
-                    ? self.removeBlockIds(toJS(value[sourceIndex]))
-                    : {...toJS(value[sourceIndex])};
-
+            const duplicatedBlocks = cloneBlocks(self, value, indexes);
+            duplicatedBlocks.forEach((duplicatedBlock, index) => {
                 // Assign new ID to top-level block
-                if (generateBlockIds && generatedIds.length > count) {
-                    duplicatedBlock._id = generatedIds[count];
+                if (generatedIds.length > index) {
+                    duplicatedBlock._id = generatedIds[index];
                 }
-
-                return duplicatedBlock;
             });
 
-            const elementsBefore = value.slice(0, insertionIndex);
-            const elementsAfter = value.slice(insertionIndex);
-            onChange([...elementsBefore, ...duplicatedBlocks, ...elementsAfter]);
+            onChange(insertBlocks(value, insertionIndex, duplicatedBlocks));
 
             if (onDisplaySnackbar) {
                 onDisplaySnackbar({
@@ -625,28 +570,13 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
         };
 
         self.copyBlocks = (indexes: Array<number>, shouldDisplaySnackbar: boolean = true) => {
-            const {generateBlockIds, onDisplaySnackbar, value} = self.props;
+            const {onDisplaySnackbar, value} = self.props;
 
             if (!value) {
                 return;
             }
 
-            const blocks: Array<Record<string, any>> = [];
-
-            indexes.forEach(( index) => {
-                let block = toJS(value[index]);
-
-                // Remove _id from copied blocks (including nested blocks) so new IDs are generated on paste
-                if (generateBlockIds) {
-                    block = self.removeBlockIds(block);
-                } else {
-                    block = {...block};
-                }
-
-                blocks.push(block);
-            });
-
-            clipboard.set(BLOCKS_CLIPBOARD_KEY, blocks);
+            clipboard.set(BLOCKS_CLIPBOARD_KEY, cloneBlocks(self, value, indexes));
 
             if (shouldDisplaySnackbar && onDisplaySnackbar) {
                 onDisplaySnackbar({
@@ -666,28 +596,13 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
         };
 
         self.cutBlocks = (indexes: Array<number>) => {
-            const {generateBlockIds, onDisplaySnackbar, value} = self.props;
+            const {onDisplaySnackbar, value} = self.props;
 
             if (!value) {
                 return;
             }
 
-            const blocks: Array<Record<string, any>> = [];
-
-            indexes.forEach(( index) => {
-                let block = toJS(value[index]);
-
-                // Remove _id from cut blocks (including nested blocks) so new IDs are generated on paste
-                if (generateBlockIds) {
-                    block = self.removeBlockIds(block);
-                } else {
-                    block = {...block};
-                }
-
-                blocks.push(block);
-            });
-
-            clipboard.set(BLOCKS_CLIPBOARD_KEY, blocks);
+            clipboard.set(BLOCKS_CLIPBOARD_KEY, cloneBlocks(self, value, indexes));
             self.removeBlocks(indexes, false);
 
             if (onDisplaySnackbar) {
@@ -790,9 +705,7 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
 
             self.mode = movable ? 'sortable' : 'static';
 
-            self.selectedBlocks.forEach((_, index) => {
-                self.selectedBlocks[index] = false;
-            });
+            setAll(self.selectedBlocks, false);
         });
 
         self.handleClickSelectMultiple = action(() => {
@@ -800,27 +713,19 @@ const BlockCollection = extendableGeneric(function BlockCollection<T extends str
         });
 
         self.handleClickCollapseAll = action(() => {
-            self.expandedBlocks.forEach((_, index) => {
-                self.expandedBlocks[index] = false;
-            });
+            setAll(self.expandedBlocks, false);
         });
 
         self.handleClickExpandAll = action(() => {
-            self.expandedBlocks.forEach((_, index) => {
-                self.expandedBlocks[index] = true;
-            });
+            setAll(self.expandedBlocks, true);
         });
 
         self.handleBlockToolbarSelectAll = action(() => {
-            self.selectedBlocks.forEach((_, index) => {
-                self.selectedBlocks[index] = true;
-            });
+            setAll(self.selectedBlocks, true);
         });
 
         self.handleBlockToolbarUnselectAll = action(() => {
-            self.selectedBlocks.forEach((_, index) => {
-                self.selectedBlocks[index] = false;
-            });
+            setAll(self.selectedBlocks, false);
         });
 
         self.renderBlockToolbar = (isSticky: boolean) => {

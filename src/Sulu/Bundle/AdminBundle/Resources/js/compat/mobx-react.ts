@@ -11,8 +11,9 @@ import {
     memo,
     useContext,
     useImperativeHandle,
+    useLayoutEffect,
+    useReducer,
     useRef,
-    useSyncExternalStore,
 } from '@original/react';
 import {createElement, LegacyContext} from './react';
 import {_postpone, _runPostponed, unstable_batchedUpdates} from './react-dom';
@@ -23,7 +24,7 @@ configure({reactionScheduler: unstable_batchedUpdates});
 const hidden = (object: any, key: PropertyKey, value: any) =>
     Object.defineProperty(object, key, {configurable: true, enumerable: false, value, writable: true});
 
-const isEqual = (a: any, b: any) => {
+export const _isEqual = (a: any, b: any) => {
     if (Object.is(a, b)) {
         return true;
     }
@@ -39,7 +40,7 @@ const isEqual = (a: any, b: any) => {
 /** The component whose props or state are assigned, which happens while React renders it. */
 let assigned: any;
 
-/** Everything that depends on props and state gets the new values at once, only components have to wait for the commit. */
+/** Everything that depends on props and state gets the new values at once, only components wait for the commit. */
 const requestUpdate = (update: () => void) => assigned ? _postpone(update) : update();
 
 let isStatic = false;
@@ -72,12 +73,12 @@ const track = (reaction: Reaction, callback: () => any) => {
 // React does not tell when it drops a component which was never mounted
 const abandoned = new FinalizationRegistry<Store>((store) => store.dispose());
 
-interface Store {
+export interface Store {
     dispose: () => void,
-    getSnapshot: () => unknown,
+    isOutdated: () => boolean,
     reaction?: Reaction,
-    rendered: () => void,
     subscribe: (callback: () => void) => () => void,
+    track: <T>(render: () => T) => T,
 }
 
 const createStore = (owner?: any): Store => {
@@ -86,7 +87,13 @@ const createStore = (owner?: any): Store => {
     let notify: (() => void) | undefined;
     const update = () => {
         // it could have been rendered since the update was requested
-        notify && renderedVersion !== version && notify();
+        notify && store.isOutdated() && notify();
+    };
+    const connect = () => {
+        store.reaction = new Reaction('observer', () => {
+            version = {};
+            owner && owner === assigned || requestUpdate(update);
+        });
     };
     const store: Store = {
         dispose() {
@@ -94,10 +101,7 @@ const createStore = (owner?: any): Store => {
             store.reaction!.dispose();
             store.reaction = undefined;
         },
-        getSnapshot: () => version,
-        rendered() {
-            renderedVersion = version;
-        },
+        isOutdated: () => renderedVersion !== version,
         subscribe(callback) {
             abandoned.unregister(store);
             notify = callback;
@@ -106,38 +110,60 @@ const createStore = (owner?: any): Store => {
                 connect();
                 version = {};
             }
+            // children change observables while they are mounted
+            store.isOutdated() && requestUpdate(update);
 
             return store.dispose;
         },
-    };
-    const connect = () => {
-        store.reaction = new Reaction('observer', () => {
-            version = {};
-            owner && owner === assigned || requestUpdate(update);
-        });
+        track(render) {
+            renderedVersion = version;
+            try {
+                return isStatic ? render() : track(store.reaction!, render);
+            } catch (error) {
+                renderedVersion = undefined;
+                throw error;
+            }
+        },
     };
     connect();
 
     return store;
 };
 
-/** The optional owner is a component whose props are observable, see extendable. */
-export const useObserver = <T>(render: () => T, owner?: unknown): T => {
+const increment = (count: number) => count + 1;
+
+/**
+ * Returns the store and the function that subscribes it when the component is mounted, the caller decides about the
+ * order of the effects. The optional owner is a component whose props are observable, see extendable.
+ *
+ * It does not use useSyncExternalStore, which subscribes too late for changes in componentDidMount. All updates are
+ * synchronous anyway.
+ */
+export const _useStore = (owner?: unknown): [Store, () => void] => {
+    /* eslint-disable react-hooks/rules-of-hooks, react-hooks/exhaustive-deps -- a hook, "_" marks internal exports */
     const ref = useRef<Store>(null);
+    const [, update] = useReducer(increment, 0);
     let store = ref.current!;
     if (!store || !store.reaction) {
-        store = ref.current = createStore(typeof owner === 'object' ? owner : undefined);
+        store = ref.current = createStore(owner);
         abandoned.register(ref, store, store);
     }
-    useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-    store.rendered();
 
-    return isStatic ? render() : track(store.reaction!, render);
+    return [store, () => useLayoutEffect(() => store.subscribe(update), [store])];
+    /* eslint-enable react-hooks/rules-of-hooks, react-hooks/exhaustive-deps */
+};
+
+export const useObserver = <T>(render: () => T, owner?: unknown): T => {
+    const [store, useSubscription] = _useStore(typeof owner === 'object' ? owner : undefined);
+    useSubscription();
+
+    return store.track(render);
 };
 
 const observeFunction = (type: any) => {
     const isForwardRef = !!type.$$typeof;
     const render = isForwardRef ? type.render : type;
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- it is the component
     const component: any = (props: any, ref: any) => useObserver(() => render(props, ref));
     component.displayName = type.displayName || render.displayName || render.name;
 
@@ -197,7 +223,7 @@ function dispose(this: any) {
 }
 
 function shouldComponentUpdate(this: any, props: any, state: any) {
-    return this.state !== state || !isEqual(this.props, props);
+    return this.state !== state || !_isEqual(this.props, props);
 }
 
 /** @internal used by extendable */
@@ -216,8 +242,9 @@ export const _observableProperty = (target: any, name: string) => {
             return this[valueKey];
         },
         set(value) {
-            const isChanged = !isEqual(this[valueKey], value);
-            hidden(this, valueKey, value);
+            const isChanged = !_isEqual(this[valueKey], value);
+            // defining a property for every rendering is slow
+            valueKey in this ? this[valueKey] = value : hidden(this, valueKey, value);
             if (isChanged) {
                 const previous = assigned;
                 assigned = this;

@@ -1,3 +1,4 @@
+import {assertType, getOption, getRequiredOption} from '../../../services/optionValidator';
 import AbstractListItemAction from './AbstractListItemAction';
 import type {ItemActionConfig} from '../../../containers/List/types';
 
@@ -7,22 +8,12 @@ export default class LinkItemAction extends AbstractListItemAction {
     };
 
     getItemActionConfig(item?: Record<string, any> | null | undefined): ItemActionConfig {
-        const {
-            icon = 'su-link',
-            link_property: linkProperty,
-        } = this.options;
-
-        if (typeof icon !== 'string') {
-            throw new Error('The "icon" option cannot be null and must contain a string value!');
-        }
-
-        if (typeof linkProperty !== 'string') {
-            throw new Error('The "link_property" option cannot be null and must contain a string value!');
-        }
-
+        const icon = getOption(this.options, 'icon', 'string') ?? 'su-link';
+        const linkProperty = getRequiredOption(this.options, 'link_property', 'string');
         const linkValue = item ? item[linkProperty] : null;
-        if (linkValue && typeof linkValue !== 'string') {
-            throw new Error('The value of the property given via "link_property" must have a string value!');
+
+        if (linkValue) {
+            assertType('value of the "' + linkProperty + '" property given via "link_property"', linkValue, 'string');
         }
 
         return {

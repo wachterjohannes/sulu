@@ -20,6 +20,7 @@ const MediaVersionUpload = extendable(function MediaVersionUpload(
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         const {formInspector} = self.props;
 

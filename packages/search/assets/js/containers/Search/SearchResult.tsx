@@ -1,7 +1,7 @@
 import React from 'react';
 import {extendable} from 'sulu-admin-bundle/compat/extendable';
-import textVersion from 'textversionjs';
 import {Icon} from 'sulu-admin-bundle/components';
+import {htmlToText} from 'sulu-admin-bundle/utils/Html';
 import searchResultStyles from './searchResult.scss';
 
 type Props = {
@@ -48,13 +48,14 @@ export default extendable(function SearchResult(props: Props, self: SearchResult
                 </div>
                 {description &&
                     <div className={searchResultStyles.description}>
-                        {textVersion(description)}
+                        {htmlToText(description)}
                     </div>
                 }
             </div>
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleClick = () => {
             const {index, onClick} = self.props;

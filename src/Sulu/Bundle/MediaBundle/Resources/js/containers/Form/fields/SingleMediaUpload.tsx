@@ -61,6 +61,7 @@ export default extendable(function SingleMediaUpload(props: FieldTypeProps<Media
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleUploadComplete = (media: Media) => {
             const {onChange, onFinish} = self.props;

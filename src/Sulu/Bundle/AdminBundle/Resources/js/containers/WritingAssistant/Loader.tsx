@@ -31,4 +31,6 @@ export default extendable(function Loader({commandTitle, expert}: Props) {
             </div>
         </div>
     );
+}, {
+    alwaysRenders: true,
 });

@@ -57,6 +57,7 @@ export default extendable(function FieldRenderer(props: Props, self: FieldRender
         />
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         showAllErrors: false,
     },

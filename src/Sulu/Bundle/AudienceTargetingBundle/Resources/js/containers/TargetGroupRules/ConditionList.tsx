@@ -34,6 +34,7 @@ export default extendable(function ConditionList({value}: Props, self: Self) {
         </Fragment>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleAddClick = () => {
             const {onChange, value} = self.props;

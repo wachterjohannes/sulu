@@ -16,6 +16,7 @@ export default extendable(function Loader({className, size}: Props) {
         </div>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         size: 40,
     },

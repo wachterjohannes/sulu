@@ -27,6 +27,7 @@ export default extendable(function Input(props: FieldTypeProps<string | null | u
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleBlur = () => {
             self.props.onFinish();

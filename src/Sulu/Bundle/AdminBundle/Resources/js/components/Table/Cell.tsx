@@ -19,7 +19,7 @@ export default extendable(function Cell({children, className, colSpan, depth, wi
     const cellClass = classNames(
         className,
         tableStyles.cell,
-        width && width !== 'auto' && tableStyles[width]
+        width === 'shrink' && tableStyles.shrink
     );
 
     return (

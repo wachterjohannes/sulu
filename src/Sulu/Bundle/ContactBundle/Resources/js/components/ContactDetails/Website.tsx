@@ -36,6 +36,7 @@ const WebsiteField = extendable(function Website(props: Props, self: WebsiteSelf
         </Field>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleUrlChange = (url?: string | null | undefined) => {
             const {index, onWebsiteChange} = self.props;

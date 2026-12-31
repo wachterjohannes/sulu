@@ -1,3 +1,4 @@
+import {addEntry, getEntry} from '../../../services/registry';
 import AbstractListToolbarAction from '../toolbarActions/AbstractListToolbarAction';
 
 class ListToolbarActionRegistry {
@@ -12,22 +13,11 @@ class ListToolbarActionRegistry {
     }
 
     add(name: string, item: typeof AbstractListToolbarAction) {
-        if (name in this.toolbarActions) {
-            throw new Error('The key "' + name + '" has already been used for another ToolbarAction!');
-        }
-
-        this.toolbarActions[name] = item;
+        addEntry(this.toolbarActions, name, item, 'ToolbarAction');
     }
 
     get(name: string) {
-        if (!(name in this.toolbarActions)) {
-            throw new Error(
-                'There is no toolbar item with key "' + name + '" registered!' +
-                '\n\nRegistered keys: ' + Object.keys(this.toolbarActions).sort().join(', ')
-            );
-        }
-
-        return this.toolbarActions[name];
+        return getEntry(this.toolbarActions, name, 'toolbar item', '!');
     }
 }
 

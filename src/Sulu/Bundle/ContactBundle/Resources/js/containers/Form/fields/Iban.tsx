@@ -21,4 +21,6 @@ export default extendable(function Iban({
             value={value}
         />
     );
+}, {
+    alwaysRenders: true,
 });

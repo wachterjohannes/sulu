@@ -1,10 +1,10 @@
-import {createHashHistory} from 'history';
 import log from 'loglevel';
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {configure} from 'mobx';
 import Requester from './services/Requester';
 import Router, {routeRegistry, resourceViewRegistry} from './services/Router';
+import createHashHistory from './services/Router/createHashHistory';
 import Application from './containers/Application';
 import {updateRouterAttributesFromView, viewRegistry} from './containers/ViewRenderer';
 import CollaborationStore from './stores/CollaborationStore';

@@ -37,6 +37,7 @@ export default extendable(function CustomUrl(props: Props, self: CustomUrlSelf) 
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value: string | null | undefined, index: number) => {
             const {onChange} = self.props;

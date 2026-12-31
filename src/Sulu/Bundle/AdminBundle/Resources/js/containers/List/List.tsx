@@ -10,6 +10,7 @@ import Dialog from '../../components/Dialog';
 import Loader from '../../components/Loader';
 import userStore from '../../stores/userStore';
 import SingleListOverlay from '../SingleListOverlay';
+import assertSet from '../../services/assertSet';
 import {translate} from '../../utils';
 import DeleteReferencedResourceDialog from '../DeleteReferencedResourceDialog';
 import DeleteDependantResourcesDialog from '../DeleteDependantResourcesDialog';
@@ -69,6 +70,12 @@ type Props = {
 const USER_SETTING_PREFIX = 'sulu_admin.list';
 const USER_SETTING_ADAPTER = 'adapter';
 
+function pickReferencingResourcesData(data: Record<string, any>): ReferencingResourcesData {
+    const {resource, referencingResources, referencingResourcesCount} = data;
+
+    return {resource, referencingResources, referencingResourcesCount};
+}
+
 interface ListSelf {
     currentAdapterKey: string,
     showCopyOverlay: boolean,
@@ -101,6 +108,7 @@ interface ListSelf {
     handleRequestItemDelete: (id: string | number) => Promise<ResolveDeleteArgument>,
     closeAllDialogs: () => void,
     handleDeleteResponseError: (response: Record<string, any>) => void,
+    confirmDelete: (deleteConfirmed: () => void) => void,
     showReferencingResourcesDialog: (
         referencingResourcesData: ReferencingResourcesData | Array<ReferencingResourcesData>,
         forceDelete: () => void
@@ -453,11 +461,7 @@ const List = extendable(function List(props: Props, self: ListSelf) {
                         }
 
                         self.showReferencingResourcesDialog(
-                            errors.map(({data}) => ({
-                                resource: data.resource,
-                                referencingResources: data.referencingResources,
-                                referencingResourcesCount: data.referencingResourcesCount,
-                            })),
+                            errors.map(({data}) => pickReferencingResourcesData(data)),
                             () => self.deleteSelection({force: true})
                         );
                     });
@@ -503,6 +507,11 @@ const List = extendable(function List(props: Props, self: ListSelf) {
             response.json().then((data) => self.handleDeleteError(response.status, data));
         };
 
+        self.confirmDelete = (deleteConfirmed: () => void) => {
+            new Promise<ResolveDeleteArgument>((resolve) => self.resolveDelete = resolve)
+                .then(action(({deleted}) => deleted ? deleteConfirmed() : self.closeAllDialogs()));
+        };
+
         self.showReferencingResourcesDialog = action((
             referencingResourcesData: ReferencingResourcesData | Array<ReferencingResourcesData>,
             forceDelete: () => void
@@ -511,19 +520,7 @@ const List = extendable(function List(props: Props, self: ListSelf) {
 
             self.referencingResourcesData = referencingResourcesData;
 
-            const promise: Promise<ResolveDeleteArgument> = new Promise(
-                (resolve) => self.resolveDelete = resolve
-            );
-
-            promise.then(action((response) => {
-                if (!response.deleted) {
-                    self.closeAllDialogs();
-
-                    return response;
-                }
-
-                forceDelete();
-            }));
+            self.confirmDelete(forceDelete);
         });
 
         self.handleDeleteError = action((status: number, data: Record<string, any>) => {
@@ -533,11 +530,7 @@ const List = extendable(function List(props: Props, self: ListSelf) {
 
             if (status === 409 && data.code === ERROR_CODE_REFERENCING_RESOURCES_FOUND) {
                 self.showReferencingResourcesDialog(
-                    {
-                        resource: data.resource,
-                        referencingResources: data.referencingResources,
-                        referencingResourcesCount: data.referencingResourcesCount,
-                    },
+                    pickReferencingResourcesData(data),
                     () => {
                         self.props.store.delete(data.resource.id, {force: true})
                             .then(self.closeAllDialogs)
@@ -556,21 +549,11 @@ const List = extendable(function List(props: Props, self: ListSelf) {
                     title: data.title,
                 };
 
-                const promise: Promise<ResolveDeleteArgument> = new Promise(
-                    (resolve) => self.resolveDelete = resolve
-                );
-
-                promise.then(action((response) => {
-                    if (!response.deleted) {
-                        self.closeAllDialogs();
-
-                        return response;
-                    }
-
+                self.confirmDelete(() => {
                     self.props.store.delete(data.resource.id)
                         .then(self.closeAllDialogs)
                         .catch(self.handleDeleteResponseError);
-                }));
+                });
 
                 return;
             }
@@ -581,18 +564,12 @@ const List = extendable(function List(props: Props, self: ListSelf) {
         });
 
         self.handleDeleteDialogConfirmClick = action(() => {
-            if (!self.resolveDelete) {
-                throw new Error('The resolveDelete function is not set. This should not happen, and is likely a bug.');
-            }
-
+            assertSet(self.resolveDelete, 'resolveDelete function');
             self.resolveDelete({deleted: true});
         });
 
         self.handleDeleteDialogCancelClick = action(() => {
-            if (!self.resolveDelete) {
-                throw new Error('The resolveDelete function is not set. This should not happen, and is likely a bug.');
-            }
-
+            assertSet(self.resolveDelete, 'resolveDelete function');
             self.resolveDelete({deleted: false});
         });
 
@@ -608,9 +585,7 @@ const List = extendable(function List(props: Props, self: ListSelf) {
                     return response;
                 }
 
-                if (!self.moveId) {
-                    throw new Error('The moveId is not set. This should not happen and is likely a bug.');
-                }
+                assertSet(self.moveId, 'moveId');
 
                 // TODO do not hardcode "id", but use some kind of metadata instead
                 self.props.store.move(self.moveId, response.parent.id).then(action(() => {
@@ -625,23 +600,13 @@ const List = extendable(function List(props: Props, self: ListSelf) {
         });
 
         self.handleMoveOverlayConfirmClick = action((parent: Record<string, any>) => {
-            if (!self.moveId) {
-                throw new Error('The moveId is not set. This should not happen and is likely a bug.');
-            }
+            assertSet(self.moveId, 'moveId');
 
             const element = self.props.store.findById(self.moveId);
-
-            if (!element) {
-                throw new Error('The moveId does not refer to an element. This should not happen and is likely a bug.');
-            }
+            assertSet(element, 'element to move');
 
             if (!element._hasPermissions && !parent._hasPermissions) {
-                if (!self.resolveMove) {
-                    throw new Error(
-                        'The resolveMove function is not set. This should not happen, and is likely a bug.'
-                    );
-                }
-
+                assertSet(self.resolveMove, 'resolveMove function');
                 self.resolveMove({moved: true, parent});
             } else {
                 self.movingRestrictedTarget = parent;
@@ -649,18 +614,12 @@ const List = extendable(function List(props: Props, self: ListSelf) {
         });
 
         self.handleMoveOverlayClose = action(() => {
-            if (!self.resolveMove) {
-                throw new Error('The resolveMove function is not set. This should not happen, and is likely a bug.');
-            }
-
+            assertSet(self.resolveMove, 'resolveMove function');
             self.resolveMove({moved: false});
         });
 
         self.handleMovePermissionWarningConfirm = action(() => {
-            if (!self.resolveMove) {
-                throw new Error('The resolveMove function is not set. This should not happen, and is likely a bug.');
-            }
-
+            assertSet(self.resolveMove, 'resolveMove function');
             self.resolveMove({moved: true, parent: self.movingRestrictedTarget});
             self.movingRestrictedTarget = undefined;
         });
@@ -705,18 +664,12 @@ const List = extendable(function List(props: Props, self: ListSelf) {
         });
 
         self.handleCopyOverlayConfirmClick = action((parent: Record<string, any>) => {
-            if (!self.resolveCopy) {
-                throw new Error('The resolveCopy function is not set. This should not happen, and is likely a bug.');
-            }
-
+            assertSet(self.resolveCopy, 'resolveCopy function');
             self.resolveCopy({copied: true, parent});
         });
 
         self.handleCopyOverlayClose = action(() => {
-            if (!self.resolveCopy) {
-                throw new Error('The resolveCopy function is not set. This should not happen, and is likely a bug.');
-            }
-
+            assertSet(self.resolveCopy, 'resolveCopy function');
             self.resolveCopy({copied: false});
         });
 
@@ -741,18 +694,12 @@ const List = extendable(function List(props: Props, self: ListSelf) {
         });
 
         self.handleOrderDialogConfirmClick = action(() => {
-            if (!self.resolveOrder) {
-                throw new Error('The resolveOrder function is not set. This should not happen, and is likely a bug.');
-            }
-
+            assertSet(self.resolveOrder, 'resolveOrder function');
             self.resolveOrder({ordered: true});
         });
 
         self.handleOrderDialogCancelClick = action(() => {
-            if (!self.resolveOrder) {
-                throw new Error('The resolveOrder function is not set. This should not happen, and is likely a bug.');
-            }
-
+            assertSet(self.resolveOrder, 'resolveOrder function');
             self.resolveOrder({ordered: false});
         });
 

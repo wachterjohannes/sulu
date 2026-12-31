@@ -1,6 +1,5 @@
-import {pathToRegexp} from 'path-to-regexp';
 import {computed} from 'mobx';
-import type {Key} from 'path-to-regexp';
+import {getAttributeNames, pathToRegexp} from './pathToRegexp';
 import type {AttributeMap, RouteConfig} from './types';
 
 export default class Route {
@@ -32,10 +31,7 @@ export default class Route {
     }
 
     @computed get availableAttributes(): Array<string> {
-        const attributes: Array<Key> = [];
-        pathToRegexp(this.path, attributes);
-
-        return attributes.map((attribute) => String(attribute.name));
+        return getAttributeNames(this.path);
     }
 
     @computed get regexp(): RegExp {

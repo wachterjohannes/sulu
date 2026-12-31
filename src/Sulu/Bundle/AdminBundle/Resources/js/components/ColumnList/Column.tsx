@@ -37,6 +37,7 @@ export default extendable(function Column(props: Props, self) {
         </div>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         loading: false,
         scrolling: false,

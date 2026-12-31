@@ -42,6 +42,7 @@ export default extendable(function ColumnOption(props: Props, self: ColumnOption
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleIconClick = () => {
             const {

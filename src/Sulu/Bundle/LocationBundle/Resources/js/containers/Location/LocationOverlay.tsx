@@ -51,6 +51,12 @@ interface LocationOverlaySelf {
     handleZoomChange: (zoom?: number | null | undefined) => void,
 }
 
+const setAdditionalInformation = (self: LocationOverlaySelf, data: Record<string, any> | null | undefined) => {
+    (['title', 'street', 'number', 'code', 'town', 'country'] as const).forEach((name) => {
+        self[name] = data ? data[name] : null;
+    });
+};
+
 const LocationOverlay = extendable(function LocationOverlay(props: Props, self: LocationOverlaySelf) {
     const {
         onClose,
@@ -186,12 +192,7 @@ const LocationOverlay = extendable(function LocationOverlay(props: Props, self: 
             self.long = data.longitude;
             self.updateMapToData();
 
-            self.title = data.displayTitle;
-            self.street = data.street;
-            self.number = data.number;
-            self.code = data.code;
-            self.town = data.town;
-            self.country = data.country;
+            setAdditionalInformation(self, {...data, title: data.displayTitle});
         });
 
         self.handleMapZoom = action((event: Record<string, any>) => {
@@ -213,12 +214,7 @@ const LocationOverlay = extendable(function LocationOverlay(props: Props, self: 
             self.zoom = 1;
             self.updateMapToData();
 
-            self.title = null;
-            self.street = null;
-            self.number = null;
-            self.code = null;
-            self.town = null;
-            self.country = null;
+            setAdditionalInformation(self, null);
         });
 
         self.handleTitleChange = action((title?: string | null | undefined) => {
@@ -273,17 +269,14 @@ const LocationOverlay = extendable(function LocationOverlay(props: Props, self: 
 
         self.updateDataOnOpenDisposer = reaction(() => self.props.open, (newOpenValue) => {
             if (newOpenValue === true) {
-                self.lat = self.props.value ? self.props.value.lat : null;
-                self.long = self.props.value ? self.props.value.long : null;
-                self.zoom = self.props.value ? self.props.value.zoom : 1;
+                const {value} = self.props;
+
+                self.lat = value ? value.lat : null;
+                self.long = value ? value.long : null;
+                self.zoom = value ? value.zoom : 1;
                 self.updateMapToData();
 
-                self.title = self.props.value ? self.props.value.title : null;
-                self.street = self.props.value ? self.props.value.street : null;
-                self.number = self.props.value ? self.props.value.number : null;
-                self.code = self.props.value ? self.props.value.code : null;
-                self.town = self.props.value ? self.props.value.town : null;
-                self.country = self.props.value ? self.props.value.country : null;
+                setAdditionalInformation(self, value);
             }
         }, {fireImmediately: true});
     },

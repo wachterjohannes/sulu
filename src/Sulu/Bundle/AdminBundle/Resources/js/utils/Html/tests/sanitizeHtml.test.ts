@@ -33,6 +33,7 @@ test.each([
     '<B>Upper</B> <Strong>case</sTRONG>',
     '<a href="https://sulu.io?a=1&amp;b=2" title="a > b">Link</a>',
     '<time datetime="2020-01-01">today</time>',
+    // eslint-disable-next-line max-len
     'a &amp; b &lt;c&gt; &quot;d&quot; &nbsp; &auml; &#228; &#xe4; &euro &copy2020 &unknown; & &; &# &#x; &#0; &#128; AT&T',
     '1 < 2 > 3 << 4 <5 <',
     'Line<br>break<br/>and<br />more</br>',
@@ -136,9 +137,12 @@ test('Return the same as the package for random markup', () => {
         return Math.floor(seed / 2147483648 * max);
     };
     const parts = [
-        '<b>', '</b>', '<i>', '</i>', '<p>', '</p>', '<div class="a">', '</div>', '<li>', '</li>', '<ul>', '</ul>', '<br>', '<script>',
-        '</script>', '<textarea>', '</textarea>', '<style>', '</style>', '<td>', '<tr>', '<table>', '</table>', '<img src=x>', 'text',
-        ' ', '&lt;', '&amp;', '&', '>', '< ', '<u title=">">', '</u>', '<!--', '-->', '<!a>', '<a href=\'"\'>', '</a>', '"', '\'', '=', '/',
+        '<b>', '</b>', '<i>', '</i>', '<p>', '</p>', '<div class="a">', '</div>', '<li>', '</li>', '<ul>', '</ul>',
+        '<br>', '<script>',
+        '</script>', '<textarea>', '</textarea>', '<style>', '</style>', '<td>', '<tr>', '<table>', '</table>',
+        '<img src=x>', 'text',
+        ' ', '&lt;', '&amp;', '&', '>', '< ', '<u title=">">', '</u>', '<!--', '-->', '<!a>', '<a href=\'"\'>', '</a>',
+        '"', '\'', '=', '/',
         '<h1>', '</h2>', '<option>', '<select>', '<strong/>', '</strong >', '<title>', '</title>',
     ];
 

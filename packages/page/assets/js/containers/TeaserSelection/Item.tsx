@@ -1,12 +1,12 @@
 import React, {Fragment} from 'react';
 import {action, decorate, observable} from 'mobx';
-import textVersion from 'textversionjs';
 import {extendable} from 'sulu-admin-bundle/compat/extendable';
 import {MimeTypeIndicator} from 'sulu-media-bundle/components';
 import {SingleMediaSelectionOverlay} from 'sulu-media-bundle/containers';
 import {Button, Icon, Input} from 'sulu-admin-bundle/components';
 import {TextEditor} from 'sulu-admin-bundle/containers';
 import {translate} from 'sulu-admin-bundle/utils';
+import {htmlToText} from 'sulu-admin-bundle/utils/Html';
 import teaserProviderRegistry from './registries/teaserProviderRegistry';
 import itemStyles from './item.scss';
 import type {IObservableValue} from 'mobx';
@@ -105,7 +105,7 @@ const TeaserItemComponent = extendable(function Item({edited, editing, locale, t
                 <div className={itemStyles.content}>
                     <p className={itemStyles.title}>{self.title}</p>
                     <p className={itemStyles.description}>
-                        {self.description && textVersion(self.description)}
+                        {self.description && htmlToText(self.description)}
                     </p>
                 </div>
                 <p className={itemStyles.type}>

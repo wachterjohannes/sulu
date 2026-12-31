@@ -202,6 +202,8 @@ const CircleSelectionComponent = extendable(function CircleSelectionComponent(pr
     return props.usePercentageValues
         ? <CircleSelectionComponentWithPercentageValues {...props} />
         : <RawCircleSelectionComponent {...props} />;
+}, {
+    alwaysRenders: true,
 });
 
 const CircleSelectionComponentWithContainerSize = withContainerSize(
@@ -214,6 +216,7 @@ export default extendable(function CircleSelection(props: Props) {
         ? <CircleSelectionComponentWithContainerSize {...props} />
         : <CircleSelectionComponent {...props} />;
 }, {
+    alwaysRenders: true,
     defaultProps: {
         containerHeight: 0,
         containerWidth: 0,

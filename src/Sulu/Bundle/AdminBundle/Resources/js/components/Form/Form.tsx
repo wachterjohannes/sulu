@@ -22,6 +22,7 @@ export default extendable(function Form(props: Props, self: FormSelf) {
         </Grid>
     );
 }, {
+    alwaysRenders: true,
     methods: {
         cloneChildren() {
             const {children, skin} = this.props;

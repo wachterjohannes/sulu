@@ -40,7 +40,7 @@ export const _runPostponed = () => {
 };
 
 /**
- * @internal React must not be told to update a component while it renders another one. The update is executed in the commit
+ * @internal React must not be told to update a component while it renders another one. The commit executes the update
  * (see useObserver and observer), or afterwards if there is none.
  */
 export const _postpone = (update: () => void) => {

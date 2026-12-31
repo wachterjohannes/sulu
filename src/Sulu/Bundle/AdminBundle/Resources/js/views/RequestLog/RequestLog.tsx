@@ -204,6 +204,7 @@ type Self = {
     loadDetail: (itemId: string | number) => void,
     props: ViewProps,
     renderChainCard: (card: ChainCard, index: number) => ReactNode,
+    renderChainHeader: (detail: RequestLogDetail, titleKey: string) => ReactNode,
     renderChainStepContent: (step: ChainStep, index: number) => ReactNode,
     renderChatFacts: (detail: RequestLogDetail) => ReactNode,
     renderContentBox: (content: string, expanded: boolean, contentType?: 'text' | 'json' | 'html') => ReactNode,
@@ -400,9 +401,6 @@ const RequestLog = extendable(function RequestLog(props: ViewProps, self: Self) 
 
             const isLong = isContentLong(content);
             const expanded = !isLong || !!this.expandedChainSteps[index];
-            const showFullLabelKey = expanded
-                ? 'show_less'
-                : 'show_full';
 
             return (
                 <React.Fragment>
@@ -414,7 +412,7 @@ const RequestLog = extendable(function RequestLog(props: ViewProps, self: Self) 
                             onClick={this.handleToggleExpand}
                             type="button"
                         >
-                            {this.translateKey(showFullLabelKey)}
+                            {this.translateKey(expanded ? 'show_less' : 'show_full')}
                         </button>
                     }
                 </React.Fragment>
@@ -469,9 +467,6 @@ const RequestLog = extendable(function RequestLog(props: ViewProps, self: Self) 
             const {key, original, title, translation} = segment;
             const isLong = isContentLong(original.content) || (!!translation && isContentLong(translation.content));
             const expanded = !isLong || !!this.expandedTranslationSegments[key];
-            const showFullLabelKey = expanded
-                ? 'show_less'
-                : 'show_full';
 
             return (
                 <div className={requestLogStyles.translationSegment} key={key}>
@@ -489,9 +484,22 @@ const RequestLog = extendable(function RequestLog(props: ViewProps, self: Self) 
                             onClick={this.handleToggleTranslationExpand}
                             type="button"
                         >
-                            {this.translateKey(showFullLabelKey)}
+                            {this.translateKey(expanded ? 'show_less' : 'show_full')}
                         </button>
                     }
+                </div>
+            );
+        },
+
+        renderChainHeader(detail: RequestLogDetail, titleKey: string) {
+            return (
+                <div className={requestLogStyles.chainHeader}>
+                    <p className={requestLogStyles.chainTitle}>{this.translateKey(titleKey)}</p>
+                    <p className={requestLogStyles.chainDescription}>
+                        {formatDateTime(detail.startedAt)}
+                        {' · '}
+                        {this.translateKey(titleKey + '_description')}
+                    </p>
                 </div>
             );
         },
@@ -499,16 +507,7 @@ const RequestLog = extendable(function RequestLog(props: ViewProps, self: Self) 
         renderTranslationSection(detail: RequestLogDetail, segments: Array<TranslationSegment>) {
             return (
                 <div className={requestLogStyles.chainSection}>
-                    <div className={requestLogStyles.chainHeader}>
-                        <p className={requestLogStyles.chainTitle}>
-                            {this.translateKey('translation')}
-                        </p>
-                        <p className={requestLogStyles.chainDescription}>
-                            {formatDateTime(detail.startedAt)}
-                            {' · '}
-                            {this.translateKey('translation_description')}
-                        </p>
-                    </div>
+                    {this.renderChainHeader(detail, 'translation')}
                     {segments.map((segment) => this.renderTranslationSegment(segment))}
                 </div>
             );
@@ -539,16 +538,7 @@ const RequestLog = extendable(function RequestLog(props: ViewProps, self: Self) 
                     }
                     {isTranslation && this.renderTranslationSection(detail, translationSegments)}
                     {!isTranslation && <div className={requestLogStyles.chainSection}>
-                        <div className={requestLogStyles.chainHeader}>
-                            <p className={requestLogStyles.chainTitle}>
-                                {this.translateKey('resolved_chain')}
-                            </p>
-                            <p className={requestLogStyles.chainDescription}>
-                                {formatDateTime(detail.startedAt)}
-                                {' · '}
-                                {this.translateKey('resolved_chain_description')}
-                            </p>
-                        </div>
+                        {this.renderChainHeader(detail, 'resolved_chain')}
                         <ol className={requestLogStyles.chain}>
                             {chainCards.map((card, index) => this.renderChainCard(card, index))}
                         </ol>

@@ -1,5 +1,6 @@
 import React from 'react';
 import {action, observable} from 'mobx';
+import {getRequiredOption} from '../../../services/optionValidator';
 import {AbstractListItemAction} from '../../../views';
 import {Dialog} from '../../../components';
 import {translate} from '../../../utils/Translator';
@@ -20,12 +21,8 @@ export default class RestoreVersionItemAction extends AbstractListItemAction {
     };
 
     @action handleDialogConfirm = () => {
-        const {success_view: successView} = this.options;
+        const successView = getRequiredOption(this.options, 'success_view', 'string');
         const {id, locale, webspace} = this.router.attributes;
-
-        if (typeof successView !== 'string') {
-            throw new Error('The "success_view" option cannot be null and must contain a string value!');
-        }
 
         this.restoring = true;
         ResourceRequester

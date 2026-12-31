@@ -25,4 +25,6 @@ export default extendable(function SegmentCounter({delimiter, max, value}: Props
             {segmentsLeft} {translate('sulu_admin.segments_left')}
         </label>
     );
+}, {
+    alwaysRenders: true,
 });

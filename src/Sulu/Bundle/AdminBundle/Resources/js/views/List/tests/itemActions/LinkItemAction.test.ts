@@ -109,4 +109,6 @@ test('Throw error if value of "link_property" of given item is not a string', ()
     const linkItemAction = createLinkItemAction({link_property: 'url'});
 
     expect(() => linkItemAction.getItemActionConfig({url: true})).toThrow(/link_property/);
+    expect(() => linkItemAction.getItemActionConfig({url: true}))
+        .toThrow('The value of the "url" property given via "link_property" must be a string, but received boolean!');
 });

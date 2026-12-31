@@ -25,4 +25,6 @@ export default extendable(function CharacterCounter(props: Props) {
             {charactersLeft + ' ' + translate('sulu_admin.characters_left')}
         </label>
     );
+}, {
+    alwaysRenders: true,
 });

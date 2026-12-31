@@ -1,3 +1,4 @@
+import {addEntry, getEntry} from '../../../services/registry';
 import type {ComponentType} from 'react';
 
 class SidebarRegistry {
@@ -17,22 +18,11 @@ class SidebarRegistry {
     }
 
     add(name: string, sidebar: ComponentType<any>) {
-        if (name in this.sidebars) {
-            throw new Error('The key "' + name + '" has already been used for another sidebar component');
-        }
-
-        this.sidebars[name] = sidebar;
+        addEntry(this.sidebars, name, sidebar, 'sidebar component');
     }
 
     get(name: string): ComponentType<any> {
-        if (!(name in this.sidebars)) {
-            throw new Error(
-                'The sidebar component with the key "' + name + '" is not defined. ' +
-                'You probably forgot to add it to the store using the "add" method.'
-            );
-        }
-
-        return this.sidebars[name];
+        return getEntry(this.sidebars, name, 'sidebar component');
     }
 
     disable(name: string): void {

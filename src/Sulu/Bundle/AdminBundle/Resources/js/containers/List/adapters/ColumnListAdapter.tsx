@@ -5,6 +5,7 @@ import ColumnList from '../../../components/ColumnList';
 import GhostIndicator from '../../../components/GhostIndicator';
 import Icon from '../../../components/Icon';
 import PublishIndicator from '../../../components/PublishIndicator';
+import assertSet from '../../../services/assertSet';
 import {translate} from '../../../utils/Translator';
 import DefaultLoadingStrategy from '../loadingStrategies/DefaultLoadingStrategy';
 import ColumnStructureStrategy from '../structureStrategies/ColumnStructureStrategy';
@@ -131,21 +132,9 @@ const ColumnListAdapter = inherit(extendable(function ColumnListAdapter(
         self.handleOrderChange = (id: string | number, order: number) => {
             const {data, onRequestItemOrder} = self.props;
 
-            if (!onRequestItemOrder) {
-                throw new Error(
-                    'Items were tried to order although there is no onRequestItemOrder callback available.'
-                    + ' This should not happen and is likely a bug.'
-                );
-            }
+            assertSet(onRequestItemOrder, 'onRequestItemOrder callback');
 
-            if (self.orderColumn === undefined || self.orderColumn === null) {
-                throw new Error(
-                    'Ordering can only be changed if a column has been selected to be ordered.'
-                    + ' This should not happen and is likely a bug.'
-                );
-            }
-
-            const column = data[self.orderColumn];
+            const column = data[self.orderColumn!];
             const itemsCount = column.length;
             if (order > itemsCount) {
                 order = itemsCount;
@@ -246,7 +235,6 @@ const ColumnListAdapter = inherit(extendable(function ColumnListAdapter(
 
         self.getToolbarItems = (index: number) => {
             const {
-                activeItems,
                 adapterOptions: {
                     display_root_level_toolbar: displayRootLevelToolbar = true,
                 } = {},
@@ -257,13 +245,9 @@ const ColumnListAdapter = inherit(extendable(function ColumnListAdapter(
                 onRequestItemMove,
                 onRequestItemOrder,
             } = self.props;
+            const {activeItems} = self.props;
 
-            if (!activeItems) {
-                throw new Error(
-                    'The ColumnListAdapter does not work without activeItems. '
-                    + 'This error should not happen and is likely a bug.'
-                );
-            }
+            assertSet(activeItems, 'activeItems');
 
             if (!displayRootLevelToolbar && !activeItems[index]) {
                 return [];
@@ -318,11 +302,7 @@ const ColumnListAdapter = inherit(extendable(function ColumnListAdapter(
                     label: translate('sulu_admin.delete'),
                     onClick: () => {
                         const itemId = activeItems[index + 1];
-                        if (!itemId) {
-                            throw new Error(
-                                'An undefined itemId cannot be deleted! This should not happen and is likely a bug.'
-                            );
-                        }
+                        assertSet(itemId, 'itemId');
 
                         onRequestItemDelete(itemId);
                     },
@@ -335,11 +315,7 @@ const ColumnListAdapter = inherit(extendable(function ColumnListAdapter(
                     label: translate('sulu_admin.move'),
                     onClick: () => {
                         const itemId = activeItems[index + 1];
-                        if (!itemId) {
-                            throw new Error(
-                                'An undefined itemId cannot be deleted! This should not happen and is likely a bug.'
-                            );
-                        }
+                        assertSet(itemId, 'itemId');
 
                         onRequestItemMove(itemId);
                     },
@@ -352,11 +328,7 @@ const ColumnListAdapter = inherit(extendable(function ColumnListAdapter(
                     label: translate('sulu_admin.copy'),
                     onClick: () => {
                         const itemId = activeItems[index + 1];
-                        if (!itemId) {
-                            throw new Error(
-                                'An undefined itemId cannot be deleted! This should not happen and is likely a bug.'
-                            );
-                        }
+                        assertSet(itemId, 'itemId');
 
                         onRequestItemCopy(itemId);
                     },

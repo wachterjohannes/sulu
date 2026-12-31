@@ -19,4 +19,6 @@ export default extendable(function BankCardPreview({bankName, bic, iban}: Props)
             {bic}
         </section>
     );
+}, {
+    alwaysRenders: true,
 });

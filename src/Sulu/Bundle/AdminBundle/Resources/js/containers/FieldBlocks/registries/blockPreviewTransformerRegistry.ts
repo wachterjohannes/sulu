@@ -1,4 +1,5 @@
 import {computed, observable} from 'mobx';
+import {addEntry, getEntry} from '../../../services/registry';
 import type {BlockPreviewTransformer, BlockPreviewTransformerMap} from '../types';
 
 class BlockPreviewTransformerRegistry {
@@ -19,24 +20,12 @@ class BlockPreviewTransformerRegistry {
     }
 
     add(name: string, blockPreviewTransformer: BlockPreviewTransformer, priority: number = 0) {
-        if (name in this.blockPreviewTransformers) {
-            throw new Error('The key "' + name + '" has already been used for another BlockPreviewTransformer');
-        }
-
-        this.blockPreviewTransformers[name] = blockPreviewTransformer;
+        addEntry(this.blockPreviewTransformers, name, blockPreviewTransformer, 'BlockPreviewTransformer');
         this.priority[name] = priority;
     }
 
     get(name: string): BlockPreviewTransformer {
-        if (!(name in this.blockPreviewTransformers)) {
-            throw new Error(
-                'The BlockPreviewTransformer with the key "' + name + '" is not defined. ' +
-                'You probably forgot to add it to the registry using the "add" method.' +
-                '\n\nRegistered keys: ' + Object.keys(this.blockPreviewTransformers).sort().join(', ')
-            );
-        }
-
-        return this.blockPreviewTransformers[name];
+        return getEntry(this.blockPreviewTransformers, name, 'BlockPreviewTransformer');
     }
 
     @computed get blockPreviewTransformerKeysByPriority(): Array<string> {

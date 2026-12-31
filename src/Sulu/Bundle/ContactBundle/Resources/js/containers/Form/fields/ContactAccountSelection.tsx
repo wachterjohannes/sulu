@@ -21,6 +21,7 @@ export default extendable(function ContactAccountSelection(
         />
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value) => {
             const {onChange, onFinish} = self.props;

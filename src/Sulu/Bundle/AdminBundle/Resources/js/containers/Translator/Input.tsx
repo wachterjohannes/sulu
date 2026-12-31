@@ -32,6 +32,7 @@ export default extendable(function Input(props: Props, self: Self) {
 
     return self.renderTextarea();
 }, {
+    alwaysRenders: true,
     methods: {
         renderEditor() {
             const {

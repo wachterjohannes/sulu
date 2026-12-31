@@ -49,6 +49,7 @@ export default extendable(function Condition({value}: Props, self: Self) {
         </div>
     );
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleRuleTypeChange = (rule) => {
             const {index, onChange, value} = self.props;

@@ -67,6 +67,7 @@ const AutoCompletePopover = extendable(function AutoCompletePopover(props: Props
         </Popover>
     );
 }, {
+    alwaysRenders: true,
     defaultProps: {
         idProperty: 'id',
         minWidth: 0,

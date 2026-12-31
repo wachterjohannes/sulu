@@ -14,7 +14,7 @@ jest.mock('sulu-admin-bundle/services', () => ({
     },
 }));
 
-jest.mock('react-qr-code', () => {
+jest.mock('sulu-admin-bundle/components/QRCode/QRCodeImage', () => {
     const React = require('react');
 
     return jest.fn((props) => (

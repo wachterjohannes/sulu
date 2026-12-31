@@ -1,3 +1,4 @@
+import {addEntry, getEntry} from '../../../services/registry';
 import type {ComponentType} from 'react';
 import type {FieldTypeProps} from '../types';
 
@@ -15,34 +16,16 @@ class FieldRegistry {
     }
 
     add(name: string, field: ComponentType<any>, options: Record<string, any> = {}) {
-        if (name in this.fields) {
-            throw new Error('The key "' + name + '" has already been used for another field');
-        }
-
-        this.fields[name] = field;
+        addEntry(this.fields, name, field, 'field');
         this.options[name] = options;
     }
 
     get(name: string) {
-        if (!(name in this.fields)) {
-            throw new Error(
-                'There is no field with key "' + name + '" registered.' +
-                '\n\nRegistered keys: ' + Object.keys(this.fields).sort().join(', ')
-            );
-        }
-
-        return this.fields[name];
+        return getEntry(this.fields, name, 'field');
     }
 
     getOptions(name: string) {
-        if (!(name in this.options)) {
-            throw new Error(
-                'There are no options for a field with the key "' + name + '" registered.' +
-                '\n\nRegistered keys: ' + Object.keys(this.options).sort().join(', ')
-            );
-        }
-
-        return this.options[name];
+        return getEntry(this.options, name, 'option for a field');
     }
 
     has(name: string) {

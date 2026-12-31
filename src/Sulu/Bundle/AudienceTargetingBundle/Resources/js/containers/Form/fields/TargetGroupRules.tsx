@@ -11,6 +11,7 @@ type Self = {
 export default extendable(function TargetGroupRules({value}: FieldTypeProps<Array<Rule>>, self: Self) {
     return <TargetGroupRulesComponent onChange={self.handleChange} value={value || []} />;
 }, {
+    alwaysRenders: true,
     setup(self) {
         self.handleChange = (value) => {
             const {onChange, onFinish} = self.props;

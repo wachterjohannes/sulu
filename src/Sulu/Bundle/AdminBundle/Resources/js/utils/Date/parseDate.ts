@@ -1,4 +1,4 @@
-import {getDateLocaleData} from './dateLocale';
+import {getDateLocale, getDateLocaleData} from './dateLocale';
 import {expandFormat, tokenRegExp} from './formatDate';
 
 const units: {[token: string]: number} = {Y: 0, M: 1, D: 2, H: 3, h: 3, m: 4, s: 5};
@@ -21,6 +21,42 @@ function getAlternatives(values: Array<string>): RegExp {
             .join('|'),
         'i'
     );
+}
+
+// one word, or up to three Arabic ones
+const wordRegExp = new RegExp(
+    '\\d*[\'a-z\\u00A0-\\u05FF\\u0700-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFF07\\uFF10-\\uFFEF]+'
+    + '|[\\u0600-\\u06FF/]+(\\s*?[\\u0600-\\u06FF]+){1,2}',
+    'i'
+);
+
+/** Any word is taken as the name of a month, only German, French and Dutch ignore the unknown ones. */
+function getMonthRegExp(names: Array<string>): RegExp {
+    const [language] = getDateLocale().split('-');
+
+    if (!['de', 'fr', 'nl'].includes(language)) {
+        return wordRegExp;
+    }
+
+    const allowedNames = names.map((name) => name.replace('.', ''));
+    if (language === 'de') {
+        allowedNames.push(...names.map((name) => name.substring(0, 3)));
+    }
+
+    // only French allows other characters in front of the month
+    return new RegExp((language === 'fr' ? '' : '^') + '(' + getAlternatives(allowedNames).source + ')\\.?', 'i');
+}
+
+function parseMonth(value: string, names: Array<string>): number {
+    const text = value.toLowerCase();
+
+    const getIndex = (length?: number) => names.findIndex(
+        (name) => text.startsWith(name.replace('.', '').substring(0, length))
+    );
+    const index = getIndex();
+
+    // the short German names
+    return index < 0 && getDateLocale().startsWith('de') ? getIndex(3) : index;
 }
 
 function getMeridiemRegExp(): RegExp {
@@ -51,7 +87,8 @@ function applyMeridiem(hours: number, value: string): number {
 }
 
 /**
- * Parses as forgiving as moment(value, format): separators are optional, missing parts of the date are taken from today and
+ * Parses as forgiving as moment(value, format): separators are optional, missing parts of the date are taken from
+ * today and
  * missing parts of the time are zero. Returns undefined for an invalid date.
  */
 export default function parseDate(value: any, format: string): Date | undefined {
@@ -74,7 +111,7 @@ export default function parseDate(value: any, format: string): Date | undefined 
         const regExp = token === 'A' || token === 'a'
             ? getMeridiemRegExp()
             : isMonthName
-                ? getAlternatives(names)
+                ? getMonthRegExp(names)
                 : unit === undefined
                     ? getAlternatives([token.replace(/^\[([^]*)\]$/, '$1')])
                     : token === 'YYYY' ? /\d{1,4}/ : token === 'Y' ? /[+-]?\d+/ : /\d\d?/;
@@ -92,7 +129,7 @@ export default function parseDate(value: any, format: string): Date | undefined 
             meridiem = text;
             empty = false;
         } else if (isMonthName) {
-            parts[1] = names.indexOf(text.toLowerCase()) % 12;
+            parts[1] = parseMonth(text, names) % 12;
             empty = false;
         } else if (unit !== undefined) {
             const number = parseInt(text);
