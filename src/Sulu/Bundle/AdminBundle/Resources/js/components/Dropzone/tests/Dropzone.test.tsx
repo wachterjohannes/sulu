@@ -1,5 +1,6 @@
 import {act, createEvent, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import React, {createRef} from 'react';
+import userEvent from '@testing-library/user-event';
 import Dropzone from '../Dropzone';
 import type {Ref} from 'react';
 import type {DropzoneProps} from '../types';
@@ -22,6 +23,9 @@ function renderDropzone(props: DropzoneProps & {ref?: Ref<InstanceType<typeof Dr
     return {input: screen.getByTestId<HTMLInputElement>('input'), root: container.firstElementChild as HTMLElement};
 }
 
+// the files are read asynchronously
+const flushPromises = () => act(() => Promise.resolve());
+
 const transfer = (...files: Array<File>) => ({dataTransfer: {files, types: ['Files']}});
 const fileEntry = (file: File) => ({
     file: (resolve: (file: File) => void) => resolve(file),
@@ -40,27 +44,29 @@ test('Render a disabled dropzone', async() => {
     const clickSpy = jest.spyOn(input, 'click');
 
     expect(root).not.toHaveAttribute('tabindex');
-    fireEvent.click(root);
+    await userEvent.click(root);
     fireEvent.drop(root, transfer(png));
-    await act(async() => {});
+    await flushPromises();
 
     expect(clickSpy).not.toHaveBeenCalled();
     expect(dropSpy).not.toHaveBeenCalled();
 });
 
-test('Open the file dialog with a click, the keyboard and the reference', () => {
+test('Open the file dialog with a click, the keyboard and the reference', async() => {
     const ref = createRef<InstanceType<typeof Dropzone>>();
     const {input, root} = renderDropzone({ref});
     const clickSpy = jest.spyOn(input, 'click');
 
-    fireEvent.click(root);
+    await userEvent.click(root);
     expect(clickSpy).toHaveBeenCalledTimes(1);
 
-    fireEvent.keyDown(root, {key: 'Enter'});
-    fireEvent.keyDown(root, {key: ' '});
+    act(() => root.focus());
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
     expect(clickSpy).toHaveBeenCalledTimes(3);
 
-    fireEvent.keyDown(root, {key: 'a'});
+    await userEvent.keyboard('a');
+    // eslint-disable-next-line testing-library/prefer-user-event -- the child can not be focused
     fireEvent.keyDown(screen.getByText('child'), {key: 'Enter'});
     expect(clickSpy).toHaveBeenCalledTimes(3);
 
@@ -74,10 +80,11 @@ test('Do not react to the user if noClick, noDrag and noKeyboard are set', async
     const clickSpy = jest.spyOn(input, 'click');
 
     expect(root).not.toHaveAttribute('tabindex');
-    fireEvent.click(root);
+    await userEvent.click(root);
+    // eslint-disable-next-line testing-library/prefer-user-event -- the root can not be focused
     fireEvent.keyDown(root, {key: 'Enter'});
     fireEvent.drop(root, transfer(png));
-    await act(async() => {});
+    await flushPromises();
 
     expect(clickSpy).not.toHaveBeenCalled();
     expect(dropSpy).not.toHaveBeenCalled();
@@ -162,7 +169,10 @@ test('Read the files of dropped folders', async() => {
             items: [
                 {kind: 'string'},
                 {getAsFile: () => png, kind: 'file'},
-                {kind: 'file', webkitGetAsEntry: () => createFolder([fileEntry(json)], [createFolder([fileEntry(png)])])},
+                {
+                    kind: 'file',
+                    webkitGetAsEntry: () => createFolder([fileEntry(json)], [createFolder([fileEntry(png)])]),
+                },
             ],
             types: ['Files'],
         },
@@ -180,14 +190,14 @@ test('Call onDragEnter for files and onDragLeave after all children have been le
 
     fireEvent.dragEnter(root, {dataTransfer: {types: ['text/plain']}});
     fireEvent.dragLeave(root, {dataTransfer: {types: ['text/plain']}});
-    await act(async() => {});
+    await flushPromises();
     expect(enterSpy).not.toHaveBeenCalled();
     expect(leaveSpy).not.toHaveBeenCalled();
 
     fireEvent.dragEnter(root, transfer(png));
     fireEvent.dragEnter(child, transfer(png));
     fireEvent.dragLeave(root, transfer(png));
-    await act(async() => {});
+    await flushPromises();
     expect(enterSpy).toHaveBeenCalledTimes(2);
     expect(leaveSpy).not.toHaveBeenCalled();
 

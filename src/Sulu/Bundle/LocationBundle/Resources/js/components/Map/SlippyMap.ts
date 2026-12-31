@@ -36,6 +36,17 @@ export type Draggable = {
     start?: () => void,
 };
 
+/** the part of a pointer or a touch the gestures need */
+type Pointer = {
+    button: number,
+    clientX: number,
+    clientY: number,
+    pointerId: number,
+    pointerType: string,
+    shiftKey: boolean,
+    target: EventTarget | null,
+};
+
 export const MIN_ZOOM = 0;
 export const MAX_ZOOM = 18;
 
@@ -46,6 +57,11 @@ const INERTIA_DECELERATION = 3400;
 const INERTIA_LINEARITY = 0.2;
 const KEYBOARD_PAN_DELTA = 80;
 const PAN_KEYS: Record<number, Position> = {37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1]};
+const POINTER_EVENTS = {
+    down: ['pointerdown', 'touchstart'],
+    move: ['pointermove', 'touchmove'],
+    up: ['pointerup pointercancel', 'touchend touchcancel'],
+};
 const WHEEL_DEBOUNCE = 40;
 const WHEEL_PIXELS_PER_LEVEL = 60;
 const ZOOM_ANIMATION_THRESHOLD = 4;
@@ -173,6 +189,34 @@ export default class SlippyMap {
         types.split(' ').forEach((type) => target.addEventListener(type, listener, options));
 
         return dispose;
+    }
+
+    /** calls the listener for the mouse, the pen and every finger */
+    listenPointer(
+        target: EventTarget,
+        type: keyof typeof POINTER_EVENTS,
+        listener: (pointer: Pointer) => void,
+        options?: AddEventListenerOptions
+    ) {
+        const [pointerTypes, touchTypes] = POINTER_EVENTS[type];
+        // The browser holds "touchmove" back until the finger has clearly moved, so a trembling finger is still a tap.
+        // This is not the case for "pointermove", which is only used if there are no touch events.
+        const hasTouchEvents = 'ontouchstart' in window;
+        const disposePointer = this.listen(target, pointerTypes, (event: PointerEvent) => {
+            if (!hasTouchEvents || event.pointerType !== 'touch') {
+                listener(event);
+            }
+        }, options);
+        const disposeTouch = this.listen(target, touchTypes, ({changedTouches, shiftKey}: TouchEvent) => {
+            Array.from(changedTouches).forEach(({clientX, clientY, identifier, target}) => listener({
+                button: 0, clientX, clientY, pointerId: identifier, pointerType: 'touch', shiftKey, target,
+            }));
+        }, options);
+
+        return () => {
+            disposePointer();
+            disposeTouch();
+        };
     }
 
     remove() {
@@ -633,15 +677,15 @@ export default class SlippyMap {
 
     /** makes an element draggable, the pan of the map is ignored while it is dragged */
     addDraggable(element: HTMLElement, draggable: Draggable) {
-        return this.listen(element, 'pointerdown', (event: PointerEvent) => this.startDrag(event, draggable));
+        return this.listenPointer(element, 'down', (event) => this.startDrag(event, draggable));
     }
 
     initPointers() {
         const {container} = this;
-        const touches = new Map<number, PointerEvent>();
+        const touches = new Map<number, Pointer>();
 
         // on the container after the listeners of the markers
-        this.listen(container, 'pointerdown', (event: PointerEvent) => {
+        this.listenPointer(container, 'down', (event) => {
             if (event.pointerType === 'touch') {
                 touches.set(event.pointerId, event);
 
@@ -669,23 +713,23 @@ export default class SlippyMap {
             }
         }, {passive: false});
         this.disposers.push(
-            this.listen(document, 'pointermove', (event: PointerEvent) => {
+            this.listenPointer(document, 'move', (event) => {
                 if (touches.has(event.pointerId)) {
                     touches.set(event.pointerId, event);
                 }
             }, {capture: true}),
-            this.listen(document, 'pointerup pointercancel', (event: PointerEvent) => {
+            this.listenPointer(document, 'up', (event) => {
                 touches.delete(event.pointerId);
             }, {capture: true})
         );
     }
 
     /** calls "move" and "end" until the pointer is released */
-    startGesture(event: PointerEvent, move: (event: PointerEvent) => void, end: (cancelled?: boolean) => void) {
-        const isCurrent = ({pointerId}: PointerEvent) => pointerId === event.pointerId;
+    startGesture(event: Pointer, move: (event: Pointer) => void, end: (cancelled?: boolean) => void) {
+        const isCurrent = ({pointerId}: Pointer) => pointerId === event.pointerId;
         const disposers = [
-            this.listen(document, 'pointermove', (event) => isCurrent(event) && move(event)),
-            this.listen(document, 'pointerup pointercancel', (event) => isCurrent(event) && finish()),
+            this.listenPointer(document, 'move', (event) => isCurrent(event) && move(event)),
+            this.listenPointer(document, 'up', (event) => isCurrent(event) && finish()),
             this.listen(window, 'dragstart selectstart', preventDefault),
         ];
         const finish = this.finishGesture = (cancelled?: boolean) => {
@@ -695,7 +739,7 @@ export default class SlippyMap {
         };
     }
 
-    startDrag(event: PointerEvent, {drag, end, getPosition, start}: Draggable) {
+    startDrag(event: Pointer, {drag, end, getPosition, start}: Draggable) {
         // only the left and the middle button
         if (this.finishGesture || event.shiftKey || event.button > 1 || this.animating) {
             return;
@@ -773,7 +817,7 @@ export default class SlippyMap {
     }
 
     /** zooms to the box which is drawn while the shift key is pressed */
-    startBox(event: PointerEvent) {
+    startBox(event: Pointer) {
         if (event.button > 1 || this.finishGesture) {
             return;
         }
@@ -818,7 +862,7 @@ export default class SlippyMap {
         });
     }
 
-    startPinch(touches: Map<number, PointerEvent>) {
+    startPinch(touches: Map<number, Pointer>) {
         if (this.animating) {
             return;
         }
@@ -836,7 +880,7 @@ export default class SlippyMap {
 
         this.stop();
 
-        const disposeMove = this.listen(document, 'pointermove', () => {
+        const disposeMove = this.listenPointer(document, 'move', () => {
             const points = getPoints();
             const scale = getDistance(points) / getDistance(startPoints);
             const delta = subtract(getMiddle(points), viewHalf);
@@ -850,7 +894,7 @@ export default class SlippyMap {
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(() => this.move(center!, zoom, {pinch: true}));
         });
-        const disposeEnd = this.listen(document, 'pointerup pointercancel', () => finish());
+        const disposeEnd = this.listenPointer(document, 'up', () => finish());
         const finish = this.finishGesture = (cancelled?: boolean) => {
             this.finishGesture = undefined;
             disposeMove();

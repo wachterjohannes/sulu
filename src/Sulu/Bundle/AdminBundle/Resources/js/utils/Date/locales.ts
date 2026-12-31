@@ -5,7 +5,7 @@
  * Fields: months | months after a day | short months | weekdays from Sunday | first day of the week | LT | L | LL | LLL | LTS |
  * meridiems with the time they start at, optionally followed by their lower case | digit zero and comma
  *
- * Empty fields have a default, see getLocaleData.ts.
+ * Empty fields have a default, see dateLocale.ts.
  */
 const locales: {[locale: string]: string} = {
     af: 'Januarie_Februarie_Maart_April_Mei_Junie_Julie_Augustus_September_Oktober_November_Desember||Jan_Feb_Mrt_Apr_Mei_Jun_Jul_Aug_Sep_Okt_Nov_Des|So_Ma_Di_Wo_Do_Vr_Sa',
@@ -32,9 +32,9 @@ const locales: {[locale: string]: string} = {
     cv: 'кӑрлач_нарӑс_пуш_ака_май_ҫӗртме_утӑ_ҫурла_авӑн_юпа_чӳк_раштав||кӑр_нар_пуш_ака_май_ҫӗр_утӑ_ҫур_авн_юпа_чӳк_раш|вр_тн_ыт_юн_кҫ_эр_шм|||DD-MM-YYYY|YYYY [ҫулхи] MMMM [уйӑхӗн] D[-мӗшӗ]|YYYY [ҫулхи] MMMM [уйӑхӗн] D[-мӗшӗ], HH:mm',
     cy: 'Ionawr_Chwefror_Mawrth_Ebrill_Mai_Mehefin_Gorffennaf_Awst_Medi_Hydref_Tachwedd_Rhagfyr|||Su_Ll_Ma_Me_Ia_Gw_Sa',
     da: 'januar_februar_marts_april_maj_juni_juli_august_september_oktober_november_december|||sø_ma_ti_on_to_fr_lø|||DD.MM.YYYY|D. MMMM YYYY',
-    de: 'Januar_Februar_März_April_Mai_Juni_Juli_August_September_Oktober_November_Dezember|||So_Mo_Di_Mi_Do_Fr_Sa|||DD.MM.YYYY|D. MMMM YYYY',
-    'de-at': 'Jänner_Februar_März_April_Mai_Juni_Juli_August_September_Oktober_November_Dezember|||So_Mo_Di_Mi_Do_Fr_Sa|||DD.MM.YYYY|D. MMMM YYYY',
-    'de-ch': 'Januar_Februar_März_April_Mai_Juni_Juli_August_September_Oktober_November_Dezember|||So_Mo_Di_Mi_Do_Fr_Sa|||DD.MM.YYYY|D. MMMM YYYY',
+    de: 'Januar_Februar_März_April_Mai_Juni_Juli_August_September_Oktober_November_Dezember||Jan._Feb._März_Apr._Mai_Juni_Juli_Aug._Sep._Okt._Nov._Dez.|So_Mo_Di_Mi_Do_Fr_Sa|||DD.MM.YYYY|D. MMMM YYYY',
+    'de-at': 'Jänner_Februar_März_April_Mai_Juni_Juli_August_September_Oktober_November_Dezember||Jän._Feb._März_Apr._Mai_Juni_Juli_Aug._Sep._Okt._Nov._Dez.|So_Mo_Di_Mi_Do_Fr_Sa|||DD.MM.YYYY|D. MMMM YYYY',
+    'de-ch': 'Januar_Februar_März_April_Mai_Juni_Juli_August_September_Oktober_November_Dezember||Jan._Feb._März_Apr._Mai_Juni_Juli_Aug._Sep._Okt._Nov._Dez.|So_Mo_Di_Mi_Do_Fr_Sa|||DD.MM.YYYY|D. MMMM YYYY',
     dv: 'ޖެނުއަރީ_ފެބްރުއަރީ_މާރިޗު_އޭޕްރީލު_މޭ_ޖޫން_ޖުލައި_އޯގަސްޓު_ސެޕްޓެމްބަރު_އޮކްޓޯބަރު_ނޮވެމްބަރު_ޑިސެމްބަރު|||އާދި_ހޯމަ_އަން_ބުދަ_ބުރާ_ހުކު_ހޮނި|7||D/M/YYYY|||||0،',
     el: 'Ιανουάριος_Φεβρουάριος_Μάρτιος_Απρίλιος_Μάιος_Ιούνιος_Ιούλιος_Αύγουστος_Σεπτέμβριος_Οκτώβριος_Νοέμβριος_Δεκέμβριος|Ιανουαρίου_Φεβρουαρίου_Μαρτίου_Απριλίου_Μαΐου_Ιουνίου_Ιουλίου_Αυγούστου_Σεπτεμβρίου_Οκτωβρίου_Νοεμβρίου_Δεκεμβρίου|Ιαν_Φεβ_Μαρ_Απρ_Μαϊ_Ιου_Ιου_Αυγ_Σεπ_Οκτ_Νοε_Δεκ|Κυ_Δε_Τρ_Τε_Πε_Πα_Σα||h:mm A|||||ΠΜ_1200ΜΜ/πμ_1200μμ',
     en: 'January_February_March_April_May_June_July_August_September_October_November_December|||Su_Mo_Tu_We_Th_Fr_Sa|0|h:mm A|MM/DD/YYYY|MMMM D, YYYY',
@@ -57,9 +57,9 @@ const locales: {[locale: string]: string} = {
     fi: 'tammikuu_helmikuu_maaliskuu_huhtikuu_toukokuu_kesäkuu_heinäkuu_elokuu_syyskuu_lokakuu_marraskuu_joulukuu|||su_ma_ti_ke_to_pe_la||HH.mm|DD.MM.YYYY|D. MMMM[ta] YYYY|D. MMMM[ta] YYYY, [klo] HH.mm|HH.mm.ss',
     fil: 'Enero_Pebrero_Marso_Abril_Mayo_Hunyo_Hulyo_Agosto_Setyembre_Oktubre_Nobyembre_Disyembre|||Li_Lu_Ma_Mi_Hu_Bi_Sab|||MM/D/YYYY|MMMM D, YYYY',
     fo: 'januar_februar_mars_apríl_mai_juni_juli_august_september_oktober_november_desember|||su_má_tý_mi_hó_fr_le',
-    fr: 'janvier_février_mars_avril_mai_juin_juillet_août_septembre_octobre_novembre_décembre|||di_lu_ma_me_je_ve_sa',
-    'fr-ca': 'janvier_février_mars_avril_mai_juin_juillet_août_septembre_octobre_novembre_décembre|||di_lu_ma_me_je_ve_sa|0||YYYY-MM-DD',
-    'fr-ch': 'janvier_février_mars_avril_mai_juin_juillet_août_septembre_octobre_novembre_décembre|||di_lu_ma_me_je_ve_sa|||DD.MM.YYYY',
+    fr: 'janvier_février_mars_avril_mai_juin_juillet_août_septembre_octobre_novembre_décembre||janv._févr._mars_avr._mai_juin_juil._août_sept._oct._nov._déc.|di_lu_ma_me_je_ve_sa',
+    'fr-ca': 'janvier_février_mars_avril_mai_juin_juillet_août_septembre_octobre_novembre_décembre||janv._févr._mars_avr._mai_juin_juil._août_sept._oct._nov._déc.|di_lu_ma_me_je_ve_sa|0||YYYY-MM-DD',
+    'fr-ch': 'janvier_février_mars_avril_mai_juin_juillet_août_septembre_octobre_novembre_décembre||janv._févr._mars_avr._mai_juin_juil._août_sept._oct._nov._déc.|di_lu_ma_me_je_ve_sa|||DD.MM.YYYY',
     fy: 'jannewaris_febrewaris_maart_april_maaie_juny_july_augustus_septimber_oktober_novimber_desimber||jan_feb_mrt_apr_mai_jun_jul_aug_sep_okt_nov_des|Si_Mo_Ti_Wo_To_Fr_So|||DD-MM-YYYY',
     ga: 'Eanáir_Feabhra_Márta_Aibreán_Bealtaine_Meitheamh_Iúil_Lúnasa_Meán Fómhair_Deireadh Fómhair_Samhain_Nollaig||Ean_Fea_Már_Aib_Bea_Mei_Iúi_Lún_M.F_D.F_Sam_Nol|Do_Lu_Má_Cé_Dé_A_Sa',
     gd: 'Am Faoilleach_An Gearran_Am Màrt_An Giblean_An Cèitean_An t-Ògmhios_An t-Iuchar_An Lùnastal_An t-Sultain_An Dàmhair_An t-Samhain_An Dùbhlachd||Fao_Gea_Màr_Gib_Cèi_Ògm_Iuc_Lùn_Sul_Dàm_Sam_Dùb|Dò_Lu_Mà_Ci_Ar_Ha_Sa',
@@ -102,8 +102,8 @@ const locales: {[locale: string]: string} = {
     my: 'ဇန်နဝါရီ_ဖေဖော်ဝါရီ_မတ်_ဧပြီ_မေ_ဇွန်_ဇူလိုင်_သြဂုတ်_စက်တင်ဘာ_အောက်တိုဘာ_နိုဝင်ဘာ_ဒီဇင်ဘာ||ဇန်_ဖေ_မတ်_ပြီ_မေ_ဇွန_လို_သြ_စက်_အော_နို_ဒီ|နွေ_လာ_ဂါ_ဟူး_ကြာ_သော_နေ||||||||၀,',
     nb: 'januar_februar_mars_april_mai_juni_juli_august_september_oktober_november_desember|||sø_ma_ti_on_to_fr_lø|||DD.MM.YYYY|D. MMMM YYYY|D. MMMM YYYY [kl.] HH:mm',
     ne: 'जनवरी_फेब्रुवरी_मार्च_अप्रिल_मई_जुन_जुलाई_अगष्ट_सेप्टेम्बर_अक्टोबर_नोभेम्बर_डिसेम्बर||जन._फेब_मार_अप्_मई_जुन_जुल_अग._सेप_अक्_नोभ_डिस|आ._सो._मं._बु._बि._शु._श.|0|Aको h:mm बजे|||D MMMM YYYY, Aको h:mm बजे||राति_300बिहान_1200दिउँसो_1600साँझ_2000राति|०,',
-    nl: 'januari_februari_maart_april_mei_juni_juli_augustus_september_oktober_november_december||jan_feb_mrt_apr_mei_jun_jul_aug_sep_okt_nov_dec|zo_ma_di_wo_do_vr_za|||DD-MM-YYYY',
-    'nl-be': 'januari_februari_maart_april_mei_juni_juli_augustus_september_oktober_november_december||jan_feb_mrt_apr_mei_jun_jul_aug_sep_okt_nov_dec|zo_ma_di_wo_do_vr_za|||D/MM/YYYY',
+    nl: 'januari_februari_maart_april_mei_juni_juli_augustus_september_oktober_november_december||jan._feb._mrt._apr._mei_jun._jul._aug._sep._okt._nov._dec.|zo_ma_di_wo_do_vr_za|||DD-MM-YYYY',
+    'nl-be': 'januari_februari_maart_april_mei_juni_juli_augustus_september_oktober_november_december||jan._feb._mrt._apr._mei_jun._jul._aug._sep._okt._nov._dec.|zo_ma_di_wo_do_vr_za|||D/MM/YYYY',
     nn: 'januar_februar_mars_april_mai_juni_juli_august_september_oktober_november_desember|||su_må_ty_on_to_fr_la|||DD.MM.YYYY|D. MMMM YYYY|D. MMMM YYYY [kl.] H:mm',
     'oc-lnc': 'genièr_febrièr_març_abril_mai_junh_julhet_agost_setembre_octòbre_novembre_decembre|de genièr_de febrièr_de març_d\'abril_de mai_de junh_de julhet_d\'agost_de setembre_d\'octòbre_de novembre_de decembre||dg_dl_dm_dc_dj_dv_ds||H:mm||D MMMM [de] YYYY|D MMMM [de] YYYY [a] H:mm',
     'pa-in': 'ਜਨਵਰੀ_ਫ਼ਰਵਰੀ_ਮਾਰਚ_ਅਪ੍ਰੈਲ_ਮਈ_ਜੂਨ_ਜੁਲਾਈ_ਅਗਸਤ_ਸਤੰਬਰ_ਅਕਤੂਬਰ_ਨਵੰਬਰ_ਦਸੰਬਰ|||ਐਤ_ਸੋਮ_ਮੰਗਲ_ਬੁਧ_ਵੀਰ_ਸ਼ੁਕਰ_ਸ਼ਨੀ|0|A h:mm ਵਜੇ|||D MMMM YYYY, A h:mm ਵਜੇ||ਰਾਤ_400ਸਵੇਰ_1000ਦੁਪਹਿਰ_1700ਸ਼ਾਮ_2000ਰਾਤ|੦,',

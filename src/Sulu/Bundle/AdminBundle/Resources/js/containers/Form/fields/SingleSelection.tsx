@@ -91,7 +91,10 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
             router.navigate(
                 viewName,
                 Object.keys(resultToView).reduce<Record<string, unknown>>((parameters, resultPath) => {
-                    parameters[resultToView[resultPath]] = jsonpointer.get(item as Record<string, any>, '/' + resultPath);
+                    parameters[resultToView[resultPath]] = jsonpointer.get(
+                        item as Record<string, any>,
+                        '/' + resultPath
+                    );
                     return parameters;
                 }, {})
             );
@@ -324,7 +327,10 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                 throw new Error('The "detail_options" option has to be an array if defined!');
             }
 
-            const formListOptions = formOptionsToListOptions.reduce<Record<string, unknown>>((currentOptions, formOption) => {
+            const formListOptions = formOptionsToListOptions.reduce<Record<string, unknown>>((
+                currentOptions,
+                formOption
+            ) => {
                 if (!formOption.name) {
                     throw new Error('All options set in "form_options_to_list_options" must define name!');
                 }
@@ -361,7 +367,10 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                     allowDeselectForDisabledItems={!!allowDeselectForDisabledItems}
                     detailOptions={detailOptions}
                     disabled={!!disabled}
-                    disabledIds={resourceKey === formInspector.resourceKey && formInspector.id ? [formInspector.id] : []}
+                    disabledIds={resourceKey === formInspector.resourceKey && formInspector.id
+                        ? [formInspector.id]
+                        : []
+                    }
                     displayProperties={displayProperties}
                     emptyText={translate(emptyText)}
                     icon={icon}
@@ -466,8 +475,8 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
                     const {name, value} = schemaEntry;
                     if (typeof name !== 'string' || typeof value !== 'string') {
                         throw new Error(
-                            'An entry of the "data_path_to_auto_complete" schemaOption must provide strings for their ' +
-                            'name and value'
+                            'An entry of the "data_path_to_auto_complete" schemaOption must provide strings for ' +
+                            'their name and value'
                         );
                     }
 
@@ -479,7 +488,9 @@ const SingleSelection = extendable(function SingleSelection(props: Props, self: 
             };
 
             if (!this.autoCompleteSelectionStore) {
-                throw new Error('The SelectionStore has not been initialized! This should not happen and is likely a bug.');
+                throw new Error(
+                    'The SelectionStore has not been initialized! This should not happen and is likely a bug.'
+                );
             }
 
             return (

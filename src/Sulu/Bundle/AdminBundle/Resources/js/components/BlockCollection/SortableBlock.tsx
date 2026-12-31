@@ -1,6 +1,6 @@
 import React from 'react';
 import log from 'loglevel';
-import {action, computed, decorate} from 'mobx';
+import {computed, decorate} from 'mobx';
 import {extendableGeneric} from '../../compat/extendable';
 import Block from '../Block';
 import {translate} from '../../utils';

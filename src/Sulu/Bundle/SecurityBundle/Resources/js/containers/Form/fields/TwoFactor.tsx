@@ -52,7 +52,7 @@ const TwoFactorField = extendable(function TwoFactor({
     return (
         <Fragment>
             <SingleSelect disabled={!!disabled} onChange={self.handleMethodChange} value={value}>
-                {/* @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array */}
+                {/* @ts-ignore TypeScript does not know that isArrayLike(value) means that value is an array */}
                 {values.value.map(({name, title}, index) => {
                     if (typeof name !== 'string' && name !== undefined) {
                         throw new Error(

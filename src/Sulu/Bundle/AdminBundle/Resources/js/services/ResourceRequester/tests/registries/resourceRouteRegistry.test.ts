@@ -144,7 +144,8 @@ test('Throw exception when getting detail url for not existing list url', () => 
 });
 
 test('Encode semicolons in the query of the generated url', () => {
-    jest.mocked(SymfonyRouting.generate).mockReturnValue('/admin/api/contacts.csv?flat=true&delimiter=;&search=Spring;Summer,a');
+    jest.mocked(SymfonyRouting.generate)
+        .mockReturnValue('/admin/api/contacts.csv?flat=true&delimiter=;&search=Spring;Summer,a');
 
     resourceRouteRegistry.setEndpoints({
         contacts: {

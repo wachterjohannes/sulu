@@ -5,9 +5,9 @@ type ResizeObserverMock = {
 };
 
 function mockResizeObserver(): ResizeObserverMock {
-    const instances = [];
+    const instances: Array<any> = [];
 
-    (window as any).ResizeObserver = jest.fn(function(callback) {
+    (window as any).ResizeObserver = jest.fn(function(this: any, callback: any) {
         this.callback = callback;
         this.disconnect = jest.fn();
         this.observe = jest.fn();

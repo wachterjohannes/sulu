@@ -452,25 +452,28 @@ test('Should show a GhostDialog and copy the content if the confirm button is cl
     expect(formStore.copyFromLocale).toHaveBeenCalledWith('en', {});
 });
 
-test('Should show a GhostDialog and copy the content if the confirm button is clicked (with additional fields)', async() => {
-    const user = userEvent.setup();
-    const resourceStore = new ResourceStore('snippet', '1', {locale: observable.box('de')});
-    resourceStore.data.availableLocales = ['en'];
-    resourceStore.loading = false;
-    const formStore = new ResourceFormStore(resourceStore, 'snippet');
-    mockGhostDialogConfirmOptions = {
-        title: 'Test 123',
-    };
-    renderForm({}, formStore);
+test(
+    'Should show a GhostDialog and copy the content if the confirm button is clicked (with additional fields)',
+    async() => {
+        const user = userEvent.setup();
+        const resourceStore = new ResourceStore('snippet', '1', {locale: observable.box('de')});
+        resourceStore.data.availableLocales = ['en'];
+        resourceStore.loading = false;
+        const formStore = new ResourceFormStore(resourceStore, 'snippet');
+        mockGhostDialogConfirmOptions = {
+            title: 'Test 123',
+        };
+        renderForm({}, formStore);
 
-    expect(screen.getByRole('dialog', {name: 'ghost content'})).toBeInTheDocument();
-    await user.click(screen.getByLabelText('ghost-confirm'));
+        expect(screen.getByRole('dialog', {name: 'ghost content'})).toBeInTheDocument();
+        await user.click(screen.getByLabelText('ghost-confirm'));
 
-    expect(screen.queryByRole('dialog', {name: 'ghost content'})).not.toBeInTheDocument();
-    expect(formStore.copyFromLocale).toHaveBeenCalledWith('en', {
-        title: 'Test 123',
-    });
-});
+        expect(screen.queryByRole('dialog', {name: 'ghost content'})).not.toBeInTheDocument();
+        expect(formStore.copyFromLocale).toHaveBeenCalledWith('en', {
+            title: 'Test 123',
+        });
+    }
+);
 
 test('Should show a GhostDialog and do nothing if the cancel button is clicked', async() => {
     const user = userEvent.setup();

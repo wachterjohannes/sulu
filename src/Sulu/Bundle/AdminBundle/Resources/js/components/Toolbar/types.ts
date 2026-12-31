@@ -13,7 +13,8 @@ export type Item =
     | ReactElement<ComponentProps<typeof PopoverComponent>>
     | ReactElement<ComponentProps<typeof SelectComponent>>
     | ReactElement<ComponentProps<typeof TogglerComponent>>;
-export type Group = ReactElement<ComponentProps<typeof ItemsComponent>> | ReactElement<ComponentProps<typeof IconsComponent>>;
+export type Group = ReactElement<ComponentProps<typeof ItemsComponent>>
+    | ReactElement<ComponentProps<typeof IconsComponent>>;
 
 export type Skin = 'light' | 'dark';
 

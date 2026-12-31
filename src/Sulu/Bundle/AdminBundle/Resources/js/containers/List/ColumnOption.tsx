@@ -1,6 +1,5 @@
 import React from 'react';
 import classNames from 'classnames';
-import {SortableHandle} from 'react-sortable-hoc';
 import {extendable} from '../../compat/extendable';
 import Icon from '../../components/Icon';
 import columnOptionsStyles from './columnOptions.scss';
@@ -13,14 +12,6 @@ export type Props = {
     schemaKey: string,
     visibility: 'always' | 'yes' | 'no',
 };
-
-const DragHandle = SortableHandle(() => {
-    return (
-        <span className={columnOptionsStyles.dragHandle}>
-            <Icon name={DRAG_ICON} />
-        </span>
-    );
-});
 
 interface ColumnOptionSelf {
     handleIconClick: () => void,
@@ -41,7 +32,9 @@ export default extendable(function ColumnOption(props: Props, self: ColumnOption
 
     return (
         <div className={className}>
-            <DragHandle />
+            <span className={columnOptionsStyles.dragHandle}>
+                <Icon name={DRAG_ICON} />
+            </span>
             <span className={columnOptionsStyles.label}>{label}</span>
             {visibility !== 'always' &&
                 <Icon className={columnOptionsStyles.icon} name="su-eye" onClick={self.handleIconClick} />

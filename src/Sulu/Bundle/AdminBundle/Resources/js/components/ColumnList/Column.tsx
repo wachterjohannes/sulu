@@ -2,7 +2,6 @@ import React from 'react';
 import classNames from 'classnames';
 import {extendable} from '../../compat/extendable';
 import Loader from '../Loader';
-import Item from './Item';
 import columnStyles from './column.scss';
 import type {ReactElement, ReactNode} from 'react';
 

@@ -26,6 +26,7 @@ import {Component, createElement, memo, useImperativeHandle, useLayoutEffect, us
 import type {ReactNode, Ref} from '@original/react';
 import {_setup} from './mobx';
 import {_observableProperty, useObserver} from './mobx-react';
+import {_runPostponed} from './react-dom';
 
 export interface Extendable<P, S> {
     (props: P & {ref?: Ref<S>}): ReactNode,
@@ -41,6 +42,13 @@ export interface ExtendableOptions<P, S, T, D> {
     statics?: T,
 }
 
+/** Extensions call these methods with "super". */
+const Base = Object.assign(Object.create(Component.prototype), {
+    componentDidMount() {},
+    componentDidUpdate() {},
+    componentWillUnmount() {},
+});
+
 export const extendable = <P extends object, S extends object = any, T extends object = object, D extends Partial<P> = object>(
     render: (props: P, self: S & {props: P}) => ReactNode,
     {defaultProps, methods, setup, statics}: ExtendableOptions<P, S, T, D> = {}
@@ -49,6 +57,7 @@ export const extendable = <P extends object, S extends object = any, T extends o
         const previous = useRef<any>(null);
         // React calls it for subclasses unless only the function rendered, because an observable changed
         useLayoutEffect(() => {
+            _runPostponed();
             const {current} = previous;
             previous.current = {$update, props: $self.props};
             if (current && (!$update || $update === current.$update)) {
@@ -88,7 +97,7 @@ export const extendable = <P extends object, S extends object = any, T extends o
         return createElement(Body, {...props, $self: instance.current});
     };
 
-    const proto = Core.prototype = Object.create(Component.prototype, {
+    const proto = Core.prototype = Object.create(Base, {
         ...Object.getOwnPropertyDescriptors(methods || {}),
         constructor: {configurable: true, value: Core, writable: true},
         isReactComponent: {
@@ -96,10 +105,6 @@ export const extendable = <P extends object, S extends object = any, T extends o
                 return this !== proto && {};
             },
         },
-    });
-    // extensions call them with "super"
-    ['componentDidMount', 'componentDidUpdate', 'componentWillUnmount'].forEach((name) => {
-        proto[name] = proto[name] || (() => {});
     });
     // the render method of a class runs whenever the instance updates, overridden methods can depend on its state
     const renderBody = function(this: any) {

@@ -7,6 +7,7 @@ import Input from '../Input';
 import Popover from '../Popover';
 import Calendar from './Calendar';
 import type {CalendarInputProps, CalendarValue} from './Calendar';
+import type {CalendarDate} from './types';
 
 import './calendar.scss';
 import './datePicker.scss';
@@ -105,14 +106,14 @@ const DatePicker = extendable(function DatePicker(props: Props, self) {
             }
         };
 
-        self.handleDatepickerChange = (date: Date | string) => {
+        self.handleDatepickerChange = (date: CalendarDate | string) => {
             if (!date) {
                 self.setValue(undefined);
                 self.handleChange(undefined);
             } else if (typeof date === 'string') {
                 self.setValue(date);
             } else {
-                self.handleChange(date);
+                self.handleChange(date.isValid() ? date.toDate() : undefined);
             }
         };
 

@@ -5,7 +5,7 @@ type Deferred<T> = {
 
 function createDeferred<T>(): Deferred<T> {
     let resolve: (value: T) => void = () => {};
-    const promise = new Promise((promiseResolve) => {
+    const promise = new Promise<T>((promiseResolve) => {
         resolve = promiseResolve;
     });
 

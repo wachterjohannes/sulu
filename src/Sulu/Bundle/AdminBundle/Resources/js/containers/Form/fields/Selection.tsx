@@ -79,7 +79,10 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
             router.navigate(
                 viewName,
                 Object.keys(resultToView).reduce<Record<string, unknown>>((parameters, resultPath) => {
-                    parameters[resultToView[resultPath]] = jsonpointer.get(item as Record<string, any>, '/' + resultPath);
+                    parameters[resultToView[resultPath]] = jsonpointer.get(
+                        item as Record<string, any>,
+                        '/' + resultPath
+                    );
                     return parameters;
                 }, {})
             );
@@ -259,7 +262,7 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
     methods: {
         requestOptions: undefined,
 
-        componentDidUpdate(prevProps: Props) {
+        componentDidUpdate() {
             if (
                 this.type === 'auto_complete'
                 && this.autoCompleteSelectionStore
@@ -496,7 +499,10 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
                     adapter={adapter}
                     allowDeselectForDisabledItems={!!allowDeselectForDisabledItems}
                     disabled={!!disabled}
-                    disabledIds={resourceKey === formInspector.resourceKey && formInspector.id ? [formInspector.id] : []}
+                    disabledIds={resourceKey === formInspector.resourceKey && formInspector.id
+                        ? [formInspector.id]
+                        : []
+                    }
                     displayProperties={displayProperties}
                     icon={icon}
                     itemDisabledCondition={itemDisabledCondition}
@@ -516,7 +522,9 @@ const Selection = extendable(function Selection(props: Props, self: SelectionSel
 
         renderAutoComplete() {
             if (!this.autoCompleteSelectionStore) {
-                throw new Error('The SelectionStore has not been initialized! This should not happen and is likely a bug.');
+                throw new Error(
+                    'The SelectionStore has not been initialized! This should not happen and is likely a bug.'
+                );
             }
 
             const {

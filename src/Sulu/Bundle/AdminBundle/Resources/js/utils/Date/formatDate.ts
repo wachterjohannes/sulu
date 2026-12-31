@@ -14,10 +14,6 @@ export function expandFormat(format: string): string {
     return format.replace(/\[[^\]]*\]|LTS|LT|LLL|LL|L/g, (token) => formats[token] || token);
 }
 
-function getShortMonth(date: Date): string {
-    return new Intl.DateTimeFormat([getDateLocale(), 'en'], {month: 'short'}).format(date);
-}
-
 function getMeridiem({meridiems}: DateLocaleData, date: Date, lowerCase: boolean) {
     const time = date.getHours() * 100 + date.getMinutes();
     const meridiem = meridiems.filter(([start]) => start <= time).pop() || meridiems[0];
@@ -44,7 +40,7 @@ export default function formatDate(date: Date, format: string): string {
     }
 
     const localeData = getDateLocaleData();
-    const {comma, months, monthsAfterDay, zero} = localeData;
+    const {comma, months, monthsAfterDay, shortMonths, zero} = localeData;
     const expandedFormat = expandFormat(format);
     const year = date.getFullYear();
     const month = date.getMonth();
@@ -63,7 +59,7 @@ export default function formatDate(date: Date, format: string): string {
         hh: () => pad(hours % 12 || 12),
         M: () => month + 1,
         MM: () => pad(month + 1),
-        MMM: () => getShortMonth(date),
+        MMM: () => shortMonths[month],
         MMMM: () => (isMonthOfDay(expandedFormat) ? monthsAfterDay : months)[month],
         m: () => date.getMinutes(),
         mm: () => pad(date.getMinutes()),

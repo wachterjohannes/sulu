@@ -35,20 +35,26 @@ const ICONS = {
 
 const DEFAULT_SNACKBAR_TYPE: SnackbarType = 'error';
 
-function SnackbarAction({action}: {action: ActionType}) {
-    const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-        // nested inside the clickable snackbar, so its own onClick must not be triggered as well
-        event.stopPropagation();
+interface SnackbarActionSelf {
+    handleClick: (event: MouseEvent<HTMLButtonElement>) => void,
+}
 
-        action.onClick();
-    };
-
+const SnackbarAction = extendable(function SnackbarAction({action}: {action: ActionType}, self: SnackbarActionSelf) {
     return (
-        <button className={snackbarStyles.action} onClick={handleClick} type="button">
+        <button className={snackbarStyles.action} onClick={self.handleClick} type="button">
             {action.label}
         </button>
     );
-}
+}, {
+    setup(self) {
+        self.handleClick = (event) => {
+            // nested inside the clickable snackbar, so its own onClick must not be triggered as well
+            event.stopPropagation();
+
+            self.props.action.onClick();
+        };
+    },
+});
 
 interface SnackbarSelf {
     handleTransitionEnd: () => void,
@@ -111,13 +117,13 @@ const Snackbar = extendable(function Snackbar(
         },
 
         componentDidUpdate(prevProps: Props) {
-            const {message, type, visible} = this.props;
+            const {message, title, type, visible} = this.props;
 
             if (!visible) {
                 return;
             }
 
-            if (prevProps.visible !== visible || prevProps.message !== message || prevProps.title !== this.props.title) {
+            if (prevProps.visible !== visible || prevProps.message !== message || prevProps.title !== title) {
                 this.updateMessage();
             }
 

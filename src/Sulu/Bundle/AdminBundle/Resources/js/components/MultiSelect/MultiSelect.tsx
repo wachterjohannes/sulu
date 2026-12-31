@@ -5,7 +5,10 @@ import {translate} from '../../utils/Translator';
 import type {ReactElement} from 'react';
 import type {SelectProps} from '../Select';
 
-type Props<T extends string | number> = Omit<SelectProps<T>, 'allSelectedText' | 'noneSelectedText' | 'onChange' | 'onClose' | 'values'> & {
+type Props<T extends string | number> = Omit<
+    SelectProps<T>,
+    'allSelectedText' | 'noneSelectedText' | 'onChange' | 'onClose' | 'values'
+> & {
     allSelectedText?: string,
     noneSelectedText?: string,
     onChange: (values: Array<T>) => void,

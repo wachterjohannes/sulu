@@ -180,9 +180,9 @@ const MediaSelectionOverlay = extendable(function MediaSelectionOverlay(props: P
                 'thumbnails',
             ];
 
-            // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
+            // @ts-ignore TypeScript does not know that isArrayLike(value) means that value is an array
             if (isArrayLike(types) && types.length > 0) {
-                // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
+                // @ts-ignore TypeScript does not know that isArrayLike(value) means that value is an array
                 options.types = types.join(',');
             }
 

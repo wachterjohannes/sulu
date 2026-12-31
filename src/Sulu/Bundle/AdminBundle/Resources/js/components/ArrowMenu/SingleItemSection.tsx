@@ -1,6 +1,5 @@
 import React from 'react';
 import {extendable} from '../../compat/extendable';
-import Item from './Item';
 import Section from './Section';
 import type {ReactElement, ReactNode} from 'react';
 

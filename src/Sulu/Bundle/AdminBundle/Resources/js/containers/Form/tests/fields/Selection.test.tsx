@@ -349,62 +349,66 @@ test('Should pass props with schema-options correctly to MultiSelection componen
     }));
 });
 
-test('Should update props of MultiSelection component when value of "resource_store_properties_to_request" property is changed', async() => {
-    const value = [1, 6, 8];
-    const fieldTypeOptions = {
-        default_type: 'list_overlay',
-        resource_key: 'snippets',
-        types: {
-            list_overlay: {
-                adapter: 'table',
-                display_properties: ['id', 'title'],
-                icon: '',
-                label: 'sulu_snippet.selection_label',
-                overlay_title: 'sulu_snippet.selection_overlay_title',
+test(
+    'Should update props of MultiSelection component when value of '
+        + '"resource_store_properties_to_request" property is changed',
+    async() => {
+        const value = [1, 6, 8];
+        const fieldTypeOptions = {
+            default_type: 'list_overlay',
+            resource_key: 'snippets',
+            types: {
+                list_overlay: {
+                    adapter: 'table',
+                    display_properties: ['id', 'title'],
+                    icon: '',
+                    label: 'sulu_snippet.selection_label',
+                    overlay_title: 'sulu_snippet.selection_overlay_title',
+                },
             },
-        },
-    };
-    const schemaOptions = {
-        resource_store_properties_to_request: {
-            name: 'resource_store_properties_to_request',
-            value: [{name: 'dynamicKey', value: 'otherPropertyName'}],
-        },
-    };
-    const locale = observable.box('en');
-    const formInspector = new FormInspector(
-        new ResourceFormStore(
-            new ResourceStore('pages', 1, {locale}),
-            'pages'
-        )
-    );
-    const formInspectorValues = {'/otherPropertyName': 'first-value'};
-    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
+        };
+        const schemaOptions = {
+            resource_store_properties_to_request: {
+                name: 'resource_store_properties_to_request',
+                value: [{name: 'dynamicKey', value: 'otherPropertyName'}],
+            },
+        };
+        const locale = observable.box('en');
+        const formInspector = new FormInspector(
+            new ResourceFormStore(
+                new ResourceStore('pages', 1, {locale}),
+                'pages'
+            )
+        );
+        const formInspectorValues = {'/otherPropertyName': 'first-value'};
+        (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
-    render(
-        <Selection
-            {...fieldTypeDefaultProps}
-            disabled={true}
-            fieldTypeOptions={fieldTypeOptions}
-            formInspector={formInspector}
-            onFinish={jest.fn()}
-            schemaOptions={schemaOptions}
-            value={value}
-        />
-    );
+        render(
+            <Selection
+                {...fieldTypeDefaultProps}
+                disabled={true}
+                fieldTypeOptions={fieldTypeOptions}
+                formInspector={formInspector}
+                onFinish={jest.fn()}
+                schemaOptions={schemaOptions}
+                value={value}
+            />
+        );
 
-    expect(formInspector.addFinishFieldHandler).toHaveBeenCalled();
-    expect(mockMultiSelectionProps.options).toEqual({
-        dynamicKey: 'first-value',
-    });
+        expect(formInspector.addFinishFieldHandler).toHaveBeenCalled();
+        expect(mockMultiSelectionProps.options).toEqual({
+            dynamicKey: 'first-value',
+        });
 
-    formInspectorValues['/otherPropertyName'] = 'second-value';
-    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
-    finishFieldHandler('/otherPropertyName');
+        formInspectorValues['/otherPropertyName'] = 'second-value';
+        const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
+        finishFieldHandler('/otherPropertyName');
 
-    await waitFor(() => expect(mockMultiSelectionProps.options).toEqual({
-        dynamicKey: 'second-value',
-    }));
-});
+        await waitFor(() => expect(mockMultiSelectionProps.options).toEqual({
+            dynamicKey: 'second-value',
+        }));
+    }
+);
 
 test('Should pass id of form as disabledId to MultiSelection component to avoid assigning something to itself', () => {
     const fieldTypeOptions = {
@@ -936,93 +940,99 @@ test('Should not call onChange and onFinish prop while list is still loading', (
     expect(finishSpy).not.toHaveBeenCalled();
 });
 
-test('Should update listStore when the value of a "resource_store_properties_to_request" property is changed', async() => {
-    const value = [1, 6, 8];
-    const fieldTypeOptions = {
-        default_type: 'list',
-        resource_key: 'snippets',
-        types: {list: {adapter: 'table', list_key: 'snippets_list'}},
-    };
-    const schemaOptions = {
-        resource_store_properties_to_request: {
-            name: 'resource_store_properties_to_request',
-            value: [{name: 'dynamicKey', value: 'otherPropertyName'}],
-        },
-    };
-    const locale = observable.box('en');
-    const formInspector = new FormInspector(
-        new ResourceFormStore(
-            new ResourceStore('pages', 1, {locale}),
-            'pages'
-        )
-    );
-    const formInspectorValues = {'/otherPropertyName': 'first-value'};
-    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
+test(
+    'Should update listStore when the value of a "resource_store_properties_to_request" property is changed',
+    async() => {
+        const value = [1, 6, 8];
+        const fieldTypeOptions = {
+            default_type: 'list',
+            resource_key: 'snippets',
+            types: {list: {adapter: 'table', list_key: 'snippets_list'}},
+        };
+        const schemaOptions = {
+            resource_store_properties_to_request: {
+                name: 'resource_store_properties_to_request',
+                value: [{name: 'dynamicKey', value: 'otherPropertyName'}],
+            },
+        };
+        const locale = observable.box('en');
+        const formInspector = new FormInspector(
+            new ResourceFormStore(
+                new ResourceStore('pages', 1, {locale}),
+                'pages'
+            )
+        );
+        const formInspectorValues = {'/otherPropertyName': 'first-value'};
+        (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
-    render(
-        <Selection
-            {...fieldTypeDefaultProps}
-            disabled={true}
-            fieldTypeOptions={fieldTypeOptions}
-            formInspector={formInspector}
-            schemaOptions={schemaOptions}
-            value={value}
-        />
-    );
+        render(
+            <Selection
+                {...fieldTypeDefaultProps}
+                disabled={true}
+                fieldTypeOptions={fieldTypeOptions}
+                formInspector={formInspector}
+                schemaOptions={schemaOptions}
+                value={value}
+            />
+        );
 
-    expect(formInspector.addFinishFieldHandler).toHaveBeenCalled();
-    expect(mockListProps.store.options).toEqual({
-        dynamicKey: 'first-value',
-    });
+        expect(formInspector.addFinishFieldHandler).toHaveBeenCalled();
+        expect(mockListProps.store.options).toEqual({
+            dynamicKey: 'first-value',
+        });
 
-    mockListProps.store.selectionIds = [12, 14];
-    formInspectorValues['/otherPropertyName'] = 'second-value';
-    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
-    finishFieldHandler('/otherPropertyName');
+        mockListProps.store.selectionIds = [12, 14];
+        formInspectorValues['/otherPropertyName'] = 'second-value';
+        const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
+        finishFieldHandler('/otherPropertyName');
 
-    await waitFor(() => expect(mockListProps.store.options).toEqual({
-        dynamicKey: 'second-value',
-    }));
-    expect(mockListProps.store.reset).toHaveBeenCalled();
-    expect(mockListProps.store.initialSelectionIds).toEqual([12, 14]);
-});
+        await waitFor(() => expect(mockListProps.store.options).toEqual({
+            dynamicKey: 'second-value',
+        }));
+        expect(mockListProps.store.reset).toHaveBeenCalled();
+        expect(mockListProps.store.initialSelectionIds).toEqual([12, 14]);
+    }
+);
 
-test('Should not call onChange and onFinish if an observable that is accessed in one of the callbacks changes', async() => {
-    const unrelatedObservable = observable.box(22);
-    const changeSpy = jest.fn(() => {
-        jest.fn()(unrelatedObservable.get());
-    });
-    const finishSpy = jest.fn(() => {
-        jest.fn()(unrelatedObservable.get());
-    });
-    const fieldTypeOptions = {default_type: 'list', resource_key: 'snippets', types: {list: {adapter: 'table'}}};
-    const locale = observable.box('en');
-    const formInspector = new FormInspector(
-        new ResourceFormStore(
-            new ResourceStore('pages', 1, {locale}),
-            'pages'
-        )
-    );
+test(
+    'Should not call onChange and onFinish if an observable that is accessed in one of the callbacks changes',
+    async() => {
+        const unrelatedObservable = observable.box(22);
+        const changeSpy = jest.fn(() => {
+            jest.fn()(unrelatedObservable.get());
+        });
+        const finishSpy = jest.fn(() => {
+            jest.fn()(unrelatedObservable.get());
+        });
+        const fieldTypeOptions = {default_type: 'list', resource_key: 'snippets', types: {list: {adapter: 'table'}}};
+        const locale = observable.box('en');
+        const formInspector = new FormInspector(
+            new ResourceFormStore(
+                new ResourceStore('pages', 1, {locale}),
+                'pages'
+            )
+        );
 
-    render(
-        <Selection
-            {...fieldTypeDefaultProps}
-            fieldTypeOptions={fieldTypeOptions}
-            formInspector={formInspector}
-            onChange={changeSpy}
-            onFinish={finishSpy}
-        />
-    );
+        render(
+            <Selection
+                {...fieldTypeDefaultProps}
+                fieldTypeOptions={fieldTypeOptions}
+                formInspector={formInspector}
+                onChange={changeSpy}
+                onFinish={finishSpy}
+            />
+        );
 
-    mockListProps.store.dataLoading = false;
-    mockListProps.store.selectionIds = [1, 5, 7];
-    await waitFor(() => expect(changeSpy).toHaveBeenCalledTimes(1));
-    expect(finishSpy).toHaveBeenCalledTimes(1);
+        mockListProps.store.dataLoading = false;
+        mockListProps.store.selectionIds = [1, 5, 7];
+        await waitFor(() => expect(changeSpy).toHaveBeenCalledTimes(1));
+        expect(finishSpy).toHaveBeenCalledTimes(1);
 
-    unrelatedObservable.set(55);
-    expect(changeSpy).toHaveBeenCalledTimes(1);
-    expect(finishSpy).toHaveBeenCalledTimes(1);
-});
+        unrelatedObservable.set(55);
+        expect(changeSpy).toHaveBeenCalledTimes(1);
+        expect(finishSpy).toHaveBeenCalledTimes(1);
+    }
+);
 
 test('Should pass props correctly to MultiAutoComplete component', () => {
     const value = [1, 6, 8];

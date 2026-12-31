@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-no-bind -- the few elements always render together, stable handlers save nothing */
 import React from 'react';
 import {formatDate, getDateLocaleData, getDayDifference} from '../../utils/Date';
 import Navigation from './Navigation';

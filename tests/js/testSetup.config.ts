@@ -10,7 +10,7 @@ jest.mock('@original/react-dom', () => globalThis.reactInstances.reactDom
 jest.mock('@original/react-dom/client', () => globalThis.reactInstances.reactDomClient
     ||= jest.requireActual('@original/react-dom/client'));
 
-function mobxAwareEqualityTester(a, b, customTesters) {
+function mobxAwareEqualityTester(this: any, a: any, b: any, customTesters: any) {
     const isAObservable = isObservableArray(a);
     const isBObservable = isObservableArray(b);
 
@@ -24,7 +24,7 @@ function mobxAwareEqualityTester(a, b, customTesters) {
     return this.equals(normalizedA, normalizedB, customTesters);
 }
 
-expect.addEqualityTesters([mobxAwareEqualityTester]);
+(expect as any).addEqualityTesters([mobxAwareEqualityTester]);
 
 jest.mock('sulu-admin-bundle/services/Config', () => ({
     endpoints: {
@@ -57,7 +57,7 @@ Object.defineProperty(window, 'matchMedia', { // see https://github.com/ckeditor
 });
 
 // copied from: https://github.com/evelynhathaway/jest-location-mock
-const originalLocationRef = {current: null};
+const originalLocationRef: {current: Location | null} = {current: null};
 
 (function() {
     if (typeof window === 'undefined') {

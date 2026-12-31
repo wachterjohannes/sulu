@@ -7,7 +7,7 @@ import characterCounterStyles from './characterCounter.scss';
 type Props = {
     max: number,
     value: string | null | undefined | number,
-}
+};
 
 export default extendable(function CharacterCounter(props: Props) {
     const {max, value} = props;

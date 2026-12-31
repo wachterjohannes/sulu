@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-no-bind -- the few elements always render together, stable handlers save nothing */
 import React from 'react';
 import {getDateLocaleData} from '../../utils/Date';
 import Navigation from './Navigation';
@@ -39,7 +40,7 @@ export default function MonthsView({onDateClick, onNavigate, onViewChange, selec
                                     key={month}
                                     onClick={onDateClick}
                                 >
-                                    {shortMonths[month].charAt(0).toUpperCase() + shortMonths[month].slice(1)}
+                                    {shortMonths[month].charAt(0).toUpperCase() + shortMonths[month].slice(1, 3)}
                                 </td>
                             ))}
                         </tr>

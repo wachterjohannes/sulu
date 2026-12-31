@@ -3,7 +3,7 @@ export type PopoverDimensions = {
     left: number,
     scrollTop: number,
     top: number,
-}
+};
 
 export type PopoverStyle = {
     left: string,

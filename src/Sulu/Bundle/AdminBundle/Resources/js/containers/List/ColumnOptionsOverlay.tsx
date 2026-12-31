@@ -1,12 +1,11 @@
-import React from 'react';
+import React, {useRef} from 'react';
 import {action, decorate, observable} from 'mobx';
-import {arrayMove, SortableContainer, SortableElement} from 'react-sortable-hoc';
 import {extendable} from '../../compat/extendable';
 import Overlay from '../../components/Overlay';
-import {translate} from '../../utils';
+import useSortable from '../../components/BlockCollection/useSortable';
+import {arrayMove, translate} from '../../utils';
 import ColumnOptionComponent from './ColumnOption';
 import columnOptionsStyles from './columnOptions.scss';
-import type {Props as ColumnOptionProps} from './ColumnOption';
 import type {ReactNode} from 'react';
 import type {Schema, SchemaEntry} from './types';
 
@@ -22,15 +21,29 @@ type ColumnOption = {
     schemaKey: string,
 };
 
-const SortableItem = SortableElement<ColumnOptionProps>(ColumnOptionComponent);
+type SortableListProps = {
+    children: ReactNode,
+    /** The index of each child in the list which is sorted. */
+    indexes: Array<number>,
+    onSortEnd: (options: {newIndex: number, oldIndex: number}) => void,
+};
 
-const SortableList = SortableContainer<{children: ReactNode, className: string}>(({children, className}) => {
+const SortableList = ({children, indexes, onSortEnd}: SortableListProps) => {
+    const listRef = useRef<HTMLDivElement>(null);
+
+    useSortable(listRef, {
+        handle: `[class~="${columnOptionsStyles.dragHandle}"]`,
+        helperClass: columnOptionsStyles.dragging,
+        lockToContainerEdges: true,
+        onSortEnd: ({newIndex, oldIndex}) => onSortEnd({newIndex: indexes[newIndex], oldIndex: indexes[oldIndex]}),
+    });
+
     return (
-        <div className={className}>
+        <div className={columnOptionsStyles.overlay} ref={listRef}>
             {children}
         </div>
     );
-});
+};
 
 interface ColumnOptionsOverlaySelf {
     columnOptions: Array<ColumnOption>,
@@ -46,6 +59,10 @@ const ColumnOptionsOverlay = extendable(function ColumnOptionsOverlay(props: Pro
         open,
     } = props;
 
+    const visibleIndexes = self.columnOptions
+        .map((columnOption, index) => columnOption.schemaEntry.visibility === 'never' ? -1 : index)
+        .filter((index) => index !== -1);
+
     return (
         <Overlay
             confirmText={translate('sulu_admin.confirm')}
@@ -55,31 +72,16 @@ const ColumnOptionsOverlay = extendable(function ColumnOptionsOverlay(props: Pro
             size="small"
             title={translate('sulu_admin.column_options')}
         >
-            <SortableList
-                axis="y"
-                className={columnOptionsStyles.overlay}
-                helperClass={columnOptionsStyles.dragging}
-                lockAxis="y"
-                lockToContainerEdges={true}
-                onSortEnd={self.handleItemsSortEnd}
-                useDragHandle={true}
-            >
-                {self.columnOptions.map((columnOption, index) => {
-                    if (columnOption.schemaEntry.visibility === 'never') {
-                        return null;
-                    }
-
-                    return (
-                        <SortableItem
-                            index={index}
-                            key={index}
-                            label={columnOption.schemaEntry.label}
-                            onChange={self.handleColumnOptionChange}
-                            schemaKey={columnOption.schemaKey}
-                            visibility={columnOption.schemaEntry.visibility}
-                        />
-                    );
-                })}
+            <SortableList indexes={visibleIndexes} onSortEnd={self.handleItemsSortEnd}>
+                {self.columnOptions.map(({schemaEntry, schemaKey}, index) => schemaEntry.visibility !== 'never' && (
+                    <ColumnOptionComponent
+                        key={index}
+                        label={schemaEntry.label}
+                        onChange={self.handleColumnOptionChange}
+                        schemaKey={schemaKey}
+                        visibility={schemaEntry.visibility}
+                    />
+                ))}
             </SortableList>
         </Overlay>
     );

@@ -203,6 +203,26 @@ test('An extension should be able to override a method', () => {
     expect(screen.getByDisplayValue('23-05-2017')).toBeInTheDocument();
 });
 
+test('An override of handleDatepickerChange should receive a date with the common methods of moment', async() => {
+    const user = userEvent.setup();
+    const changeSpy = jest.fn();
+    const ExtendedDatePicker = class extends (DatePicker as any) {
+        handleDatepickerChange = changeSpy;
+    } as unknown as typeof DatePicker;
+
+    render(<ExtendedDatePicker onChange={jest.fn()} value={new Date(2017, 4, 23)} />);
+    await user.click(screen.getByText('17'));
+
+    const date = changeSpy.mock.calls[0][0];
+    expect(date.isValid()).toBe(true);
+    expect(date.toDate()).toEqual(new Date(2017, 4, 17));
+    expect(date.format('DD.MM.YYYY')).toBe('17.05.2017');
+    expect(date.format()).toMatch(/^2017-05-17T00:00:00[+-]\d\d:\d\d$/);
+    expect(new Date(date.format())).toEqual(new Date(2017, 4, 17));
+    expect(date.clone()).not.toBe(date);
+    expect(date.clone().toDate()).toEqual(new Date(2017, 4, 17));
+});
+
 test('DatePicker should navigate through the views and choose a date', async() => {
     const user = userEvent.setup();
     const onChange = jest.fn();

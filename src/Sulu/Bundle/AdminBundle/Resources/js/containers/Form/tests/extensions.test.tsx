@@ -1,5 +1,6 @@
 import React from 'react';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {observable} from 'mobx';
 import fieldTypeDefaultProps from '../../../utils/TestHelper/fieldTypeDefaultProps';
 import ResourceRequester from '../../../services/ResourceRequester';
@@ -63,7 +64,9 @@ jest.mock('../../SmartContent', () => ({
     smartContentConfigStore: jest.requireActual('../../SmartContent/stores/smartContentConfigStore').default,
 }));
 jest.mock('../../SingleListOverlay', () => () => null);
-jest.mock('../../TextEditor', () => ({onFocus}: any) => <input onFocus={onFocus} />);
+jest.mock('../../TextEditor', () => function TextEditor({onFocus}: any) {
+    return <input onFocus={onFocus} />;
+});
 
 const formStore = new MemoryFormStore({}, {});
 const field = {...fieldTypeDefaultProps, formInspector: new FormInspector(formStore)};
@@ -82,7 +85,7 @@ const rendererProps = {
 };
 const values = {name: 'values', value: [{name: 'mr', title: 'Mister'}]};
 const noop = () => {};
-const click = (text: string) => () => fireEvent.click(screen.getByText(text));
+const click = (text: string) => () => userEvent.click(screen.getByText(text));
 const input = () => screen.getByRole('textbox');
 
 beforeEach(() => {
@@ -95,7 +98,7 @@ beforeEach(() => {
 type Override = (Base: any, override: jest.Mock) => any;
 
 // the classes of extensions override one member, which has to be used instead of the original
-test.each<[string, any, Record<string, any>, Override, () => void]>([
+test.each<[string, any, Record<string, any>, Override, () => unknown]>([
     ['Field', Field, {...rendererProps, name: 'title', schema: {type: 'text_line'}},
         (Base, override) => class extends Base {
             get visible() {
@@ -117,7 +120,7 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
     ['FieldRenderer', FieldRenderer, {...rendererProps, index: 1, schema: {title: {type: 'text_line'}}},
         (Base, override) => class extends Base {
             handleChange = override;
-        }, () => fireEvent.change(input(), {target: {value: 'a'}})],
+        }, () => userEvent.type(input(), 'a')],
     ['Form', Form, {onSubmit: jest.fn(), store: new MemoryFormStore({}, {title: {type: 'text_line'}})},
         (Base, override) => class extends Base {
             handleFieldFinish = override;
@@ -153,9 +156,11 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
     ['PasswordConfirmation', PasswordConfirmation, field,
         (Base, override) => class extends Base {
             handleChange = override;
-        }, () => document.querySelectorAll('input').forEach((element) => {
-            fireEvent.change(element, {target: {value: 'secret'}});
-        })],
+        }, async() => {
+            for (const element of document.querySelectorAll('input')) {
+                await userEvent.type(element, 'secret');
+            }
+        }],
     ['Number', NumberField, field,
         (Base, override) => class extends Base {
             get max() {
@@ -171,7 +176,7 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
     ['Checkbox', Checkbox, field,
         (Base, override) => class extends Base {
             handleChange = override;
-        }, () => fireEvent.click(screen.getByRole('checkbox'))],
+        }, () => userEvent.click(screen.getByRole('checkbox'))],
     ['DatePicker', DatePicker, {...field, fieldTypeOptions: {dateFormat: true, timeFormat: false}, value: '2024-01-01'},
         (Base, override) => class extends Base {
             get format() {
@@ -187,9 +192,9 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
     ['SingleSelect', SingleSelect, {...field, schemaOptions: {values}},
         (Base, override) => class extends Base {
             handleChange = override;
-        }, () => {
-            fireEvent.click(screen.getByRole('button'));
-            fireEvent.click(screen.getByText('Mister'));
+        }, async() => {
+            await userEvent.click(screen.getByRole('button'));
+            await userEvent.click(screen.getByText('Mister'));
         }],
     ['Selection', Selection, {...field, fieldTypeOptions: {default_type: 'list_overlay', resource_key: 'test'}},
         (Base, override) => class extends Base {
@@ -208,7 +213,7 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
         {...field, schemaOptions: {icon_set: {name: 'icon_set', value: 'test'}}, value: 'icon'},
         (Base, override) => class extends Base {
             handleRemove = override;
-        }, () => fireEvent.click(screen.getByLabelText('su-trash-alt'))],
+        }, () => userEvent.click(screen.getByLabelText('su-trash-alt'))],
     ['SmartContent', SmartContent, field,
         (Base, override) => class extends Base {
             get defaultValue() {
@@ -218,7 +223,7 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
     ['CardCollection', CardCollection, {...field, fieldTypeOptions: {renderCardContent: jest.fn(), schema: {}}},
         (Base, override) => class extends Base {
             handleAdd = override;
-        }, () => fireEvent.click(screen.getByRole('button'))],
+        }, () => userEvent.click(screen.getByRole('button'))],
     ['ChangelogLine', ChangelogLine, field,
         (Base, override) => class extends Base {
             loadChanger = override;
@@ -249,9 +254,9 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
             }
 
             handleChange = override;
-        }, () => {
-            fireEvent.click(screen.getByRole('button'));
-            fireEvent.click(screen.getByText('Mister'));
+        }, async() => {
+            await userEvent.click(screen.getByRole('button'));
+            await userEvent.click(screen.getByText('Mister'));
         }],
     ['ResourceCheckboxGroup', ResourceCheckboxGroup, resourceProps,
         (Base, override) => class extends Base {
@@ -261,7 +266,7 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
             }
 
             handleChange = override;
-        }, () => fireEvent.click(screen.getByRole('checkbox'))],
+        }, () => userEvent.click(screen.getByRole('checkbox'))],
     ['ResourceSingleSelect', ResourceSingleSelect, resourceProps,
         (Base, override) => class extends Base {
             constructor(props: any) {
@@ -276,7 +281,7 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
     ['EditLine', EditLine, {id: 1, onChange: jest.fn(), onRemove: jest.fn(), value: 'a'},
         (Base, override) => class extends Base {
             handleRemove = override;
-        }, () => fireEvent.click(screen.getByRole('button'))],
+        }, () => userEvent.click(screen.getByRole('button'))],
     ['EditOverlay', EditOverlay, {
         displayProperty: 'name',
         idProperty: 'id',
@@ -309,7 +314,7 @@ test.each<[string, any, Record<string, any>, Override, () => void]>([
     const override = jest.fn();
     const Custom = createCustom(Base, override);
     render(<Custom {...props} />);
-    act();
+    await act();
 
     await waitFor(() => expect(override).toHaveBeenCalled());
 });

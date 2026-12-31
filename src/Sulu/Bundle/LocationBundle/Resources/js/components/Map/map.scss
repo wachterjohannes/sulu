@@ -19,7 +19,6 @@
 :global(.leaflet-tile),
 :global(.leaflet-marker-icon),
 :global(.leaflet-marker-shadow) {
-    -webkit-user-select: none;
     user-select: none;
     -webkit-user-drag: none;
 }
@@ -73,7 +72,7 @@
 }
 
 :global(.leaflet-container) a {
-    -webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+    -webkit-tap-highlight-color: rgb(51 181 229 / 40%);
 }
 
 :global(.leaflet-tile) {
@@ -232,7 +231,7 @@
 
 :global(.leaflet-zoom-box) {
     border: 2px dotted #38f;
-    background: rgba(255,255,255,0.5);
+    background: rgb(255 255 255 / 50%);
 }
 
 :global(.leaflet-container) {
@@ -242,7 +241,7 @@
 }
 
 :global(.leaflet-bar) {
-    box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+    box-shadow: 0 1px 5px rgb(0 0 0 / 65%);
     border-radius: 4px;
 }
 
@@ -318,7 +317,7 @@
 }
 
 :global(.leaflet-touch) :global(.leaflet-bar) {
-    border: 2px solid rgba(0,0,0,0.2);
+    border: 2px solid rgb(0 0 0 / 20%);
     background-clip: padding-box;
 }
 
@@ -330,10 +329,9 @@
     border-radius: 3px;
     color: #222;
     white-space: nowrap;
-    -webkit-user-select: none;
     user-select: none;
     pointer-events: none;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
 }
 
 :global(.leaflet-tooltip):global(.leaflet-interactive) {
@@ -341,8 +339,8 @@
     pointer-events: auto;
 }
 
-:global(.leaflet-tooltip-left):before,
-:global(.leaflet-tooltip-right):before {
+:global(.leaflet-tooltip-left)::before,
+:global(.leaflet-tooltip-right)::before {
     position: absolute;
     pointer-events: none;
     border: 6px solid transparent;
@@ -358,19 +356,19 @@
     margin-left: 6px;
 }
 
-:global(.leaflet-tooltip-left):before,
-:global(.leaflet-tooltip-right):before {
+:global(.leaflet-tooltip-left)::before,
+:global(.leaflet-tooltip-right)::before {
     top: 50%;
     margin-top: -6px;
 }
 
-:global(.leaflet-tooltip-left):before {
+:global(.leaflet-tooltip-left)::before {
     right: 0;
     margin-right: -12px;
     border-left-color: #fff;
 }
 
-:global(.leaflet-tooltip-right):before {
+:global(.leaflet-tooltip-right)::before {
     left: 0;
     margin-left: -12px;
     border-right-color: #fff;

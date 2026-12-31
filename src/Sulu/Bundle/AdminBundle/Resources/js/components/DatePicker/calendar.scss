@@ -16,7 +16,7 @@ $activeColor: #428bca;
         margin-top: 1px;
         z-index: 99999 !important;
         background: #fff;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
+        box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
         border: 1px solid $borderColor;
     }
 
@@ -63,7 +63,7 @@ $activeColor: #428bca;
         display: inline-block;
         border-left: 7px solid transparent;
         border-bottom: 7px solid $activeColor;
-        border-top-color: rgba(0, 0, 0, .2);
+        border-top-color: rgb(0 0 0 / 20%);
         position: absolute;
         bottom: 4px;
         right: 4px;
@@ -73,7 +73,7 @@ $activeColor: #428bca;
     .rdtPicker td.rdtActive:hover {
         background-color: $activeColor;
         color: #fff;
-        text-shadow: 0 -1px 0 rgba(0, 0, 0, .25);
+        text-shadow: 0 -1px 0 rgb(0 0 0 / 25%);
     }
 
     .rdtPicker td.rdtActive.rdtToday::before {

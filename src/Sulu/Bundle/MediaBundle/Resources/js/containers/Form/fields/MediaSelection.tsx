@@ -38,7 +38,7 @@ const MediaSelection = extendable(function MediaSelection(props: FieldTypeProps<
     if (displayOptions !== undefined && displayOptions !== null && !isArrayLike(displayOptions)) {
         throw new Error('The "displayOptions" option has to be an Array if set.');
     }
-    // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
+    // @ts-ignore TypeScript does not know that isArrayLike(value) means that value is an array
     const displayOptionValues = convertDisplayOptionsFromParams(displayOptions);
 
     if (mediaTypes !== undefined && mediaTypes !== null && typeof mediaTypes !== 'string') {
@@ -122,7 +122,7 @@ const MediaSelection = extendable(function MediaSelection(props: FieldTypeProps<
                     + 'This decreases performance and might lead to errors or other unexpected behaviour.'
                 );
 
-                // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
+                // @ts-ignore TypeScript does not know that isArrayLike(value) means that value is an array
                 return {ids: value.map((item) => item && typeof item === 'object' ? item.id : item)};
             }
 

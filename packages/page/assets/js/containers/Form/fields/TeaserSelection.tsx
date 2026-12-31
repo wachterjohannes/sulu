@@ -29,7 +29,7 @@ const TeaserSelection = extendable(function TeaserSelection(props: FieldTypeProp
         );
     }
 
-    // @ts-ignore flow does not recognize that isArrayLike(value) means that value is an array
+    // @ts-ignore TypeScript does not know that isArrayLike(value) means that value is an array
     const presentations = presentAs.map((presentation) => {
         const {name, title} = presentation;
 

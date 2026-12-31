@@ -26,7 +26,10 @@ export default class SearchStore {
         this.searchResults.splice(0, this.searchResults.length);
     };
 
-    @action search = (query: string, excludedIds: Array<string | number> | null | undefined = undefined): Promise<Array<Record<string, any>>> => {
+    @action search = (
+        query: string,
+        excludedIds: Array<string | number> | null | undefined = undefined
+    ): Promise<Array<Record<string, any>>> => {
         const {resourceKey, searchProperties} = this;
 
         this.loading = true;

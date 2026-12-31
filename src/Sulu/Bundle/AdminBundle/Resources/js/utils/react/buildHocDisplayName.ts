@@ -1,6 +1,10 @@
-import type {ElementType} from 'react';
+type NamedComponent = {displayName?: string, name?: string} | string;
 
-function getComponentName(Component: ElementType): string {
+function getComponentName(Component: NamedComponent): string {
+    if (typeof Component === 'string') {
+        return Component;
+    }
+
     if (typeof Component.displayName === 'string') {
         return Component.displayName;
     }
@@ -12,6 +16,6 @@ function getComponentName(Component: ElementType): string {
     return '';
 }
 
-export default function buildHocDisplayName(hocName: string, Component: ElementType): string {
+export default function buildHocDisplayName(hocName: string, Component: NamedComponent): string {
     return `${hocName}(${getComponentName(Component)})`;
 }

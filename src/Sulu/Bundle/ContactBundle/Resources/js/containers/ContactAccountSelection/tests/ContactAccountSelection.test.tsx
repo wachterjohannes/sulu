@@ -6,19 +6,14 @@ import ContactAccountSelectionStore from '../stores/ContactAccountSelectionStore
 import ContactAccountSelection from '../ContactAccountSelection';
 
 let mockMultiListOverlayProps: Record<string, any> = {};
-let mockSortableContainerProps: Record<string, any> = {};
+let mockSortableOptions: Record<string, any> = {};
 let mockContactAccountSelectionStoreInstances: Array<Record<string, any>> = [];
 
 const mockReact = require('react');
 
-jest.mock('react-sortable-hoc', () => ({
-    SortableContainer: (Component) => (props) => {
-        mockSortableContainerProps = props;
-        return mockReact.createElement(Component, props);
-    },
-    SortableElement: (Component) => Component,
-    SortableHandle: (Component) => Component,
-}));
+jest.mock('sulu-admin-bundle/components/BlockCollection/useSortable', () => (containerRef, options) => {
+    mockSortableOptions = options;
+});
 
 jest.mock('sulu-admin-bundle/containers/MultiListOverlay', () => jest.fn((props) => {
     mockMultiListOverlayProps[props.listKey] = props;
@@ -41,7 +36,7 @@ function mockContactAccountSelectionStore(implementation) {
 
 beforeEach(() => {
     mockMultiListOverlayProps = {};
-    mockSortableContainerProps = {};
+    mockSortableOptions = {};
     mockContactAccountSelectionStoreInstances = [];
 
     mockContactAccountSelectionStore(function(this: any) {
@@ -322,7 +317,7 @@ test('Change order of items', () => {
     render(<ContactAccountSelection onChange={changeSpy} value={['c2', 'a3', 'c3']} />);
 
     act(() => {
-        mockSortableContainerProps.onSortEnd({newIndex: 1, oldIndex: 2});
+        mockSortableOptions.onSortEnd({newIndex: 1, oldIndex: 2});
     });
 
     expect(changeSpy).toHaveBeenCalledWith(['c2', 'c3', 'a3']);

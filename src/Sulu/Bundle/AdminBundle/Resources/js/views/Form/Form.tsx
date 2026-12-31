@@ -562,20 +562,24 @@ const Form = extendable(function Form(props: Props, self: FormSelf) {
             toolbarActions.forEach((toolbarAction) => {
                 if (typeof toolbarAction !== 'object') {
                     throw new Error(
-                        'The value of a toolbarAction entry must be an object, but ' + typeof toolbarAction + ' was given!'
+                        'The value of a toolbarAction entry must be an object, but ' + typeof toolbarAction
+                        + ' was given!'
                     );
                 }
             });
 
-            this.toolbarActions = toolbarActions
-                .map((toolbarAction): AbstractFormToolbarAction => new (formToolbarActionRegistry.get(toolbarAction.type))(
+            this.toolbarActions = toolbarActions.map((toolbarAction): AbstractFormToolbarAction => {
+                const ToolbarAction = formToolbarActionRegistry.get(toolbarAction.type);
+
+                return new ToolbarAction(
                     this.resourceFormStore,
                     this,
                     router,
                     this.locales,
                     toolbarAction.options,
                     parentResourceStore
-                ));
+                );
+            });
         },
 
         componentWillUnmount() {

@@ -103,7 +103,9 @@ const FormOverlay = extendable(function FormOverlay(props: Props, self: FormOver
                         onConfirm();
                     })
                     .catch(action((error) => {
-                        self.formErrors.push(error.detail || error.title || translate('sulu_admin.form_save_server_error'));
+                        self.formErrors.push(
+                            error.detail || error.title || translate('sulu_admin.form_save_server_error')
+                        );
                     }));
             } else {
                 onConfirm();

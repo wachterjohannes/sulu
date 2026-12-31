@@ -94,7 +94,9 @@ const EditOverlay = extendable(function EditOverlay(props: Props, self: EditOver
 
             const entriesToAdd = data
                 .filter((entry, index) => {
-                    return data.findIndex((dataEntry) => dataEntry[displayProperty] == entry[displayProperty]) === index;
+                    return data.findIndex(
+                        (dataEntry) => dataEntry[displayProperty] == entry[displayProperty]
+                    ) === index;
                 })
                 .filter((entry) => !entry[idProperty]);
 

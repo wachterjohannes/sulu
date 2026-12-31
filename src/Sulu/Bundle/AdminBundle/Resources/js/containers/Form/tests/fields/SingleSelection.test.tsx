@@ -781,70 +781,74 @@ test('Pass correct props with schema-options type to SingleItemSelection', () =>
     }));
 });
 
-test('Should update props of SingleItemSelection when value of "resource_store_properties_to_request" property is changed', async() => {
-    const value = 3;
+test(
+    'Should update props of SingleItemSelection when value of '
+        + '"resource_store_properties_to_request" property is changed',
+    async() => {
+        const value = 3;
 
-    const fieldTypeOptions = {
-        default_type: 'list_overlay',
-        resource_key: 'accounts',
-        types: {
-            list_overlay: {
-                adapter: 'table',
-                display_properties: ['name'],
-                empty_text: 'sulu_contact.nothing',
-                icon: 'su-account',
-                overlay_title: 'sulu_contact.overlay_title',
-            },
-        },
-    };
-
-    const schemaOptions = {
-        resource_store_properties_to_request: {
-            name: 'resource_store_properties_to_request',
-            value: [
-                {
-                    name: 'dynamicKey',
-                    value: 'otherPropertyName',
+        const fieldTypeOptions = {
+            default_type: 'list_overlay',
+            resource_key: 'accounts',
+            types: {
+                list_overlay: {
+                    adapter: 'table',
+                    display_properties: ['name'],
+                    empty_text: 'sulu_contact.nothing',
+                    icon: 'su-account',
+                    overlay_title: 'sulu_contact.overlay_title',
                 },
-            ],
-        },
-    };
+            },
+        };
 
-    const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test', {}));
+        const schemaOptions = {
+            resource_store_properties_to_request: {
+                name: 'resource_store_properties_to_request',
+                value: [
+                    {
+                        name: 'dynamicKey',
+                        value: 'otherPropertyName',
+                    },
+                ],
+            },
+        };
 
-    const formInspectorValues = {'/otherPropertyName': 'first-value'};
-    (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
+        const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test', {}));
 
-    render(
-        <SingleSelection
-            {...fieldTypeDefaultProps}
-            disabled={true}
-            fieldTypeOptions={fieldTypeOptions}
-            formInspector={formInspector}
-            schemaOptions={schemaOptions}
-            value={value}
-        />
-    );
+        const formInspectorValues = {'/otherPropertyName': 'first-value'};
+        (formInspector.getValueByPath as jest.Mock).mockImplementation((path) => formInspectorValues[path]);
 
-    expect(formInspector.addFinishFieldHandler).toHaveBeenCalled();
-    expect(mockSingleSelectionProps.detailOptions).toEqual({
-        dynamicKey: 'first-value',
-    });
-    expect(mockSingleSelectionProps.listOptions).toEqual({
-        dynamicKey: 'first-value',
-    });
+        render(
+            <SingleSelection
+                {...fieldTypeDefaultProps}
+                disabled={true}
+                fieldTypeOptions={fieldTypeOptions}
+                formInspector={formInspector}
+                schemaOptions={schemaOptions}
+                value={value}
+            />
+        );
 
-    formInspectorValues['/otherPropertyName'] = 'second-value';
-    const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
-    finishFieldHandler('/otherPropertyName');
+        expect(formInspector.addFinishFieldHandler).toHaveBeenCalled();
+        expect(mockSingleSelectionProps.detailOptions).toEqual({
+            dynamicKey: 'first-value',
+        });
+        expect(mockSingleSelectionProps.listOptions).toEqual({
+            dynamicKey: 'first-value',
+        });
 
-    await waitFor(() => expect(mockSingleSelectionProps.detailOptions).toEqual({
-        dynamicKey: 'second-value',
-    }));
-    expect(mockSingleSelectionProps.listOptions).toEqual({
-        dynamicKey: 'second-value',
-    });
-});
+        formInspectorValues['/otherPropertyName'] = 'second-value';
+        const finishFieldHandler = (formInspector.addFinishFieldHandler as jest.Mock).mock.calls[0][0];
+        finishFieldHandler('/otherPropertyName');
+
+        await waitFor(() => expect(mockSingleSelectionProps.detailOptions).toEqual({
+            dynamicKey: 'second-value',
+        }));
+        expect(mockSingleSelectionProps.listOptions).toEqual({
+            dynamicKey: 'second-value',
+        });
+    }
+);
 
 test('Throw an error if "type" schema-options is not a string', () => {
     const formInspector = new FormInspector(new ResourceFormStore(new ResourceStore('test'), 'test'));

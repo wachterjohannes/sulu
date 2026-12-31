@@ -1,6 +1,7 @@
 import React from 'react';
 import {extendObservable, observable} from 'mobx';
 import {render, screen} from '@testing-library/react';
+import {extendable} from '../../../compat/extendable';
 import sidebarStore from '../stores/sidebarStore';
 import withSidebar from '../withSidebar';
 
@@ -149,5 +150,45 @@ test('Recall sidebar-function when changing observable', () => {
     componentInstance.sidebarView = 'test';
     expect(sidebarStore.setConfig).toHaveBeenCalledWith({
         view: 'test',
+    });
+});
+
+test('Should call sidebar function with "this" for core components and their subclasses', () => {
+    const Core = extendable(function Core(props: {router: any}, self: {label: string}) {
+        return <h1>{self.label}</h1>;
+    }, {
+        setup(self) {
+            self.label = 'core';
+        },
+    });
+
+    class Extension extends Core {
+        label = 'extension';
+    }
+
+    const sidebar = function(this: {label: string}): any {
+        return {view: this.label};
+    };
+
+    const CoreWithSidebar = withSidebar(Core, sidebar);
+    const ExtensionWithSidebar = withSidebar(Extension, sidebar);
+
+    class ExtendedCoreWithSidebar extends CoreWithSidebar {
+        label = 'extended sidebar';
+    }
+
+    [
+        [CoreWithSidebar, 'core'] as const,
+        [ExtensionWithSidebar, 'extension'] as const,
+        [ExtendedCoreWithSidebar, 'extended sidebar'] as const,
+    ].forEach(([Component, label]) => {
+        const {unmount} = render(<Component router={createRouter()} />);
+
+        expect(screen.getByText(label)).toBeInTheDocument();
+        expect(sidebarStore.setConfig).toHaveBeenLastCalledWith({view: label});
+
+        jest.mocked(sidebarStore.clearConfig).mockClear();
+        unmount();
+        expect(sidebarStore.clearConfig).toHaveBeenCalledTimes(1);
     });
 });

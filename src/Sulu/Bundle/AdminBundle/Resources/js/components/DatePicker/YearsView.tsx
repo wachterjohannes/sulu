@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-no-bind -- the few elements always render together, stable handlers save nothing */
 import React from 'react';
 import Navigation from './Navigation';
 import type {DateViewProps} from './types';

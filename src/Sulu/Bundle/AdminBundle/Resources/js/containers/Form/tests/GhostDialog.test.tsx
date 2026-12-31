@@ -120,31 +120,34 @@ test('Should call onConfirm callback with chosen locale if user chooses to copy 
     expect(confirmSpy).toHaveBeenCalledWith('en', {});
 });
 
-test('Should call onConfirm callback with chosen locale if user chooses to copy content (with additional fields)', async() => {
-    const user = userEvent.setup();
-    const formMetadata = {
-        ...FORM,
-        title: {
-            label: 'Test',
-            disabledCondition: null,
-            visibleCondition: null,
-            description: '',
-            type: 'text_line',
-            colSpan: 6,
-        },
-    };
-    (metadataStore.getSchema as jest.Mock).mockReturnValue(Promise.resolve(formMetadata));
+test(
+    'Should call onConfirm callback with chosen locale if user chooses to copy content (with additional fields)',
+    async() => {
+        const user = userEvent.setup();
+        const formMetadata = {
+            ...FORM,
+            title: {
+                label: 'Test',
+                disabledCondition: null,
+                visibleCondition: null,
+                description: '',
+                type: 'text_line',
+                colSpan: 6,
+            },
+        };
+        (metadataStore.getSchema as jest.Mock).mockReturnValue(Promise.resolve(formMetadata));
 
-    const confirmSpy = jest.fn();
-    render(<GhostDialog locales={['en', 'de']} onCancel={jest.fn()} onConfirm={confirmSpy} open={true} />);
+        const confirmSpy = jest.fn();
+        render(<GhostDialog locales={['en', 'de']} onCancel={jest.fn()} onConfirm={confirmSpy} open={true} />);
 
-    expect(await screen.findByText('Sprache wählen *')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Test'), 'Test 123');
-    await user.click(screen.getByLabelText('su-angle-down'));
-    await user.click(screen.getByRole('button', {name: 'en'}));
-    await user.click(screen.getByRole('button', {name: 'sulu_admin.yes'}));
+        expect(await screen.findByText('Sprache wählen *')).toBeInTheDocument();
+        await user.type(screen.getByLabelText('Test'), 'Test 123');
+        await user.click(screen.getByLabelText('su-angle-down'));
+        await user.click(screen.getByRole('button', {name: 'en'}));
+        await user.click(screen.getByRole('button', {name: 'sulu_admin.yes'}));
 
-    expect(confirmSpy).toHaveBeenCalledWith('en', {
-        title: 'Test 123',
-    });
-});
+        expect(confirmSpy).toHaveBeenCalledWith('en', {
+            title: 'Test 123',
+        });
+    }
+);

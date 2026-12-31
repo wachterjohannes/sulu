@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-no-bind -- the few elements always render together, stable handlers save nothing */
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 import React, {useEffect, useReducer, useRef} from 'react';
 import {getColorState, hslToRgb, hsvToRgb, isValidHex, parseColor} from './color';

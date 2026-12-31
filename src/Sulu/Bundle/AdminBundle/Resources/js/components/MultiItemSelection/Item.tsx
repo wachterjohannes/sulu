@@ -1,5 +1,4 @@
 import React from 'react';
-import {SortableHandle} from 'react-sortable-hoc';
 import classNames from 'classnames';
 import {extendableGeneric} from '../../compat/extendable';
 import Icon from '../Icon';
@@ -17,8 +16,6 @@ type HandleProps = {
 const Handle = ({children, className}: HandleProps) => (
     <span className={className}>{children}</span>
 );
-
-const SortableItemHandle = SortableHandle<HandleProps>(Handle);
 
 interface ItemSelf {
     createDragHandle: () => ComponentType<HandleProps>,
@@ -66,6 +63,7 @@ export default extendableGeneric(function Item<T, U>({
                 {sortable && <Icon name={DRAG_ICON} />}
                 <span className={itemStyles.index}>{index}</span>
             </DragHandle>
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- has a role if it has a handler */}
             <div
                 className={itemContentClass}
                 onClick={onClick && self.handleClick}
@@ -102,7 +100,7 @@ export default extendableGeneric(function Item<T, U>({
     },
     methods: {
         createDragHandle() {
-            return this.props.sortable ? SortableItemHandle : Handle;
+            return Handle;
         },
     },
 });

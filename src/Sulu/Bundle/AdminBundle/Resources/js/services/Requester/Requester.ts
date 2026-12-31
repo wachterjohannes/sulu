@@ -117,7 +117,10 @@ function handleResponse(response: Response, options?: Record<string, any> | null
     return response;
 }
 
-function handleJsonResponse(response: Response, options?: Record<string, any> | null | undefined): Promise<Record<string, any> | Array<Record<string, any>>> {
+function handleJsonResponse(
+    response: Response,
+    options?: Record<string, any> | null | undefined
+): Promise<Record<string, any> | Array<Record<string, any>>> {
     response = handleResponse(response, options);
 
     if (!response.ok) {
@@ -138,7 +141,10 @@ function handleJsonResponse(response: Response, options?: Record<string, any> | 
     });
 }
 
-function handleObjectResponse(response: Response, options?: Record<string, any> | null | undefined): Promise<Record<string, any>> {
+function handleObjectResponse(
+    response: Response,
+    options?: Record<string, any> | null | undefined
+): Promise<Record<string, any>> {
     return handleJsonResponse(response, options).then((response) => {
         if (isArrayLike(response)) {
             throw Error('Response was expected to be an object, but an array was given');
@@ -205,7 +211,10 @@ export default class Requester {
         ).then((response) => handleObjectResponse(response, options));
     }
 
-    static patch(url: string, data: Array<Record<string, any>> | Record<string, any>): RequestPromise<Array<Record<string, any>> | Record<string, any>> {
+    static patch(
+        url: string,
+        data: Array<Record<string, any>> | Record<string, any>
+    ): RequestPromise<Array<Record<string, any>> | Record<string, any>> {
         const options = {method: 'PATCH', body: JSON.stringify(transformRequestData(data))};
 
         return createAbortableFetchCall(url, options)

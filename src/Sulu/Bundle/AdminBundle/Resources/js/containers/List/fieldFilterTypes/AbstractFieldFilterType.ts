@@ -33,7 +33,7 @@ export default class AbstractFieldFilterType<T> {
         return null;
     }
 
-    // eslint-disable-next-line no-unused-vars
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     getValueNode(value: T): Promise<ReactNode> {
         return Promise.resolve(null);
     }

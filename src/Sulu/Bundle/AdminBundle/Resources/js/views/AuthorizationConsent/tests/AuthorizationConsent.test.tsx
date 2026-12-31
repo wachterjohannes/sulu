@@ -90,7 +90,9 @@ test('Should load and render authorization consent details', async() => {
 test('Should approve authorization consent and redirect to continuation URL', async() => {
     const user = userEvent.setup();
     (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(consentDetails));
-    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve({redirectUrl: '/admin/mcp/authorize?sulu_mcp_consent=request-1'}));
+    (Requester.post as jest.Mock).mockReturnValue(
+        Promise.resolve({redirectUrl: '/admin/mcp/authorize?sulu_mcp_consent=request-1'})
+    );
 
     render(<AuthorizationConsent route={route} router={router} />);
 
@@ -108,7 +110,9 @@ test('Should approve authorization consent and redirect to continuation URL', as
 test('Should deny authorization consent and redirect to continuation URL', async() => {
     const user = userEvent.setup();
     (Requester.get as jest.Mock).mockReturnValue(Promise.resolve(consentDetails));
-    (Requester.post as jest.Mock).mockReturnValue(Promise.resolve({redirectUrl: '/admin/mcp/authorize?sulu_mcp_consent=request-1'}));
+    (Requester.post as jest.Mock).mockReturnValue(
+        Promise.resolve({redirectUrl: '/admin/mcp/authorize?sulu_mcp_consent=request-1'})
+    );
 
     render(<AuthorizationConsent route={route} router={router} />);
 

@@ -276,7 +276,10 @@ export default class InternalLinkPlugin extends Plugin {
         this.title = title;
     };
 
-    @action handleHrefChange = (id?: string | null | undefined | number, item?: Record<string, any> | null | undefined) => {
+    @action handleHrefChange = (
+        id?: string | null | undefined | number,
+        item?: Record<string, any> | null | undefined
+    ) => {
         this.id = id;
         this.defaultText = item ? item.title : undefined;
     };

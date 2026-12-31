@@ -1,8 +1,6 @@
 import React from 'react';
 import classNames from 'classnames';
 import {extendable} from '../../compat/extendable';
-import Button from '../Button';
-import DropdownButton from '../DropdownButton';
 import buttonGroupStyles from './buttonGroup.scss';
 import type {ReactNode} from 'react';
 

@@ -132,7 +132,8 @@ const CardCollection = extendable(function CardCollection(
 
             if (!formStore) {
                 throw new Error(
-                    'The formStore does not exist, although it was submitted. This should nto happen and is likely a bug.'
+                    'The formStore does not exist, although it was submitted. '
+                    + 'This should nto happen and is likely a bug.'
                 );
             }
 

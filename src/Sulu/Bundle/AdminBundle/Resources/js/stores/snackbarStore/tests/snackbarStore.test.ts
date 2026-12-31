@@ -41,7 +41,6 @@ test('Clear should remove all messages', () => {
 });
 
 test('Add with message should create a setTimeout', () => {
-    // eslint-disable-next-line no-undef
     const timeoutSpy = jest.spyOn(global, 'setTimeout');
 
     const message: Message = {

@@ -1,6 +1,5 @@
 import React from 'react';
 import {extendableGeneric} from '../../compat/extendable';
-import Checkbox from './Checkbox';
 import type {ReactElement, ReactNode} from 'react';
 
 type Props<T> = {

@@ -224,7 +224,7 @@ const FieldBlocks = extendable(function FieldBlocks(props: FieldTypeProps<Array<
             );
         };
 
-        // eslint-disable-next-line no-unused-vars
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         self.renderCollapsedBlockContent = (value: Record<string, any>, type: string, index: number) => {
             const blockSchemaType = self.getBlockSchemaType(type);
             const blockSchemaTypeForm = self.removeSections(blockSchemaType.form);
@@ -368,7 +368,8 @@ const FieldBlocks = extendable(function FieldBlocks(props: FieldTypeProps<Array<
 
         componentDidMount() {
             if (this.settingsFormKey) {
-                // initialize empty blockSettingsFormStore because schema of the store is used for determining iconsMapping
+                // initialize empty blockSettingsFormStore because schema of the store is used for determining
+                // iconsMapping
                 this.blockSettingsFormStore = memoryFormStoreFactory.createFromFormKey(
                     this.settingsFormKey,
                     {},

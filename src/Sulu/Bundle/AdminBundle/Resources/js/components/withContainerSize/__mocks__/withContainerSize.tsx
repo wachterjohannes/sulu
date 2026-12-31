@@ -11,6 +11,7 @@ export default function withContainerSize(Component: ComponentType<any>) {
             if (props.mountSpy) {
                 Promise.resolve().then(props.mountSpy);
             }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- has to run once like componentDidMount
         }, []);
 
         return <Component {...props} containerHeight={360} containerWidth={640} ref={componentRef} />;

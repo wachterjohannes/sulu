@@ -2,7 +2,6 @@ import React from 'react';
 import {extendable} from '../../compat/extendable';
 import Input from '../Input';
 import type {SyntheticEvent} from 'react';
-import type {InputProps} from '../Input';
 
 type Props = {
     alignment: 'left' | 'center' | 'right',

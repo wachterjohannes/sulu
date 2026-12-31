@@ -28,9 +28,32 @@ const collectError = (error: any) => {
     });
 };
 
+const postponed = new Set<() => void>();
+
+/** @internal Executes updates which came up while React was rendering. */
+export const _runPostponed = () => {
+    if (postponed.size) {
+        const updates = [...postponed];
+        postponed.clear();
+        unstable_batchedUpdates(() => updates.forEach((update) => update()));
+    }
+};
+
+/**
+ * @internal React must not be told to update a component while it renders another one. The update is executed in the commit
+ * (see useObserver and observer), or afterwards if there is none.
+ */
+export const _postpone = (update: () => void) => {
+    postponed.add(update);
+    queueMicrotask(_runPostponed);
+};
+
 /** Does nothing while React renders or commits, updates which happen then are done at the end of the commit. */
 const flush = () => {
-    internals.d.f();
+    // true: React is rendering
+    if (!internals.d.f()) {
+        _runPostponed();
+    }
     // errors of legacy roots are thrown at the place that caused the rendering
     if (errors.length) {
         throw errors.splice(0)[0];

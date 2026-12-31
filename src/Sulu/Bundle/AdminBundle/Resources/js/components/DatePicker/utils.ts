@@ -1,3 +1,6 @@
+import {formatDate} from '../../utils/Date';
+import type {CalendarDate} from './types';
+
 /** The constructor of "Date" adds 1900 to the years from 0 to 99. */
 export const createDate = (year: number, month: number, day: number): Date => {
     const date = new Date(2000, 0, 1);
@@ -15,4 +18,23 @@ export const addMonths = (date: Date, amount: number): Date => {
     result.setDate(Math.min(date.getDate(), lastDay));
 
     return result;
+};
+
+/** The format of moment if none is passed, e.g. "2020-01-31T23:59:00+01:00". */
+const formatIso = (date: Date): string => {
+    const offset = -date.getTimezoneOffset();
+    const time = new Date(Math.abs(offset) * 60000).toISOString().substring(11, 16);
+
+    return formatDate(date, 'YYYY-MM-DD[T]HH:mm:ss') + (offset < 0 ? '-' : '+') + time;
+};
+
+export const createCalendarDate = (value: Date): CalendarDate => {
+    const date = new Date(value);
+
+    return Object.assign(date, {
+        clone: () => createCalendarDate(date),
+        format: (format?: string) => format ? formatDate(date, format) : formatIso(date),
+        isValid: () => !isNaN(date.getTime()),
+        toDate: () => new Date(date),
+    });
 };

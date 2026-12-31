@@ -7,7 +7,7 @@ type Props = {
     max: number,
     skin: 'progress' | 'success' | 'error' | 'warning',
     value: number,
-}
+};
 
 interface ProgressBarSelf {
     max: number,

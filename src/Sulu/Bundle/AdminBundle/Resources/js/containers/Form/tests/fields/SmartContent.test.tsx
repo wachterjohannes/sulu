@@ -463,7 +463,9 @@ test('Should navigate to view if item is clicked', () => {
         },
     };
 
-    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue({sorting: [], view: 'sulu_media.form', resultToView: {id: 'id'}});
+    (smartContentConfigStore.getConfig as jest.Mock).mockReturnValue(
+        {sorting: [], view: 'sulu_media.form', resultToView: {id: 'id'}}
+    );
 
     const router = new Router({} as any);
 

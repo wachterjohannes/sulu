@@ -36,7 +36,7 @@ export type Presentation = {
 export type Type = {
     name: string,
     value: string,
-}
+};
 
 export type SmartContentConfig = {
     audienceTargeting: boolean,

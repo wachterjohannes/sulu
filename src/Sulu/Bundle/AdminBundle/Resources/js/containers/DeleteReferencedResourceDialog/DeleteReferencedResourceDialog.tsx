@@ -18,7 +18,10 @@ interface DeleteReferencedResourceDialogSelf {
     handleConfirm: () => void,
 }
 
-export default extendable(function DeleteReferencedResourceDialog(props: Props, self: DeleteReferencedResourceDialogSelf) {
+export default extendable(function DeleteReferencedResourceDialog(
+    props: Props,
+    self: DeleteReferencedResourceDialogSelf
+) {
     const {allowDeletion, confirmLoading, referencingResourcesData} = props;
 
     return (

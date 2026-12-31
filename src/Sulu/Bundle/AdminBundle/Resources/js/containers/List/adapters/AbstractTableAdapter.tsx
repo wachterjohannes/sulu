@@ -17,8 +17,8 @@ export interface AbstractTableAdapterSelf {
 }
 
 const AbstractTableAdapter = inherit(extendable(function AbstractTableAdapter(
-    props: ListAdapterProps, // eslint-disable-line no-unused-vars
-    self: AbstractTableAdapterSelf // eslint-disable-line no-unused-vars
+    props: ListAdapterProps, // eslint-disable-line @typescript-eslint/no-unused-vars
+    self: AbstractTableAdapterSelf // eslint-disable-line @typescript-eslint/no-unused-vars
 ) {
     return null;
 }, {

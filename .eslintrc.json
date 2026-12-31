@@ -101,6 +101,7 @@
             }
         ],
         "no-prototype-builtins": "off",
+        "no-unused-vars": "off",
         "@typescript-eslint/no-unused-vars": ["error", {"caughtErrors": "none", "ignoreRestSiblings": true}],
         "no-useless-rename": "error",
         "padded-blocks": [
@@ -264,6 +265,12 @@
         "testing-library/prefer-user-event": "error"
     },
     "overrides": [
+        {
+            "files": ["src/Sulu/Bundle/AdminBundle/Resources/js/compat/react-dom.ts"],
+            "rules": {
+                "import/first": "off"
+            }
+        },
         {
             "files": ["babel.config.js", "webpack.config.js"],
             "env": {

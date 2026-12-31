@@ -296,7 +296,14 @@ export default class TileGrid {
 
     /** removes the tiles which are neither visible nor a replacement for visible ones that are still loading */
     prune = () => {
-        const {tiles} = this;
+        const {map, tiles} = this;
+
+        // while the map is pinched beyond the zoom limits
+        if (map.zoom < MIN_ZOOM || map.zoom > MAX_ZOOM) {
+            tiles.forEach((tile, key) => this.removeTile(key));
+
+            return;
+        }
 
         tiles.forEach((tile) => {
             tile.retain = tile.current;

@@ -1,15 +1,32 @@
 /* eslint-disable testing-library/no-container */
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import MultiItemSelection from '../MultiItemSelection';
 import type {ReactNode} from 'react';
 
-jest.mock('react-sortable-hoc', () => ({
-    SortableContainer: (Component) => Component,
-    SortableElement: (Component) => Component,
-    SortableHandle: (Component) => Component,
-}));
+const drag = (handle: HTMLElement, distance: number) => {
+    const fire = (type: string, target: HTMLElement | Window, pageY: number) => {
+        const event = new MouseEvent(type, {bubbles: true, cancelable: true});
+        Object.defineProperty(event, 'pageY', {value: pageY});
+        fireEvent(target, event);
+    };
+
+    fire('mousedown', handle, 0);
+    fire('mousemove', window, distance);
+    fire('mouseup', window, distance);
+};
+
+const mockPositions = (height: number) => {
+    jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
+    jest.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function(this: HTMLElement) {
+        return Array.from(this.parentElement?.children || []).indexOf(this) * height;
+    });
+};
+
+afterEach(() => {
+    jest.restoreAllMocks();
+});
 
 function renderMultiItemSelection(props = {}, children?: ReactNode) {
     return render(
@@ -267,6 +284,30 @@ test('Clicking on an item should call its onClick handler', async() => {
 
     await user.click(contentItems[1]);
     expect(clickHandler).toHaveBeenLastCalledWith(3, 'value2');
+});
+
+test('Dragging an item should call the onItemsSorted callback with the old and the new index', () => {
+    mockPositions(40);
+    const itemsSortedSpy = jest.fn();
+    renderMultiItemSelection({onItemsSorted: itemsSortedSpy}, getChildren());
+
+    drag(screen.getByText('1'), 45);
+    expect(itemsSortedSpy).toHaveBeenLastCalledWith(0, 1);
+
+    drag(screen.getByText('3'), -100);
+    expect(itemsSortedSpy).toHaveBeenLastCalledWith(2, 0);
+
+    drag(screen.getByText('Child 1'), 45);
+    expect(itemsSortedSpy).toHaveBeenCalledTimes(2);
+});
+
+test('Items of a not sortable MultiItemSelection should not be draggable', () => {
+    mockPositions(40);
+    const itemsSortedSpy = jest.fn();
+    renderMultiItemSelection({onItemsSorted: itemsSortedSpy, sortable: false}, getChildren());
+
+    drag(screen.getByText('1'), 45);
+    expect(itemsSortedSpy).not.toHaveBeenCalled();
 });
 
 test('Subclasses can override members', async() => {

@@ -2,7 +2,6 @@ import React from 'react';
 import {extendableGeneric} from '../../compat/extendable';
 import actionStyles from './action.scss';
 
-
 type Props<T> = {
     afterAction?: () => void,
     buttonRef?: (buttonRef?: HTMLButtonElement | null | undefined) => void,

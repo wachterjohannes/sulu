@@ -1,7 +1,10 @@
 import Route from './Route';
 import type {AttributeMap} from './types';
 
-export default function getViewKeyFromRoute(route?: Route | null | undefined, attributes?: AttributeMap | null | undefined) {
+export default function getViewKeyFromRoute(
+    route?: Route | null | undefined,
+    attributes?: AttributeMap | null | undefined
+) {
     if (!route) {
         return null;
     }

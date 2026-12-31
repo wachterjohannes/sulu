@@ -246,7 +246,11 @@ const CKEditor5 = extendable(function CKEditor5(props: Props, self: Self) {
 
         getEditorData() {
             const editorData = this.editorInstance.getData();
-            return editorData === '' ? undefined : (isBreakMode(this.props.options) ? removePTags(editorData) : editorData);
+            if (editorData === '') {
+                return undefined;
+            }
+
+            return isBreakMode(this.props.options) ? removePTags(editorData) : editorData;
         },
     },
     setup(self) {

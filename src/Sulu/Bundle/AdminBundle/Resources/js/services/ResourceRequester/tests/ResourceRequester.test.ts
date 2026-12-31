@@ -139,7 +139,8 @@ test('Should send a collection delete request and return the promise', () => {
 });
 
 test('Should send a delete request to the correct URL', () => {
-    (resourceRouteRegistry.getUrl as jest.Mock).mockImplementation((type, resourceKey, {id}) => '/' + resourceKey + '/' + id);
+    (resourceRouteRegistry.getUrl as jest.Mock)
+        .mockImplementation((type, resourceKey, {id}) => '/' + resourceKey + '/' + id);
 
     ResourceRequester.delete('snippets', {id: 5});
     expect(Requester.delete).toHaveBeenCalledWith('/snippets/5');
@@ -169,7 +170,8 @@ test('Should send a delete request and return the promise', () => {
 });
 
 test('Should send a collection delete request to the correct URL', () => {
-    (resourceRouteRegistry.getUrl as jest.Mock).mockImplementation((type, resourceKey, {ids}) => '/' + resourceKey + '?ids=' + ids.join(','));
+    (resourceRouteRegistry.getUrl as jest.Mock)
+        .mockImplementation((type, resourceKey, {ids}) => '/' + resourceKey + '?ids=' + ids.join(','));
 
     ResourceRequester.deleteList('snippets', {ids: [1, 2, 3]});
     expect(Requester.delete).toHaveBeenCalledWith('/snippets?ids=1,2,3');

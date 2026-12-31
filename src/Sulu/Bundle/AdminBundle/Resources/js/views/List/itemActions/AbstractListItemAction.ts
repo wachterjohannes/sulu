@@ -37,7 +37,7 @@ export default class AbstractListItemAction {
         return null;
     }
 
-    // eslint-disable-next-line no-unused-vars
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     getItemActionConfig(item?: Record<string, any> | null | undefined): ItemActionConfig {
         throw new Error('The getItemActionConfig method must be implemented by the sub class!');
     }

@@ -132,6 +132,41 @@ test('Should call the handlers when the marker is dragged', () => {
     expect(dragEndSpy).toHaveBeenCalledTimes(1);
 });
 
+test('Should pan with one finger and zoom with two', () => {
+    const {container, map} = renderMap();
+    const element = getElement(container, '.map');
+    const dispatch = (type: string, ...points: Array<[number, number]>) => {
+        const touches = points.map(
+            ([clientX, clientY], identifier) => ({clientX, clientY, identifier, target: element})
+        );
+        element.dispatchEvent(
+            Object.assign(new Event(type, {bubbles: true, cancelable: true}), {changedTouches: touches, touches})
+        );
+    };
+
+    act(() => {
+        dispatch('touchstart', [200, 150]);
+        dispatch('touchmove', [150, 150]);
+        jest.advanceTimersByTime(100);
+        dispatch('touchend', [150, 150]);
+        jest.runAllTimers();
+    });
+
+    expect(map.getCenter().lng).toBeGreaterThan(9.7417);
+    expect(map.getCenter().lat).toBeCloseTo(47.4125, 2);
+    expect(map.zoom).toBe(12);
+
+    act(() => {
+        dispatch('touchstart', [150, 150], [250, 150]);
+        dispatch('touchmove', [100, 150], [300, 150]);
+        jest.advanceTimersByTime(100);
+        dispatch('touchend', [100, 150], [300, 150]);
+        jest.runAllTimers();
+    });
+
+    expect(map.zoom).toBe(13);
+});
+
 test('Should ignore calls after it has been removed', () => {
     const {map, unmount} = renderMap();
     unmount();

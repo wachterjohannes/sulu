@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-no-bind -- the few elements always render together, stable handlers save nothing */
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {formatDate} from '../../utils/Date';

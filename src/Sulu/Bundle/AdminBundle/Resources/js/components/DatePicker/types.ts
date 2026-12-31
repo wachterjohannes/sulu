@@ -3,6 +3,14 @@ import type {View} from './Calendar';
 
 export type TimeUnit = 'Hours' | 'Milliseconds' | 'Minutes' | 'Seconds';
 
+/** Has the most common methods of moment, because overrides of "handleDatepickerChange" received its objects before. */
+export type CalendarDate = Date & {
+    clone: () => CalendarDate,
+    format: (format?: string) => string,
+    isValid: () => boolean,
+    toDate: () => Date,
+};
+
 export type DateViewProps = {
     onDateClick: (event: MouseEvent<HTMLElement>) => void,
     onNavigate: (amount: number, unit: 'months' | 'years') => void,

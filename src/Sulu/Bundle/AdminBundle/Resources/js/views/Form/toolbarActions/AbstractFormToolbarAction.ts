@@ -48,7 +48,7 @@ export default class AbstractFormToolbarAction {
         this.locales = locales;
     }
 
-    // eslint-disable-next-line no-unused-vars
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     getNode(index?: number | null | undefined): ReactNode {
         return null;
     }

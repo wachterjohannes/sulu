@@ -105,7 +105,7 @@ export interface LoadingStrategyInterface {
 
 export type LoadingStrategyOptions = {
     paginated?: boolean,
-}
+};
 
 export interface StructureStrategyInterface {
     readonly activate?: (id?: string | null | undefined | number) => void,

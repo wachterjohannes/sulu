@@ -15,7 +15,7 @@ import {
     useSyncExternalStore,
 } from '@original/react';
 import {createElement, LegacyContext} from './react';
-import {unstable_batchedUpdates} from './react-dom';
+import {_postpone, _runPostponed, unstable_batchedUpdates} from './react-dom';
 
 // all reactions of a transaction render together and synchronously, unless a React event is handled
 configure({reactionScheduler: unstable_batchedUpdates});
@@ -36,8 +36,11 @@ const isEqual = (a: any, b: any) => {
         && keys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]));
 };
 
-/** Set while a property is assigned, which happens when React renders the component anyway. */
-const skip = Symbol();
+/** The component whose props or state are assigned, which happens while React renders it. */
+let assigned: any;
+
+/** Everything that depends on props and state gets the new values at once, only components have to wait for the commit. */
+const requestUpdate = (update: () => void) => assigned ? _postpone(update) : update();
 
 let isStatic = false;
 export const isUsingStaticRendering = () => isStatic;
@@ -73,12 +76,18 @@ interface Store {
     dispose: () => void,
     getSnapshot: () => unknown,
     reaction?: Reaction,
+    rendered: () => void,
     subscribe: (callback: () => void) => () => void,
 }
 
 const createStore = (owner?: any): Store => {
     let version = {};
+    let renderedVersion: any;
     let notify: (() => void) | undefined;
+    const update = () => {
+        // it could have been rendered since the update was requested
+        notify && renderedVersion !== version && notify();
+    };
     const store: Store = {
         dispose() {
             notify = undefined;
@@ -86,6 +95,9 @@ const createStore = (owner?: any): Store => {
             store.reaction = undefined;
         },
         getSnapshot: () => version,
+        rendered() {
+            renderedVersion = version;
+        },
         subscribe(callback) {
             abandoned.unregister(store);
             notify = callback;
@@ -101,7 +113,7 @@ const createStore = (owner?: any): Store => {
     const connect = () => {
         store.reaction = new Reaction('observer', () => {
             version = {};
-            notify && !(owner && owner[skip]) && notify();
+            owner && owner === assigned || requestUpdate(update);
         });
     };
     connect();
@@ -118,6 +130,7 @@ export const useObserver = <T>(render: () => T, owner?: unknown): T => {
         abandoned.register(ref, store, store);
     }
     useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+    store.rendered();
 
     return isStatic ? render() : track(store.reaction!, render);
 };
@@ -144,19 +157,19 @@ const copyStatics = (type: any, target: any) => {
 
 export const Observer = observeFunction(({children, render}: any) => (children || render)());
 
-// --- hooks into componentWillUnmount, which can be a method of the class or a function of the instance
+// --- hooks into life cycle methods, which can be a method of the class or a function of the instance
 
-const onUnmount = (target: any, callback: (this: any) => void) => {
-    let method = target.componentWillUnmount;
+const after = (target: any, name: string, callback: (this: any) => void) => {
+    let method = target[name];
     const key = Symbol();
-    Object.defineProperty(target, 'componentWillUnmount', {
+    Object.defineProperty(target, name, {
         configurable: true,
         get() {
             const original = this[key] || method;
 
-            return function(this: any) {
+            return function(this: any, ...args: any[]) {
                 try {
-                    original && original.call(this);
+                    original && original.apply(this, args);
                 } finally {
                     callback.call(this);
                 }
@@ -206,10 +219,13 @@ export const _observableProperty = (target: any, name: string) => {
             const isChanged = !isEqual(this[valueKey], value);
             hidden(this, valueKey, value);
             if (isChanged) {
-                // React renders anyway
-                hidden(this, skip, true);
-                atom(this).reportChanged();
-                hidden(this, skip, false);
+                const previous = assigned;
+                assigned = this;
+                try {
+                    atom(this).reportChanged();
+                } finally {
+                    assigned = previous;
+                }
             }
         },
     });
@@ -219,8 +235,11 @@ const observeClass = (type: any) => {
     const target = type.prototype;
     const {render} = target;
 
-    onUnmount(target, dispose);
-    target.shouldComponentUpdate = target.shouldComponentUpdate || shouldComponentUpdate;
+    after(target, 'componentWillUnmount', dispose);
+    after(target, 'componentDidUpdate', _runPostponed);
+    if (!target.isPureReactComponent && !target.shouldComponentUpdate) {
+        target.shouldComponentUpdate = shouldComponentUpdate;
+    }
     _observableProperty(target, 'props');
     _observableProperty(target, 'state');
     target.render = function() {
@@ -231,11 +250,14 @@ const observeClass = (type: any) => {
         }
 
         if (!reaction) {
+            const update = () => {
+                reaction.isPending && !reaction.isDisposed && this.forceUpdate();
+            };
             reaction = new Reaction((type.displayName || type.name || 'Component') + '.render()', () => {
                 if (!reaction.isPending) {
                     reaction.isPending = true;
                     this.componentWillReact && this.componentWillReact();
-                    this[skip] || this.forceUpdate();
+                    this === assigned || requestUpdate(update);
                 }
             });
             hidden(this, reactionKey, reaction);
@@ -270,7 +292,7 @@ export function disposeOnUnmount(target: any, value: any): any {
     if (!Object.prototype.hasOwnProperty.call(target, disposers)) {
         const list: any[] = [];
         hidden(target, disposers, list);
-        onUnmount(target, function() {
+        after(target, 'componentWillUnmount', function() {
             list.forEach((item) => {
                 const disposer = typeof item === 'string' ? this[item] : item;
                 disposer && disposer();

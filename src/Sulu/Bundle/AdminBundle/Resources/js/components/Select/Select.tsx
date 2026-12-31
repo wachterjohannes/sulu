@@ -15,7 +15,10 @@ import type {ComponentProps, ReactElement} from 'react';
 const HORIZONTAL_OFFSET = -20;
 const VERTICAL_OFFSET = 2;
 
-type Props<T> = Omit<SelectProps<T>, 'closeOnSelect' | 'displayValue' | 'isOptionSelected' | 'onClose' | 'onSelect' | 'selectedVisualization'> & {
+type Props<T> = Omit<
+    SelectProps<T>,
+    'closeOnSelect' | 'displayValue' | 'isOptionSelected' | 'onClose' | 'onSelect' | 'selectedVisualization'
+> & {
     closeOnSelect: boolean,
     displayValue: string,
     isOptionSelected: (option: ReactElement<any>) => boolean,
@@ -30,7 +33,10 @@ interface SelectSelf<T = any> {
     buttonRefsByIndex: Map<number, HTMLButtonElement>,
     buttonTextsByIndex: Map<number, string>,
     clearSearchText: () => void,
-    cloneAction: (originalAction: ReactElement<ComponentProps<typeof Action>>, index: number) => ReactElement<ComponentProps<typeof Action>>,
+    cloneAction: (
+        originalAction: ReactElement<ComponentProps<typeof Action>>,
+        index: number
+    ) => ReactElement<ComponentProps<typeof Action>>,
     cloneChildren: () => SelectChildren<T>,
     cloneOption: (originalOption: ReactElement<any>, index: number) => ReactElement<any>,
     closeOptionList: () => void,

@@ -609,6 +609,7 @@ test('Insert only writes properties the suggestion actually answered, leaving th
     // expect.anything() does not match undefined, so a plain not.toHaveBeenCalledWith() check
     // here would pass whether "/article" was skipped entirely or called with undefined - check
     // the actual calls instead
-    const articleCalls = (action.resourceFormStore.change as jest.Mock).mock.calls.filter(([path]) => path === '/article');
+    const articleCalls = (action.resourceFormStore.change as jest.Mock).mock.calls
+        .filter(([path]) => path === '/article');
     expect(articleCalls).toHaveLength(0);
 });

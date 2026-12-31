@@ -84,7 +84,8 @@ test('InfiniteScroller should call onPageChange if the the bottom of the content
         throw new Error('Expected rendered scroller');
     }
 
-    const scrollContainerRectSpy = jest.spyOn(scrollable, 'getBoundingClientRect').mockReturnValue({bottom: 260} as DOMRect);
+    const scrollContainerRectSpy = jest.spyOn(scrollable, 'getBoundingClientRect')
+        .mockReturnValue({bottom: 260} as DOMRect);
     const elementRectSpy = jest.spyOn(section, 'getBoundingClientRect').mockReturnValue({bottom: 300} as DOMRect);
 
     fireEvent.scroll(scrollable);

@@ -1,3 +1,4 @@
+/* eslint-disable react/jsx-no-bind -- the few elements always render together, stable handlers save nothing */
 import React, {useLayoutEffect, useRef, useState} from 'react';
 import useDrag from './useDrag';
 import type {CSSProperties, KeyboardEvent, MouseEvent as ReactMouseEvent} from 'react';
@@ -43,6 +44,7 @@ export default function EditableInput({draggable, label, onChange, value}: Props
     const inputRef = useRef<HTMLInputElement>(null);
     const previousRef = useRef({stateValue: state.value, value});
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- compares with the previous rendering
     useLayoutEffect(() => {
         const {current: previous} = previousRef;
         previousRef.current = {stateValue: state.value, value};

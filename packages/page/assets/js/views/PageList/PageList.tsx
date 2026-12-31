@@ -95,7 +95,7 @@ const PageList = extendable(function PageList({webspace}: Props, self: Self) {
     setup(self) {
         self.excludeGhostsAndShadows = observable.box(false);
 
-        self.locale = observable.box();
+        self.locale = observable.box() as IObservableValue<string>;
 
         self.page = observable.box();
 

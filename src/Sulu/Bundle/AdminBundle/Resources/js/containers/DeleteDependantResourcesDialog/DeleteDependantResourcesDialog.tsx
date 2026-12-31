@@ -161,7 +161,9 @@ const DeleteDependantResourcesDialog = extendable(function DeleteDependantResour
                 .catch((errorResponse) => {
                     errorResponse.json().then(action((error) => {
                         self.inProgress = false;
-                        self.error = error.detail || error.title || translate('sulu_admin.unexpected_delete_server_error');
+                        self.error = error.detail
+                            || error.title
+                            || translate('sulu_admin.unexpected_delete_server_error');
 
                         if (!onError) {
                             return;

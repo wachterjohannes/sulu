@@ -340,11 +340,11 @@ test('Use computed visibleWebspaces of a subclass', () => {
         }
     }
 
-    webspaceStore.grantedWebspaces = [
+    Object.assign(webspaceStore, {grantedWebspaces: [
         {key: 'webspace-1', name: 'Webspace One', segments: [{key: 'w', title: 'Winter'}]},
         {key: 'webspace-2', name: 'Webspace Two', segments: [{key: 's', title: 'Summer'}]},
         {key: 'webspace-3', name: 'Webspace Three', segments: [{key: 'a', title: 'Autumn'}]},
-    ] as Array<Webspace>;
+    ]});
 
     render(<CustomSegmentSelect disabled={false} onChange={jest.fn()} value={{}} webspace={undefined} />);
 

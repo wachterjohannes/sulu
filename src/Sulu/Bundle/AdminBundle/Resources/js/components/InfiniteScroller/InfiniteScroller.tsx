@@ -103,7 +103,8 @@ export default extendable(function InfiniteScroller(
         },
 
         // We have to check for the overflow property inside the styling to detect if the container is scrollable
-        // otherwise (using scrollHeight) we would have issues with async content loads leading to wrong container sizes.
+        // otherwise (using scrollHeight) we would have issues with async content loads leading to wrong container
+        // sizes.
         isScrollable(element?: any): boolean {
             const overflowY = window.getComputedStyle(element)['overflow-y' as 'overflowY'];
 

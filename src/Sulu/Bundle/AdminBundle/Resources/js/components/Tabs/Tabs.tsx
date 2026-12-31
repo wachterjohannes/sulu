@@ -201,8 +201,8 @@ const Tabs = extendable(function Tabs({
             }
 
             // Since visibleTabIndices contains only the indices of the elements that can be fully shown and both,
-            // selectedIndex and lastSelectedIndex are still positioned at the very beginning of the array, we need to reset
-            // the sorting so the elements have the correct order again.
+            // selectedIndex and lastSelectedIndex are still positioned at the very beginning of the array, we need to
+            // reset the sorting so the elements have the correct order again.
             visibleTabIndices.sort((a, b) => a - b);
 
             return visibleTabIndices;
@@ -406,7 +406,8 @@ const Tabs = extendable(function Tabs({
             const {collapsedTabIndices} = self;
 
             return self.createCollapsedTabItems(
-                (React.Children.toArray(children) as TabElement[]).filter((child, index) => collapsedTabIndices.includes(index)),
+                (React.Children.toArray(children) as TabElement[])
+                    .filter((child, index) => collapsedTabIndices.includes(index)),
                 collapsedTabIndices
             );
         };

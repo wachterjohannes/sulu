@@ -19,7 +19,11 @@ export type SelectItemConfig<T extends string | number | null | undefined> = Omi
 export type TogglerItemConfig = Omit<Toggler, 'type'> & {
     type: 'toggler',
 };
-export type ToolbarItemConfig<T extends string | number | null | undefined> = ButtonItemConfig | DropdownItemConfig | SelectItemConfig<T> | TogglerItemConfig;
+export type ToolbarItemConfig<T extends string | number | null | undefined> =
+    | ButtonItemConfig
+    | DropdownItemConfig
+    | SelectItemConfig<T>
+    | TogglerItemConfig;
 
 export type ToolbarProps = {
     navigationOpen?: boolean,

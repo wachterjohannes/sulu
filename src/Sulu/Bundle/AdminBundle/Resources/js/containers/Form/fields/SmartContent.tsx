@@ -100,7 +100,10 @@ const SmartContent = extendable(function SmartContent(props: Props, self: SmartC
             router.navigate(
                 viewName,
                 Object.keys(resultToView).reduce<Record<string, unknown>>((parameters, resultPath) => {
-                    parameters[resultToView[resultPath]] = jsonpointer.get(item as Record<string, any>, '/' + resultPath);
+                    parameters[resultToView[resultPath]] = jsonpointer.get(
+                        item as Record<string, any>,
+                        '/' + resultPath
+                    );
                     return parameters;
                 }, {})
             );

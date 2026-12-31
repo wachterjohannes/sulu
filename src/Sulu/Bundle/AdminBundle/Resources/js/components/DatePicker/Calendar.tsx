@@ -1,11 +1,12 @@
+/* eslint-disable react/jsx-no-bind -- the few elements always render together, stable handlers save nothing */
 import React, {useLayoutEffect, useRef, useState} from 'react';
 import {formatDate, getDateLocaleData, parseDate} from '../../utils/Date';
 import DaysView from './DaysView';
 import MonthsView from './MonthsView';
 import TimeView from './TimeView';
 import YearsView from './YearsView';
-import {addMonths, createDate} from './utils';
-import type {TimeUnit} from './types';
+import {addMonths, createCalendarDate, createDate} from './utils';
+import type {CalendarDate, TimeUnit} from './types';
 import type {MouseEvent, ReactNode, SyntheticEvent} from 'react';
 
 export type View = 'days' | 'months' | 'time' | 'years';
@@ -27,7 +28,7 @@ export type CalendarInputProps = InputProps & {
 type Props = {
     dateFormat: string,
     inputProps: InputProps,
-    onChange: (value: Date | string) => void,
+    onChange: (value: CalendarDate | string) => void,
     open: boolean,
     renderInput: (props: CalendarInputProps) => ReactNode,
     timeFormat: string,
@@ -107,6 +108,7 @@ export default function Calendar({
 
     const previousValueRef = useRef(value);
     const previousFormatRef = useRef(format);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- compares with the previous rendering
     useLayoutEffect(() => {
         if (previousFormatRef.current !== format) {
             previousFormatRef.current = format;
@@ -136,7 +138,7 @@ export default function Calendar({
             setViewDate(createDate(date.getFullYear(), date.getMonth(), 1));
         }
 
-        onChange(date || value);
+        onChange(date ? createCalendarDate(date) : value);
     };
 
     const handleNavigate = (amount: number, unit: 'months' | 'years') => {
@@ -164,7 +166,7 @@ export default function Calendar({
         if (view === getLastDateView(dateFormat)) {
             setOwnDate(date);
             setInputValue(formatDate(date, format));
-            onChange(new Date(date));
+            onChange(createCalendarDate(date));
         } else {
             setView(NEXT_VIEWS[view] || view);
         }
@@ -180,7 +182,7 @@ export default function Calendar({
             setInputValue(formatDate(date, format));
         }
 
-        onChange(new Date(date));
+        onChange(createCalendarDate(date));
     };
 
     const viewProps = {

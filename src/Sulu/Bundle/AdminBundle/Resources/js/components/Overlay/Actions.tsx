@@ -15,15 +15,19 @@ export default extendable(function Actions({actions}: Props) {
 
     return (
         <div className={actionsStyles.actions}>
-            {actions.map((action, index) => (
-                <Button
-                    key={index}
-                    onClick={action.onClick}
-                    skin="link"
-                >
-                    {action.title}
-                </Button>
-            ))}
+            {actions.map((action, index) => {
+                const handleButtonClick = action.onClick;
+
+                return (
+                    <Button
+                        key={index}
+                        onClick={handleButtonClick}
+                        skin="link"
+                    >
+                        {action.title}
+                    </Button>
+                );
+            })}
         </div>
     );
 });

@@ -160,8 +160,8 @@ const Url = extendable(function Url({disabled, id, protocols, valid}: Props, sel
 
             if (typeof protocol !== 'string' || !protocols.includes(protocol)) {
                 throw new Error(
-                    'The protocol "' + protocol + '" is not in listed as available protocol (' + protocols.join(',') + ').'
-                    + ' This should not happen and is likely a bug.'
+                    'The protocol "' + protocol + '" is not in listed as available protocol ('
+                    + protocols.join(',') + '). This should not happen and is likely a bug.'
                 );
             }
 

@@ -323,72 +323,76 @@ test('Close dialog and show success message when onClose from CopyLocaleDialog i
     }));
 });
 
-test('Close dialog and show success message when onClose from CopyLocaleDialog is called with true (with additional fields)', async() => {
-    const formMetadata = {
-        ...FORM,
-        title: {
-            label: 'Test',
-            disabledCondition: null,
-            visibleCondition: null,
-            description: '',
-            type: 'text_line',
-            colSpan: 6,
-        },
-    };
-    (metadataStore.getSchema as jest.Mock).mockReturnValue(Promise.resolve(formMetadata));
+test(
+    'Close dialog and show success message when onClose from CopyLocaleDialog is called with true '
+        + '(with additional fields)',
+    async() => {
+        const formMetadata = {
+            ...FORM,
+            title: {
+                label: 'Test',
+                disabledCondition: null,
+                visibleCondition: null,
+                description: '',
+                type: 'text_line',
+                colSpan: 6,
+            },
+        };
+        (metadataStore.getSchema as jest.Mock).mockReturnValue(Promise.resolve(formMetadata));
 
-    const postPromise = Promise.resolve();
-    (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
+        const postPromise = Promise.resolve();
+        (ResourceRequester.post as jest.Mock).mockReturnValue(postPromise);
 
-    const copyLocaleToolbarAction = createCopyLocaleToolbarAction(['en', 'de', 'fr']);
-    copyLocaleToolbarAction.resourceFormStore.resourceStore.id = 3;
-    (copyLocaleToolbarAction.resourceFormStore as any).resourceKey = 'snippets';
-    const locale = copyLocaleToolbarAction.resourceFormStore.resourceStore.locale;
-    (locale!.get as jest.Mock).mockReturnValue('en');
-    copyLocaleToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
+        const copyLocaleToolbarAction = createCopyLocaleToolbarAction(['en', 'de', 'fr']);
+        copyLocaleToolbarAction.resourceFormStore.resourceStore.id = 3;
+        (copyLocaleToolbarAction.resourceFormStore as any).resourceKey = 'snippets';
+        const locale = copyLocaleToolbarAction.resourceFormStore.resourceStore.locale;
+        (locale!.get as jest.Mock).mockReturnValue('en');
+        copyLocaleToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
 
-    const toolbarItemConfig = copyLocaleToolbarAction.getToolbarItemConfig();
-    if (!toolbarItemConfig) {
-        throw new Error('The toolbarItemConfig should be a value!');
+        const toolbarItemConfig = copyLocaleToolbarAction.getToolbarItemConfig();
+        if (!toolbarItemConfig) {
+            throw new Error('The toolbarItemConfig should be a value!');
+        }
+
+        const clickHandler = toolbarItemConfig.onClick;
+        if (!clickHandler) {
+            throw new Error('A onClick callback should be registered on the copy locale option');
+        }
+
+        let dialogProps = getDialogProps(copyLocaleToolbarAction);
+        expect(dialogProps).toEqual(expect.objectContaining({
+            open: false,
+        }));
+
+        clickHandler();
+        dialogProps = getDialogProps(copyLocaleToolbarAction);
+        expect(dialogProps).toEqual(expect.objectContaining({
+            open: true,
+        }));
+
+        copyLocaleToolbarAction.formStore.change('title', 'Test 123');
+        copyLocaleToolbarAction.formStore.change('locales', ['de', 'fr']);
+        await waitFor(() => expect(copyLocaleToolbarAction.formStore.data).toEqual(expect.objectContaining({
+            locales: ['de', 'fr'],
+            title: 'Test 123',
+        })));
+        dialogProps.onConfirm();
+        expect(ResourceRequester.post).toHaveBeenCalledWith(
+            'snippets',
+            undefined,
+            {action: 'copy_locale', dest: ['de', 'fr'], id: 3, locale, webspace: 'sulu_io', title: 'Test 123'}
+        );
+
+        await postPromise;
+
+        expect(copyLocaleToolbarAction.form.showSuccessSnackbar).toHaveBeenCalledWith();
+        dialogProps = getDialogProps(copyLocaleToolbarAction);
+        expect(dialogProps).toEqual(expect.objectContaining({
+            open: false,
+        }));
     }
-
-    const clickHandler = toolbarItemConfig.onClick;
-    if (!clickHandler) {
-        throw new Error('A onClick callback should be registered on the copy locale option');
-    }
-
-    let dialogProps = getDialogProps(copyLocaleToolbarAction);
-    expect(dialogProps).toEqual(expect.objectContaining({
-        open: false,
-    }));
-
-    clickHandler();
-    dialogProps = getDialogProps(copyLocaleToolbarAction);
-    expect(dialogProps).toEqual(expect.objectContaining({
-        open: true,
-    }));
-
-    copyLocaleToolbarAction.formStore.change('title', 'Test 123');
-    copyLocaleToolbarAction.formStore.change('locales', ['de', 'fr']);
-    await waitFor(() => expect(copyLocaleToolbarAction.formStore.data).toEqual(expect.objectContaining({
-        locales: ['de', 'fr'],
-        title: 'Test 123',
-    })));
-    dialogProps.onConfirm();
-    expect(ResourceRequester.post).toHaveBeenCalledWith(
-        'snippets',
-        undefined,
-        {action: 'copy_locale', dest: ['de', 'fr'], id: 3, locale, webspace: 'sulu_io', title: 'Test 123'}
-    );
-
-    await postPromise;
-
-    expect(copyLocaleToolbarAction.form.showSuccessSnackbar).toHaveBeenCalledWith();
-    dialogProps = getDialogProps(copyLocaleToolbarAction);
-    expect(dialogProps).toEqual(expect.objectContaining({
-        open: false,
-    }));
-});
+);
 
 test('Close the dialog and rebuild the target locales when the locale is switched', () => {
     const resourceStore = new ResourceStore('test', 3);

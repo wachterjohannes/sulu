@@ -12,12 +12,6 @@ let mockContactAccountSelectionStoreInstances: Array<Record<string, any>> = [];
 
 const mockReact = require('react');
 
-jest.mock('react-sortable-hoc', () => ({
-    SortableContainer: (Component) => Component,
-    SortableElement: (Component) => Component,
-    SortableHandle: (Component) => Component,
-}));
-
 jest.mock('sulu-admin-bundle/containers/MultiListOverlay', () => jest.fn((props) => {
     mockMultiListOverlayProps[props.listKey] = props;
 

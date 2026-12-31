@@ -1,4 +1,4 @@
-import React, {useLayoutEffect} from 'react';
+import React from 'react';
 import {extendable} from '../../compat/extendable';
 import withContainerSize from '../withContainerSize';
 import ModifiableRectangle from './ModifiableRectangle';
@@ -113,7 +113,17 @@ function getMaximumSelection(props: Props): SelectionData {
     return normalize(props, selection);
 }
 
-const RawRectangleSelectionComponent = extendable(function RawRectangleSelectionComponent(props: Props) {
+interface RawRectangleSelectionSelf {
+    handleRectangleChange: (change: RectangleChange) => void,
+    handleRectangleDoubleClick: () => void,
+    setInitialValue: () => void,
+    get value(): SelectionData,
+}
+
+const RawRectangleSelectionComponent = extendable(function RawRectangleSelectionComponent(
+    props: Props,
+    self: RawRectangleSelectionSelf
+) {
     const {
         backdrop,
         children,
@@ -124,30 +134,9 @@ const RawRectangleSelectionComponent = extendable(function RawRectangleSelection
         minHeight,
         minSizeNotification,
         minWidth,
-        onChange,
         onFinish,
     } = props;
-    const value = props.value || getMaximumSelection(props);
-    const {height, left, top, width} = value;
-
-    useLayoutEffect(() => {
-        if (containerHeight && containerWidth && !props.value) {
-            onChange(value);
-        }
-    }, []);
-
-    const handleRectangleDoubleClick = () => {
-        onChange(getMaximumSelection(props));
-    };
-
-    const handleRectangleChange = (change: RectangleChange) => {
-        onChange(normalize(props, {
-            left: left + change.left,
-            top: top + change.top,
-            height: height + change.height,
-            width: width + change.width,
-        }));
-    };
+    const {height, left, top, width} = self.value;
 
     let backdropSize = 0;
     if (backdrop && containerHeight && containerWidth) {
@@ -164,8 +153,8 @@ const RawRectangleSelectionComponent = extendable(function RawRectangleSelection
             label={label}
             left={left}
             minSizeReached={minSizeReached}
-            onChange={handleRectangleChange}
-            onDoubleClick={handleRectangleDoubleClick}
+            onChange={self.handleRectangleChange}
+            onDoubleClick={self.handleRectangleDoubleClick}
             onFinish={onFinish}
             top={top}
             width={width}
@@ -182,7 +171,42 @@ const RawRectangleSelectionComponent = extendable(function RawRectangleSelection
     }
 
     return rectangle;
-}, {defaultProps});
+}, {
+    defaultProps,
+    setup(self) {
+        self.setInitialValue = () => {
+            const {containerHeight, containerWidth, onChange, value} = self.props;
+
+            if (containerHeight && containerWidth && !value) {
+                onChange(self.value);
+            }
+        };
+
+        self.handleRectangleDoubleClick = () => {
+            self.props.onChange(getMaximumSelection(self.props));
+        };
+
+        self.handleRectangleChange = (change) => {
+            const {height, left, top, width} = self.value;
+
+            self.props.onChange(normalize(self.props, {
+                left: left + change.left,
+                top: top + change.top,
+                height: height + change.height,
+                width: width + change.width,
+            }));
+        };
+    },
+    methods: {
+        get value(): SelectionData {
+            return this.props.value || getMaximumSelection(this.props);
+        },
+
+        componentDidMount() {
+            this.setInitialValue();
+        },
+    },
+});
 
 const RectangleSelectionComponentWithPercentageValues = withPercentageValues(RawRectangleSelectionComponent);
 

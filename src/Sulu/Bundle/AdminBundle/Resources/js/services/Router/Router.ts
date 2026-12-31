@@ -274,7 +274,11 @@ export default class Router {
         this.handleNavigation(name, attributes, this.navigate);
     };
 
-    @action navigateToResourceView = (view: string, resourceKey: string, attributes: Record<string, any> = {}): void => {
+    @action navigateToResourceView = (
+        view: string,
+        resourceKey: string,
+        attributes: Record<string, any> = {}
+    ): void => {
         const route = resourceViewRegistry.get(view, resourceKey);
 
         this.navigate(route, attributes);

@@ -1,3 +1,4 @@
+/* eslint-disable jest-dom/prefer-to-have-style -- toHaveStyle needs getComputedStyle, which is mocked here */
 import createMasonry from '../createMasonry';
 
 const GUTTER = 30;

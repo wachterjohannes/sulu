@@ -1,8 +1,8 @@
 function createRoute(
-    options?: Record<string, any> = {},
-    attributes?: Record<string, any> = {},
-    children?: Array<Record<string, any>> = [],
-    overrides?: Record<string, any> = {}
+    options: Record<string, any> = {},
+    attributes: Record<string, any> = {},
+    children: Array<Record<string, any>> = [],
+    overrides: Record<string, any> = {}
 ) {
     return {
         attributes,
@@ -12,7 +12,7 @@ function createRoute(
     };
 }
 
-function createRouterMock(options?: Record<string, any> = {}) {
+function createRouterMock(options: Record<string, any> = {}) {
     const route = options.route || createRoute(options.routeOptions || {});
 
     return {

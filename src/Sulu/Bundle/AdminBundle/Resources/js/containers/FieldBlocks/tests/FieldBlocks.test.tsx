@@ -94,6 +94,7 @@ jest.mock('../FieldRenderer', () => {
                     props.onChange(props.index, schemaKey, defaultValue, {isDefaultValue: true});
                 }
             });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- has to run once like componentDidMount
         }, []);
 
         return (

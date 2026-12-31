@@ -8,7 +8,7 @@ export default class AbstractLoadingStrategy implements LoadingStrategyInterface
         this.structureStrategy = structureStrategy;
     }
 
-    // eslint-disable-next-line no-unused-vars
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     load(resourceKey: string, options: LoadOptions): RequestPromise<Record<string, any>> {
         throw new Error('Not implemented');
     }

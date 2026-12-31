@@ -258,5 +258,5 @@ export default function useSortable(containerRef: RefObject<HTMLElement | null>,
             container.removeEventListener('mousedown', handleStart);
             container.removeEventListener('touchstart', handleStart);
         };
-    }, []);
+    }, [containerRef]);
 }

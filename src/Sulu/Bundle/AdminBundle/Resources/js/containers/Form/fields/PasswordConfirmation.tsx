@@ -7,7 +7,10 @@ interface PasswordConfirmationSelf {
     handleChange: (value?: string | null | undefined) => void,
 }
 
-export default extendable(function PasswordConfirmation(props: FieldTypeProps<string | null | undefined>, self: PasswordConfirmationSelf) {
+export default extendable(function PasswordConfirmation(
+    props: FieldTypeProps<string | null | undefined>,
+    self: PasswordConfirmationSelf
+) {
     const {disabled, error} = props;
 
     return <PasswordConfirmationComponent disabled={!!disabled} onChange={self.handleChange} valid={!error} />;

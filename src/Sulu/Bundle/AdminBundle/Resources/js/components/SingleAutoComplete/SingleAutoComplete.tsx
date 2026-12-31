@@ -7,7 +7,6 @@ import Input from '../Input';
 import AutoCompletePopover from '../AutoCompletePopover';
 import singleAutoCompleteStyles from './singleAutoComplete.scss';
 
-
 const LENS_ICON = 'su-search';
 const DEBOUNCE_TIME = 300;
 

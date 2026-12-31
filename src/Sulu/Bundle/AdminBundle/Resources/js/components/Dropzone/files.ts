@@ -2,7 +2,9 @@ import type {DropzoneProps, FileError, FileRejection} from './types';
 
 const IGNORED_FILES = ['.DS_Store', 'Thumbs.db'];
 
-/** Browsers do not know the type of these files on every operating system, but it is needed to compare it with "accept". */
+/**
+ * Browsers do not know the type of these files on every operating system, but it is needed to compare it with "accept".
+ */
 const TYPES_BY_EXTENSION = new Map(Object.entries({
     '7z': 'application/x-7z-compressed',
     ai: 'application/postscript',

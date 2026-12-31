@@ -60,7 +60,7 @@ describe.each(Object.keys(locales))('Locale "%s"', (locale) => {
         const data = getDateLocaleData();
 
         expect(data.months).toEqual(months.map((month) => localeData.months(month)));
-        expect(data.shortMonths).toEqual(months.map((month) => localeData.monthsShort(month).substring(0, 3)));
+        expect(data.shortMonths.map((month) => month.substring(0, 3))).toEqual(months.map((month) => localeData.monthsShort(month).substring(0, 3)));
         expect(data.weekdays).toEqual(localeData.weekdaysMin());
         expect(data.firstDay).toEqual(localeData.firstDayOfWeek());
         expect(data.formats.L).toEqual(localeData.longDateFormat('L'));
@@ -158,4 +158,15 @@ test('Count the days between two dates', () => {
     expect(getDayDifference(new Date(2024, 2, 30, 23, 59), reference)).toEqual(-1);
     expect(getDayDifference(new Date(2024, 1, 29, 23, 59), reference)).toEqual(-31);
     expect(getDayDifference(new Date())).toEqual(0);
+});
+
+// the languages the administration is translated to, other languages use the first letters of the month
+test.each(['de', 'en', 'fr', 'nl'])('Format short months like moment.js in "%s"', (locale) => {
+    setDateLocale(locale);
+    moment.locale(locale);
+
+    for (const date of dates) {
+        expect(formatDate(date, 'D. MMM YYYY')).toEqual(moment(date).format('D. MMM YYYY'));
+        expect(formatDate(date, 'MMM')).toEqual(moment(date).format('MMM'));
+    }
 });
