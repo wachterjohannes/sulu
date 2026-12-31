@@ -27,6 +27,11 @@ type Props = {|
     value: ?Date,
 |};
 
+// matches e.g. "11:59 P", which moment already accepts, although the user is still typing "PM"
+const INCOMPLETE_MERIDIEM_REGEX = /\d\s*[ap](\.m?)?$/i;
+
+const isIncomplete = (value: mixed) => typeof value === 'string' && INCOMPLETE_MERIDIEM_REGEX.test(value);
+
 @observer
 class DatePicker extends React.Component<Props> {
     static defaultProps = {
@@ -116,8 +121,14 @@ class DatePicker extends React.Component<Props> {
     handleInputBlur = () => {
         if (this.inputChanged && typeof this.value === 'string') {
             const newMoment = moment(this.value, this.getFormat());
+            const incomplete = isIncomplete(this.value);
 
             this.handleChange(newMoment.isValid() ? newMoment.toDate() : undefined);
+
+            if (incomplete && newMoment.isValid()) {
+                // the value of the props does not change if the same time was entered again
+                this.setValue(newMoment);
+            }
         }
     };
 
@@ -133,6 +144,12 @@ class DatePicker extends React.Component<Props> {
         return (value: ?string, event: SyntheticEvent<HTMLInputElement>) => {
             this.inputChanged = true;
             this.setValue(value);
+
+            if (isIncomplete(value)) {
+                // completing the value now would append the rest of the input to it, it is parsed on blur instead
+                return;
+            }
+
             props.onChange(event);
         };
     };
@@ -166,6 +183,7 @@ class DatePicker extends React.Component<Props> {
 
     renderInput = (props: Object) => {
         const handleInputChange = this.getInputChange(props);
+        const value = isIncomplete(this.value) ? this.value : props.value;
 
         if (!this.inputRef) {
             return null;
@@ -179,6 +197,7 @@ class DatePicker extends React.Component<Props> {
                 onBlur={this.handleInputBlur}
                 onChange={handleInputChange}
                 onIconClick={!props.disabled ? this.handleOpenOverlay : undefined}
+                value={value}
             />,
             this.inputRef
         );
