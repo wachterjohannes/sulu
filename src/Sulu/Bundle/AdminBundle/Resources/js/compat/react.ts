@@ -17,14 +17,17 @@ export const LegacyContext = React.createContext<Dict>({});
 
 // --- defaultProps
 
-/** Applies the default props of all kinds of components, as React 17 did when an element was created. */
-export const applyDefaults = (type: any, props: any): any => {
+/**
+ * Applies the default props of all kinds of components, as React 17 did when an element was created. Fresh props belong
+ * to the caller and are changed, others are copied.
+ */
+export const applyDefaults = (type: any, props: any, isFresh?: boolean): any => {
     let result = props;
     for (; type && type.defaultProps || type && type.$$typeof && type.type; type = type.$$typeof && type.type) {
         for (const key in type.defaultProps) {
             if (!result || result[key] === undefined) {
                 // one copy for all of them
-                result = result === props ? {...props} : result;
+                result = result === props && !isFresh ? {...props} : result;
                 result[key] = type.defaultProps[key];
             }
         }
@@ -104,20 +107,29 @@ export const createElement: typeof React.createElement = function(...args: any[]
     return original.createElement.apply(null, args);
 } as any;
 
-export const cloneElement: typeof React.cloneElement = function(...args: any[]) {
-    const [element, props] = args;
-    let defaults: any;
-    args[1] = prepare(element.type, props);
+/** The default value of a single prop, see applyDefaults. */
+const getDefault = (type: any, key: string) => {
+    for (; type; type = type.$$typeof && type.type) {
+        const {defaultProps} = type;
+        if (defaultProps && defaultProps[key] !== undefined) {
+            return defaultProps[key];
+        }
+    }
+};
+
+export const cloneElement: typeof React.cloneElement = function(element: any, props: any, ...children: any[]) {
+    let result = prepare(element.type, props);
     for (const key in props) {
-        if (props[key] === undefined) {
-            defaults = defaults || applyDefaults(element.type, {});
-            if (defaults[key] !== undefined) {
-                args[1] = {...args[1], [key]: defaults[key]};
-            }
+        const value = props[key] === undefined ? getDefault(element.type, key) : undefined;
+        if (value !== undefined) {
+            result = result === props ? {...props} : result;
+            result[key] = value;
         }
     }
 
-    return original.cloneElement.apply(null, args);
+    return children.length
+        ? original.cloneElement(element, result, ...children)
+        : original.cloneElement(element, result);
 } as any;
 
 export const createFactory = (type: any) => Object.assign((createElement as any).bind(null, type), {type});

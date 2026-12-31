@@ -49,6 +49,13 @@ const invertOrder = (object: any, method: string) => {
 invertOrder(mobx.createAtom(''), 'reportChanged');
 invertOrder(mobx.computed(() => 0), 'onBecomeStale_');
 
+/** The administration has a string as key in MobX 4, and a symbol in MobX 6. */
+const addStringKey = <T>(target: T): T => {
+    own(target, '$mobx') || hidden(target, '$mobx', (target as any)[$mobx]);
+
+    return target;
+};
+
 // --- deep conversion: MobX 6 replaces functions by actions, which changes their identity and breaks component classes
 
 const base: any = mobx.observable;
@@ -119,7 +126,7 @@ export function extendObservable(target: any, properties: any, decorators?: any,
         mobx.extendObservable(target, properties, annotations, isObservable(target) ? undefined : normalized);
     });
 
-    return target;
+    return addStringKey(target);
 }
 
 base.object = (properties: any, decorators: any, options: any) =>
@@ -130,29 +137,40 @@ base.object = (properties: any, decorators: any, options: any) =>
 const members = Symbol();
 const initialized = Symbol();
 
-const define = (instance: any, key: string, {annotation, descriptor = {} as any}: any) => mobx.extendObservable(
-    instance,
-    defineProperty({}, key, {
-        configurable: true,
-        enumerable: true,
-        ...(descriptor.get
-            ? {get: descriptor.get, set: descriptor.set}
-            : {value: descriptor.initializer ? descriptor.initializer.call(instance) : descriptor.value}
-        ),
-    }),
-    {[key]: annotation}
+type Member = {annotation: any, descriptor?: any};
+const define = (instance: any, key: string, {annotation, descriptor = {}}: Member) => addStringKey(
+    mobx.extendObservable(
+        instance,
+        defineProperty({}, key, {
+            configurable: true,
+            enumerable: true,
+            ...(descriptor.get
+                ? {get: descriptor.get, set: descriptor.set}
+                : {value: descriptor.initializer ? descriptor.initializer.call(instance) : descriptor.value}
+            ),
+        }),
+        {[key]: annotation}
+    )
 );
 
-/** A subclass overrides the member without a decorator, its own getter or value must not be hidden by the member. */
-const isOverridden = (instance: any, key: string) => {
+/** Returns what a subclass has declared without a decorator in place of the member. */
+const getOverride = (instance: any, key: string) => {
     for (let proto = getPrototypeOf(instance); proto; proto = getPrototypeOf(proto)) {
         const descriptor = getOwnPropertyDescriptor(proto, key);
         if (descriptor) {
-            return descriptor.get !== instance[members][key].get;
+            return descriptor.get !== instance[members][key].get ? descriptor : undefined;
         }
     }
+};
 
-    return false;
+/**
+ * The getter of a subclass is used instead of a computed member. All other members belong to the instance, as in
+ * MobX 4, so that the core can write them whatever the subclass has declared.
+ */
+const isOverridden = (instance: any, key: string) => {
+    const {get, set} = instance[members][key].descriptor || {} as any;
+
+    return !!get && !set && !!(getOverride(instance, key) || {} as any).get;
 };
 
 const initialize = (instance: any) => {
@@ -162,7 +180,10 @@ const initialize = (instance: any) => {
 
     hidden(instance, initialized, true);
     for (const key in instance[members]) {
-        own(instance, key) || isOverridden(instance, key) || define(instance, key, instance[members][key]);
+        // replaces a field, but no member that was created before
+        own(instance, key) && (mobx.isObservableProp(instance, key) || mobx.isComputedProp(instance, key))
+            || isOverridden(instance, key)
+            || define(instance, key, instance[members][key]);
     }
 };
 
@@ -173,10 +194,15 @@ const initialize = (instance: any) => {
 export const _setup = (instance: any, proto: any, callback: () => void) => {
     const base = proto[members] || {};
     const isRedeclared = (key: string) => base[key] !== instance[members][key];
+    if (Object.keys(base).some((key) => getOverride(instance, key))) {
+        // what the subclass has declared is used until the first member is needed
+        callback();
+
+        return;
+    }
     for (const key in base) {
         // an overriding getter is used from the beginning
-        isOverridden(instance, key)
-            || isRedeclared(key) && (base[key].descriptor || {}).get
+        isRedeclared(key) && (base[key].descriptor || {}).get
             || define(instance, key, base[key]);
     }
     callback();
@@ -227,7 +253,8 @@ const observableDecorator = lazy(deep);
 export const observable: typeof mobx.observable = Object.assign(
     (value: any, key: any, descriptor: any) => isKey(key)
         ? observableDecorator(value, key, descriptor)
-        : base(value, key, descriptor),
+        // MobX 4 accepts null instead of decorators
+        : base(value, key || undefined, descriptor),
     base,
     deep,
     {
@@ -317,6 +344,11 @@ export function runInAction(name: any, callback?: any) {
 export const makeObservable: typeof mobx.makeObservable = (target: any, annotations?: any, options?: any) =>
     annotations ? mobx.makeObservable(target, annotations, options) : target;
 
+/** @internal Used by babel-plugin-mobx-decorators.js for fields, with the same result as "@action" in MobX 4. */
+export const defineAction = (instance: any, key: string, value: any) => {
+    hidden(instance, key, baseAction(key, value));
+};
+
 /** The initial values are only passed by code that babel-plugin-mobx-decorators.js generates for decorated fields. */
 export function decorate<T>(target: T, decorators: Dict, initializers: Dict = {}): T {
     const object = typeof target === 'function' ? target.prototype : target;
@@ -372,18 +404,33 @@ export const set: typeof mobx.set = (object: any, key: any, ...value: any[]) => 
 
 export const isArrayLike = (value: any): value is any[] => Array.isArray(value) || mobx.isObservableArray(value);
 
+const addDisposerKey = (disposer: any) => {
+    // "when" without effect returns a promise
+    disposer[$mobx] && (disposer.$mobx = disposer[$mobx]);
+
+    return disposer;
+};
+export const autorun: typeof mobx.autorun = (...args) => addDisposerKey(mobx.autorun(...args));
+export const when: typeof mobx.when = (...args: any[]) => addDisposerKey((mobx.when as any)(...args));
+
+/** The states of "dependenciesState", as TypeScript compiles an enum. */
+export const IDerivationState: Dict = {NOT_TRACKING: -1, [-1]: 'NOT_TRACKING'};
+['UP_TO_DATE', 'POSSIBLY_STALE', 'STALE'].forEach((name, index) => {
+    IDerivationState[IDerivationState[name] = index] = name;
+});
+
 /** MobX 4 calls the effect with (value, reaction), MobX 6 with (value, previousValue, reaction). */
 export const reaction = <T>(
     expression: (r: mobx.IReactionPublic) => T,
     effect: (value: T, previousValue: any, r: mobx.IReactionPublic) => void,
     options?: mobx.IReactionOptions<T, any> | boolean
-): mobx.IReactionDisposer => mobx.reaction<T, any>(
+): mobx.IReactionDisposer => addDisposerKey(mobx.reaction<T, any>(
     expression,
     effect.length === 2
         ? (value: T, _: any, r: mobx.IReactionPublic) => (effect as any)(value, r)
         : effect,
     typeof options === 'boolean' ? {fireImmediately: options} : options
-);
+));
 
 export interface ToJSOptions {
     detectCycles?: boolean,
@@ -518,6 +565,201 @@ methods(base.set(), {
 });
 methods(base.box(), listeners);
 methods(baseComputed(copy), listeners);
+
+// --- fields of MobX 4 which were public because nothing hid them, projects read them (box.value, map._data)
+
+/**
+ * Adds fields with the names of MobX 4 to the prototype of a sample. MobX 6 has them too, but with names that differ
+ * between its files and are shortened by our build, so they are found by the values that the sample was created with.
+ * They are not enumerable and read or write the field itself: nothing is observed, computed or reported.
+ */
+const fields = (sample: any, names: Record<string, (value: any) => boolean>, proto = getPrototypeOf(sample)) => {
+    for (const name in names) {
+        const key = Object.keys(sample).find((key) => names[name](sample[key]));
+        key && key !== name && defineProperty(proto, name, {
+            configurable: true,
+            get() {
+                return this[key];
+            },
+            set(value) {
+                this[key] = value;
+            },
+        });
+    }
+};
+const getters = (proto: any, functions: Record<string, (this: any) => any>) => {
+    for (const name in functions) {
+        defineProperty(proto, name, {configurable: true, get: functions[name]});
+    }
+};
+const is = (expected: any) => (value: any) => value === expected;
+const isAtom = (value: any) => !!value && !!value.reportChanged;
+const sampleName = 'sample';
+const observers = {
+    // a list in MobX 4
+    observers(this: any) {
+        const key = observersKey!;
+
+        return [...this[key]];
+    },
+};
+const sampleAtom: any = mobx.createAtom(sampleName);
+const observersKey = Object.keys(sampleAtom).find((key) => sampleAtom[key] instanceof Set);
+const {Reaction} = mobx;
+
+fields(sampleAtom, {name: is(sampleName)});
+getters(getPrototypeOf(sampleAtom), observers);
+fields(base.box(observers, {deep: false, name: sampleName}), {name: is(sampleName), value: is(observers)});
+
+const sampleReaction: any = new Reaction(sampleName, copy);
+sampleReaction.track(() => sampleAtom.reportObserved());
+fields(sampleReaction, {
+    name: is(sampleName),
+    observing: (value) => Array.isArray(value) && value[0] === sampleAtom,
+    onInvalidate: is(copy),
+});
+sampleReaction.dispose();
+methods(sampleReaction, {
+    getDisposer(this: any) {
+        const dispose = this.dispose.bind(this);
+        dispose[$mobx] = this;
+
+        return addDisposerKey(dispose);
+    },
+    /** Runs "onInvalidate" at the end of the transaction, the documented start of a reaction made with "new". */
+    schedule(this: any) {
+        if (!this.isScheduled) {
+            this.isScheduled = true;
+            mobx._getGlobalState().pendingReactions.push(this);
+            // its end runs the reactions
+            mobx.transaction(() => {});
+        }
+    },
+});
+
+const sampleComputed: any = baseComputed(copy, {
+    context: observers,
+    equals: listeners.observe,
+    keepAlive: true,
+    name: sampleName,
+});
+fields(sampleComputed, {
+    equals: is(listeners.observe),
+    keepAlive: is(true),
+    name: is(sampleName),
+    observing: Array.isArray,
+    scope: is(observers),
+    // an object with the cause before the first computation and after an error, undefined when nobody observes it
+    value: (value) => !!value && typeof value === 'object' && 'cause' in value,
+});
+getters(getPrototypeOf(sampleComputed), observers);
+methods(sampleComputed, {
+    /** Computes without keeping the result. */
+    peek(this: any) {
+        return this.derivation.call(this.scope);
+    },
+    toJSON(this: any) {
+        return this.get();
+    },
+});
+
+const sampleMap: any = base.map([[sampleName, 1]], {name: sampleName});
+fields(sampleMap, {
+    _data: (value) => value instanceof Map && value.has(sampleName),
+    _hasMap: (value) => value instanceof Map && !value.has(sampleName),
+    _keysAtom: isAtom,
+    name: is(sampleName),
+});
+methods(sampleMap, {
+    _has(this: any, key: any) {
+        return this._data.has(key);
+    },
+});
+const sampleSet: any = base.set([1], {name: sampleName});
+fields(sampleSet, {_atom: isAtom, _data: (value) => value instanceof Set, name: is(sampleName)});
+
+const sampleArray: any = base.array([observers], {deep: false, name: sampleName});
+fields(sampleArray[$mobx], {
+    array: is(sampleArray),
+    atom: isAtom,
+    values: (value) => Array.isArray(value) && value !== sampleArray && value[0] === observers,
+});
+methods(sampleArray[$mobx], {
+    getArrayLength(this: any) {
+        return this.array.length;
+    },
+    intercept(this: any, handler: any) {
+        return mobx.intercept(this.array, handler);
+    },
+    observe(this: any, listener: any, fireImmediately?: boolean) {
+        return (mobx.observe as any)(this.array, listener, fireImmediately);
+    },
+    setArrayLength(this: any, length: number) {
+        this.array.length = length;
+    },
+    spliceWithArray(this: any, ...args: any[]) {
+        return this.array.spliceWithArray(...args);
+    },
+});
+
+const sampleObject: any = mobx.observable({sample: 1}, undefined, {name: sampleName});
+const objectProto = getPrototypeOf(sampleObject[$mobx]);
+fields(sampleObject[$mobx], {name: is(sampleName), target: is(sampleObject)});
+getters(objectProto, {
+    // MobX 4 has a plain object with the boxes and computed values, this one is a view
+    values() {
+        const {target} = this;
+        const getBox = (_: any, key: any) => own(target, key)
+            && (mobx.isObservableProp(target, key) || mobx.isComputedProp(target, key))
+            ? mobx.getAtom(target, key)
+            : undefined;
+        const value = new Proxy({} as Dict, {
+            get: getBox,
+            getOwnPropertyDescriptor: (_, key) => {
+                const value = getBox(_, key);
+
+                return value && {configurable: true, enumerable: true, value, writable: true};
+            },
+            has: (_, key) => !!getBox(_, key),
+            ownKeys: () => Object.getOwnPropertyNames(target).filter((key) => getBox(target, key)),
+        });
+        hidden(this, 'values', value);
+
+        return value;
+    },
+});
+methods(sampleObject[$mobx], {
+    getKeys(this: any) {
+        return mobx.keys(this.target);
+    },
+    intercept(this: any, handler: any) {
+        return mobx.intercept(this.target, handler);
+    },
+    observe(this: any, listener: any, fireImmediately?: boolean) {
+        return (mobx.observe as any)(this.target, listener, fireImmediately);
+    },
+    read(this: any, _: any, key: string) {
+        return (mobx.getAtom(this.target, key) as any).get();
+    },
+    remove(this: any, key: string) {
+        mobx.remove(this.target, key);
+    },
+    write(this: any, _: any, key: string, value: any) {
+        this.target[key] = value;
+    },
+});
+
+// "for in" of an array only lists its indexes
+Object.keys(getPrototypeOf(sampleArray)).forEach((key) => {
+    hidden(getPrototypeOf(sampleArray), key, getPrototypeOf(sampleArray)[key]);
+});
+
+// the prototype of observable objects is not ours, so they get the property when they are created
+[sampleArray, sampleMap, sampleSet].forEach((sample) => getters(getPrototypeOf(sample), {
+    $mobx() {
+        return this[$mobx];
+    },
+}));
 
 declare module '@original/mobx' {
     interface IObservableArray<T = any> {

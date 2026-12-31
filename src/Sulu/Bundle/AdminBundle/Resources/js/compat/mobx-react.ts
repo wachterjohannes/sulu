@@ -5,7 +5,7 @@
  *
  * "mobx-react" is an alias for this file.
  */
-import {_allowStateChanges, _getGlobalState, configure, createAtom, Reaction} from '@original/mobx';
+import {$mobx, _allowStateChanges, _getGlobalState, configure, createAtom, Reaction} from '@original/mobx';
 import {
     forwardRef,
     memo,
@@ -32,9 +32,17 @@ export const _isEqual = (a: any, b: any) => {
         return false;
     }
     const keys = Object.keys(a);
+    if (keys.length !== Object.keys(b).length) {
+        return false;
+    }
+    // called for every rendering, so without a function for every property
+    for (const key of keys) {
+        if (!Object.is(a[key], b[key]) || !Object.prototype.hasOwnProperty.call(b, key)) {
+            return false;
+        }
+    }
 
-    return keys.length === Object.keys(b).length
-        && keys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]));
+    return true;
 };
 
 /** The component whose props or state are assigned, which happens while React renders it. */
@@ -71,7 +79,7 @@ const track = (reaction: Reaction, callback: () => any) => {
 // --- function components
 
 // React does not tell when it drops a component which was never mounted
-const abandoned = new FinalizationRegistry<Store>((store) => store.dispose());
+export const _abandoned = new FinalizationRegistry<Store>((store) => store.dispose());
 
 export interface Store {
     dispose: () => void,
@@ -81,9 +89,20 @@ export interface Store {
     track: <T>(render: () => T) => T,
 }
 
-const createStore = (owner?: any): Store => {
+export const _createStore = (owner?: any): Store => {
     let version = {};
     let renderedVersion: any;
+    // kept, because every rendering would create new functions
+    let callback: any;
+    let result: any;
+    let errors: any;
+    const run = () => {
+        try {
+            result = _allowStateChanges(false, callback);
+        } catch (error) {
+            errors = [error];
+        }
+    };
     let notify: (() => void) | undefined;
     const update = () => {
         // it could have been rendered since the update was requested
@@ -103,7 +122,7 @@ const createStore = (owner?: any): Store => {
         },
         isOutdated: () => renderedVersion !== version,
         subscribe(callback) {
-            abandoned.unregister(store);
+            _abandoned.unregister(store);
             notify = callback;
             if (!store.reaction) {
                 // mounted again without rendering, the dependencies are unknown
@@ -117,12 +136,21 @@ const createStore = (owner?: any): Store => {
         },
         track(render) {
             renderedVersion = version;
-            try {
-                return isStatic ? render() : track(store.reaction!, render);
-            } catch (error) {
-                renderedVersion = undefined;
-                throw error;
+            if (isStatic) {
+                return render();
             }
+            callback = render;
+            errors = undefined;
+            store.reaction!.track(run);
+            const value = result;
+            // "_abandoned" holds the store, it must not hold the component
+            callback = result = undefined;
+            if (errors) {
+                renderedVersion = undefined;
+                throw errors[0];
+            }
+
+            return value;
         },
     };
     connect();
@@ -145,8 +173,8 @@ export const _useStore = (owner?: unknown): [Store, () => void] => {
     const [, update] = useReducer(increment, 0);
     let store = ref.current!;
     if (!store || !store.reaction) {
-        store = ref.current = createStore(owner);
-        abandoned.register(ref, store, store);
+        store = ref.current = _createStore(owner);
+        _abandoned.register(ref, store, store);
     }
 
     return [store, () => useLayoutEffect(() => store.subscribe(update), [store])];
@@ -226,34 +254,60 @@ function shouldComponentUpdate(this: any, props: any, state: any) {
     return this.state !== state || !_isEqual(this.props, props);
 }
 
-/** @internal used by extendable */
-export const _observableProperty = (target: any, name: string) => {
-    const valueKey = Symbol();
-    const atomKey = Symbol();
-    const atom = (instance: any) =>
-        instance[atomKey] || hidden(instance, atomKey, createAtom('reactive ' + name))[atomKey];
+export interface Box {
+    atom?: ReturnType<typeof createAtom>,
+    value: any,
+}
 
+// the same constants for all components, engines are slow if every component has its own
+const propsKey = Symbol();
+const stateKey = Symbol();
+
+/** @internal Holds the observable props or state of an instance, extendable keeps it to be faster. */
+export const _getBox = (instance: any, name: 'props' | 'state'): Box => {
+    const box = name === 'props' ? instance[propsKey] : instance[stateKey];
+    if (box) {
+        return box;
+    }
+    const newBox: Box = {atom: undefined, value: undefined};
+    hidden(instance, name === 'props' ? propsKey : stateKey, newBox);
+
+    return newBox;
+};
+
+/** @internal "isChanged" is passed if the caller has compared the value with the previous one already. */
+export const _assign = (instance: any, box: Box, value: any, isChanged?: boolean) => {
+    const {atom} = box;
+    const shouldReport = atom && (isChanged === undefined ? !_isEqual(box.value, value) : isChanged);
+    box.value = value;
+    if (shouldReport) {
+        const previous = assigned;
+        assigned = instance;
+        try {
+            atom.reportChanged();
+        } finally {
+            assigned = previous;
+        }
+    }
+};
+
+/** @internal used by extendable */
+export const _observableProperty = (target: any, name: 'props' | 'state') => {
     Object.defineProperty(target, name, {
         configurable: true,
         enumerable: true,
         get() {
-            atom(this).reportObserved();
+            const box = _getBox(this, name);
+            // most components never need the atom
+            if (!box.atom && _getGlobalState().trackingDerivation) {
+                box.atom = createAtom('reactive ' + name);
+            }
+            box.atom && box.atom.reportObserved();
 
-            return this[valueKey];
+            return box.value;
         },
         set(value) {
-            const isChanged = !_isEqual(this[valueKey], value);
-            // defining a property for every rendering is slow
-            valueKey in this ? this[valueKey] = value : hidden(this, valueKey, value);
-            if (isChanged) {
-                const previous = assigned;
-                assigned = this;
-                try {
-                    atom(this).reportChanged();
-                } finally {
-                    assigned = previous;
-                }
-            }
+            _assign(this, _getBox(this, name), value);
         },
     });
 };
@@ -269,7 +323,7 @@ const observeClass = (type: any) => {
     }
     _observableProperty(target, 'props');
     _observableProperty(target, 'state');
-    target.render = function() {
+    const observedRender = target.render = function(this: any) {
         let reaction = this[reactionKey];
         // static, or "super.render()" of a component whose rendering is tracked already
         if (isStatic || reaction && _getGlobalState().trackingDerivation === reaction) {
@@ -288,11 +342,18 @@ const observeClass = (type: any) => {
                 }
             });
             hidden(this, reactionKey, reaction);
+            reaction.reactComponent = this;
+            // "this.render.$mobx" is the reaction in mobx-react 5, methods of subclasses must stay in charge
+            if (this.render === observedRender) {
+                this.render = () => observedRender.call(this);
+                this.render.$mobx = this.render[$mobx] = reaction;
+            }
         }
         reaction.isPending = false;
 
         return track(reaction, () => render.call(this));
     };
+    type.isMobXReactObserver = true;
 
     return type;
 };

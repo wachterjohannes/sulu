@@ -7,5 +7,8 @@ import {applyDefaults} from './react';
 
 export {Fragment} from '@original/react/jsx-runtime';
 
-export const jsx: typeof runtime.jsx = (type: any, props, key) => runtime.jsx(type, applyDefaults(type, props), key);
-export const jsxs: typeof runtime.jsxs = (type: any, props, key) => runtime.jsxs(type, applyDefaults(type, props), key);
+// compiled JSX always passes a new object
+export const jsx: typeof runtime.jsx = (type: any, props, key) =>
+    runtime.jsx(type, applyDefaults(type, props, true), key);
+export const jsxs: typeof runtime.jsxs = (type: any, props, key) =>
+    runtime.jsxs(type, applyDefaults(type, props, true), key);

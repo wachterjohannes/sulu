@@ -167,6 +167,53 @@ test('Should pan with one finger and zoom with two', () => {
     expect(map.zoom).toBe(13);
 });
 
+test('Should end with the marker in the center after the position has been typed', () => {
+    const createdSpy = jest.fn();
+    const createMap = (position: [number, number]) => (
+        <MapContainer attributionControl={false} center={position} whenCreated={createdSpy} zoom={1}>
+            <Marker position={position} />
+        </MapContainer>
+    );
+    const {container, rerender} = render(createMap([0, 0]));
+    const map: SlippyMap = createdSpy.mock.calls[0][0];
+    const getMarkerPosition = () => {
+        const [, x, y] = getElement(container, '.leaflet-marker-icon').style.transform.match(/\((.+)px,(.+)px,/) || [];
+
+        return {x: Number(x) + map.panePosition.x, y: Number(y) + map.panePosition.y};
+    };
+    const type = (lat: number, lng: number) => act(() => {
+        map.setView([lat, lng], 1);
+        rerender(createMap([lat, lng]));
+    });
+
+    expect(getMarkerPosition()).toEqual({x: 200, y: 150});
+
+    // the map pans by four pixels, until then the marker is right of the center
+    type(0, 3);
+    expect(getMarkerPosition()).toEqual({x: 204, y: 150});
+    act(() => {
+        jest.runAllTimers();
+    });
+    expect(getMarkerPosition()).toEqual({x: 200, y: 150});
+
+    // the next digit interrupts the animation of the previous one
+    type(0, 30);
+    act(() => {
+        jest.advanceTimersByTime(100);
+    });
+    type(-33, 30);
+    act(() => {
+        jest.runAllTimers();
+    });
+    expect(getMarkerPosition()).toEqual({x: 200, y: 150});
+
+    type(0, 0);
+    act(() => {
+        jest.runAllTimers();
+    });
+    expect(getMarkerPosition()).toEqual({x: 200, y: 150});
+});
+
 test('Should ignore calls after it has been removed', () => {
     const {map, unmount} = renderMap();
     unmount();

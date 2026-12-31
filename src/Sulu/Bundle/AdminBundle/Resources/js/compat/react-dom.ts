@@ -31,6 +31,7 @@ const collectError = (error: any) => {
 const postponed = new Set<() => void>();
 
 /** @internal Executes updates which came up while React was rendering. */
+export const _hasPostponed = () => !!postponed.size;
 export const _runPostponed = () => {
     if (postponed.size) {
         const updates = [...postponed];
@@ -116,15 +117,58 @@ const createRootWithBatching = (create: () => client.Root, container: any): clie
     }
 };
 
+const mountedRoots = new Set<any>();
+const keepRoot = (root: any): client.Root => {
+    const {unmount} = root;
+    mountedRoots.add(root);
+    root.unmount = () => {
+        mountedRoots.delete(root);
+        unmount.call(root);
+    };
+
+    return root;
+};
+
 export const createRoot: typeof client.createRoot = (container, options) =>
-    createRootWithBatching(() => client.createRoot(container, options), container);
+    keepRoot(createRootWithBatching(() => client.createRoot(container, options), container));
 
 export const hydrateRoot: typeof client.hydrateRoot = (container, children, options) =>
-    createRootWithBatching(() => client.hydrateRoot(container, children, options), container as any);
+    keepRoot(createRootWithBatching(() => client.hydrateRoot(container, children, options), container as any));
+
+/** The instance of a class component, or "self" of a function component made with "extendable". */
+const getFiberInstance = (fiber: any): any => {
+    if (fiber.tag === 1) {
+        return fiber.stateNode;
+    }
+    const state = fiber.tag === 0 && fiber.memoizedState && fiber.memoizedState.memoizedState;
+
+    return state && state.current && state.current.self;
+};
+
+/** React does not know "self" of "extendable", so its fiber is searched, which is only done for old extensions. */
+export const _findFiber = (self: any): any => {
+    for (const root of mountedRoots) {
+        const top = root._internalRoot.current;
+        let fiber = top;
+        while (fiber) {
+            if (getFiberInstance(fiber) === self) {
+                return fiber;
+            }
+            if (fiber.child) {
+                fiber = fiber.child;
+            } else {
+                while (fiber !== top && !fiber.sibling) {
+                    fiber = fiber.return;
+                }
+                fiber = fiber === top ? undefined : fiber.sibling;
+            }
+        }
+    }
+};
 
 export const createPortal: typeof ReactDOM.createPortal = (children, container: any, key) => {
     if (container && container.nodeType && !containers.has(container)) {
-        createRoot(container);
+        createRootWithBatching(() => client.createRoot(container), container);
         // it is no root, only the listeners are needed
         for (const property in container) {
             if (/^__reactContainer/.test(property)) {
@@ -155,7 +199,7 @@ const getInstance = (root: any) => {
         fiber = fiber.child;
     }
 
-    return fiber && (fiber.tag === 5 || fiber.tag === 1) ? fiber.stateNode : null;
+    return fiber && (fiber.tag === 5 ? fiber.stateNode : getFiberInstance(fiber)) || null;
 };
 
 const legacyRender = (element: any, container: any, callback: any, hydrate?: boolean) => {

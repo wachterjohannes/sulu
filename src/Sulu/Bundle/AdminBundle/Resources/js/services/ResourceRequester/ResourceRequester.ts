@@ -7,11 +7,19 @@ export default class ResourceRequester {
         return Requester.get(resourceRouteRegistry.getUrl('detail', resourceKey, {...parameters}));
     }
 
-    static post(resourceKey: string, data?: Record<string, any> | null | undefined, parameters?: Record<string, any> | null | undefined) {
+    static post(
+        resourceKey: string,
+        data?: Record<string, any> | null | undefined,
+        parameters?: Record<string, any> | null | undefined
+    ) {
         return Requester.post(resourceRouteRegistry.getUrl('detail', resourceKey, {...parameters}), data);
     }
 
-    static put(resourceKey: string, data?: Record<string, any> | null | undefined, parameters?: Record<string, any> | null | undefined) {
+    static put(
+        resourceKey: string,
+        data?: Record<string, any> | null | undefined,
+        parameters?: Record<string, any> | null | undefined
+    ) {
         return Requester.put(resourceRouteRegistry.getUrl('detail', resourceKey, {...parameters}), data);
     }
 

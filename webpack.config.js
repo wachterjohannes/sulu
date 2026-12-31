@@ -20,13 +20,13 @@ module.exports = (env, argv) => {
 
     const throwOutdatedError = (name) => {
         throw new Error(
-            'The package "' + name + '" in "' + nodeModulesPath + '" does not belong to the installed version of Sulu. '
-            + 'Run "bin/adminconsole sulu:admin:update-build", or delete the "node_modules" directory and the lock file '
-            + 'of your package manager and install the dependencies again.'
+            'The package "' + name + '" in "' + nodeModulesPath + '" does not belong to the installed version of '
+            + 'Sulu. Run "bin/adminconsole sulu:admin:update-build", or delete the "node_modules" directory and the '
+            + 'lock file of your package manager and install the dependencies again.'
         );
     };
 
-    // npm does not notice that the bundles in the vendor directory have changed and keeps its copies of the old version
+    // npm does not notice that the bundles in the vendor directory have changed and keeps copies of the old version
     const readDependencies = (directory) => JSON.parse(
         fs.readFileSync(path.resolve(directory, 'package.json'))
     ).dependencies;
@@ -98,6 +98,11 @@ module.exports = (env, argv) => {
 
         return path.join(path.dirname(packageFile), file);
     };
+
+    const leafletCompat = path.resolve(nodeModulesPath, 'sulu-location-bundle', 'compat', 'leaflet.js');
+    const leafletAlias = fs.existsSync(leafletCompat)
+        ? {'leaflet$': leafletCompat, '@original/leaflet$': original('leaflet', 'dist/leaflet-src.js')}
+        : {};
 
     // "styles['my-class']" only works for the stylesheets of extensions, the core does not need these names
     const suluBundles = new RegExp('[/\\\\]node_modules[/\\\\](' + Object.keys(dependencies).join('|') + ')[/\\\\]');
@@ -179,6 +184,8 @@ module.exports = (env, argv) => {
         },
         resolve: {
             extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
+            // extensions may import the files of sulu with the extension they had before
+            extensionAlias: {'.js': ['.js', '.ts', '.tsx']},
             alias: {
                 'mobx$': compat('mobx'),
                 'mobx/lib/mobx$': compat('mobx'),
@@ -188,6 +195,8 @@ module.exports = (env, argv) => {
                 'react/jsx-dev-runtime$': compat('react-jsx-runtime'),
                 'react-dom$': compat('react-dom'),
                 'react-dom/client$': compat('react-dom'),
+                // only used by extensions, would be the version of the project otherwise
+                'react-dom/server$': original('react-dom', 'server.browser.js'),
                 'moment$': compat('moment'),
                 // smaller replacements for packages of which CKEditor uses only a few functions
                 'color-convert$': compat('color-convert'),
@@ -196,6 +205,7 @@ module.exports = (env, argv) => {
                 // smaller implementations, which have to be shared with the extensions because of their state
                 'jexl$': compat('jexl'),
                 'loglevel$': compat('loglevel'),
+                ...leafletAlias,
                 '@original/es-toolkit/compat$': original('es-toolkit', 'dist/compat/index.mjs'),
                 '@original/moment$': original('moment', 'moment.js'),
                 '@original/mobx$': original('mobx', 'dist/mobx.esm.js'),
@@ -215,44 +225,7 @@ module.exports = (env, argv) => {
         },
         module: {
             rules: [
-                {
-                    // only imported by extensions, "ajv" would be part of every build otherwise
-                    test: /[/\\]sulu-admin-bundle[/\\]utils[/\\]Ajv[/\\]/,
-                    sideEffects: false,
-                },
-                {
-                    // the compat modules are built on top of the original packages, which must not get them back
-                    test: /\.js$/,
-                    include: /node_modules[/\\](react|react-dom)[/\\]/,
-                    resolve: {
-                        alias: {
-                            'react$': original('react', 'index.js'),
-                            'react-dom$': original('react-dom', 'index.js'),
-                        },
-                    },
-                },
-                {
-                    test: /\.tsx?$/,
-                    use: {
-                        loader: 'babel-loader',
-                        options: suluBabelOptions,
-                    },
-                },
-                {
-                    test: /\.js$/,
-                    include: /node_modules[/\\](@ckeditor|array-move|lodash-es|vanilla-colorful)[/\\]/,
-                    use: {
-                        loader: 'babel-loader',
-                        options: {
-                            babelrc: false,
-                            configFile: false,
-                            cacheDirectory: true,
-                            cacheCompression: false,
-                            compact: argv.mode === 'production',
-                            presets: [[resolveTool('@babel/preset-env'), {modules: false, targets: browsers}]],
-                        },
-                    },
-                },
+                // projects change some of these rules by their index, so new ones have to be added at the end
                 {
                     test: /\.js$/,
                     exclude: [
@@ -302,6 +275,44 @@ module.exports = (env, argv) => {
                     type: 'asset/resource',
                     generator: {
                         filename: 'images/[name].[contenthash][ext]',
+                    },
+                },
+                {
+                    // only imported by extensions, "ajv" would be part of every build otherwise
+                    test: /[/\\]sulu-admin-bundle[/\\]utils[/\\]Ajv[/\\]/,
+                    sideEffects: false,
+                },
+                {
+                    // the compat modules are built on top of the original packages, which must not get them back
+                    test: /\.js$/,
+                    include: /node_modules[/\\](react|react-dom)[/\\]/,
+                    resolve: {
+                        alias: {
+                            'react$': original('react', 'index.js'),
+                            'react-dom$': original('react-dom', 'index.js'),
+                        },
+                    },
+                },
+                {
+                    test: /\.tsx?$/,
+                    use: {
+                        loader: 'babel-loader',
+                        options: suluBabelOptions,
+                    },
+                },
+                {
+                    test: /\.js$/,
+                    include: /node_modules[/\\](@ckeditor|array-move|lodash-es|vanilla-colorful)[/\\]/,
+                    use: {
+                        loader: 'babel-loader',
+                        options: {
+                            babelrc: false,
+                            configFile: false,
+                            cacheDirectory: true,
+                            cacheCompression: false,
+                            compact: argv.mode === 'production',
+                            presets: [[resolveTool('@babel/preset-env'), {modules: false, targets: browsers}]],
+                        },
                     },
                 },
             ],

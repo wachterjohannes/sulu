@@ -1,5 +1,47 @@
 # Upgrade
 
+## 3.2.0
+
+### React 19 and MobX 6 in the administration
+
+The JavaScript of the administration was rewritten in TypeScript and uses React 19 and MobX 6. The files in
+`assets/admin` do not have to be changed, also if `package.json` still lists React 17 and MobX 4: `sulu-admin-bundle`
+brings its own versions, and its webpack configuration uses them for all bundles. If you do not have any custom admin
+JavaScript, you only need to run:
+
+```bash
+bin/adminconsole sulu:admin:update-build
+```
+
+If you install the dependencies manually, delete `node_modules` and the lock file (e.g. `package-lock.json`) first,
+because npm otherwise keeps the bundles of the previous version. The build stops with an error in this case.
+
+Custom JavaScript keeps working in the following cases:
+
+* Files using Flow, legacy decorators and SCSS modules are compiled with the `babel.config.json` of the project.
+* `react`, `react-dom`, `mobx` and `mobx-react` keep the API of React 17, MobX 4 and mobx-react 5, for example
+  `ReactDOM.render`, `findDOMNode`, `defaultProps`, string refs, `UNSAFE_` lifecycles, `inject` and `Provider`.
+* There is only one copy of these packages, also if a bundle requires other versions in its `package.json`.
+* Packages which are not used by Sulu anymore are still installed, for example `moment`, `leaflet`, `react-leaflet`,
+  `react-datetime`, `react-color`, `react-dropzone`, `react-sortable-hoc` and `masonry-layout`.
+
+Custom JavaScript has to be checked in the following cases:
+
+* Tests of extensions: Jest does not use the webpack configuration, so it still loads the packages of the project.
+* `handleDatepickerChange` of the `DatePicker` receives an object with `toDate`, `format`, `isValid` and `clone` instead
+  of a moment object.
+* `renderInput` of the `DatePicker` only receives `disabled`, `icon`, `placeholder`, `valid`, `value` and `onChange`.
+* Drag handles of `MultiItemSelection.Item.createDragHandle` have to pass their `className` on to the element, the
+  `SortableHandle` of `react-sortable-hoc` has no effect there.
+
+The following is deprecated and should not be used in new code:
+
+* The API which React 19 and MobX 6 have removed, see the upgrade guides of
+  [React](https://react.dev/blog/2024/04/25/react-19-upgrade-guide) and
+  [MobX](https://mobx.js.org/migrating-from-4-or-5.html).
+* Importing packages which are only installed because Sulu requires them. Add them to the `package.json` of your
+  project or bundle instead.
+
 ## 3.0.13
 
 ### CKEditor upgrade to 49

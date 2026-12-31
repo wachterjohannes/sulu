@@ -4,11 +4,14 @@
  *     class Store {                              class Store {
  *         @observable value = 1;
  *         @computed get double() {...}               get double() {...}
- *         @action load = () => {...};     =>         load = () => {...};
+ *         @action load = () => {...};     =>         constructor() { defineAction(this, 'load', () => {...}); }
  *     }                                          }
- *                                                decorate(Store, {value: observable, double: computed, load: action}, {
+ *                                                decorate(Store, {value: observable, double: computed}, {
  *                                                    value() { return 1; },
  *                                                });
+ *
+ * An assignment "this.load = ..." in the constructor would call or fail because of an accessor that the subclass of an
+ * extension has with the same name, but the field always belongs to the instance.
  *
  * The babel plugin for legacy decorators adds several hundred characters of helper functions to every file and a long
  * function call for every member. It still compiles what this plugin leaves alone: classes with other decorators, and
@@ -40,9 +43,10 @@ module.exports = ({types: t}) => {
             || decorators.length === 1 && !computed && !isStatic && getDecoratorName(member.get('decorators.0'));
     });
 
-    const transformClass = (path, getHelper) => {
+    const transformClass = (path, getHelper, actions) => {
         const decorators = [];
         const initializers = [];
+        let hasActions = false;
         path.get('body.body').forEach((member) => {
             const {node} = member;
             if (!node.decorators || !node.decorators.length) {
@@ -50,6 +54,16 @@ module.exports = ({types: t}) => {
             }
 
             const name = getDecoratorName(member.get('decorators.0'));
+            if (member.isClassProperty() && node.value && member.get('decorators.0.expression').isIdentifier()
+                && name === 'action'
+            ) {
+                // the plugin for class properties moves the value to the right place of the constructor
+                node.decorators = null;
+                actions.add(node.value);
+                hasActions = true;
+
+                return;
+            }
             decorators.push(t.objectProperty(t.cloneNode(node.key), node.decorators[0].expression));
             node.decorators = null;
             // the constructor still assigns actions, but the values of observables are created when they are needed
@@ -62,7 +76,7 @@ module.exports = ({types: t}) => {
             }
         });
         if (!decorators.length) {
-            return;
+            return hasActions;
         }
 
         const decorate = (target) => t.callExpression(getHelper(), [
@@ -78,33 +92,66 @@ module.exports = ({types: t}) => {
             (path.parentPath.isExportDeclaration() ? path.parentPath : path)
                 .insertAfter(t.expressionStatement(decorate(t.cloneNode(path.node.id))));
         }
+
+        return hasActions;
+    };
+
+    /** Replaces the assignments that the plugin for class properties created. */
+    const transformActions = (program, actions, helper) => {
+        program.traverse({
+            AssignmentExpression(path) {
+                const {left, right} = path.node;
+                if (actions.delete(right)) {
+                    path.replaceWith(t.callExpression(t.cloneNode(helper), [
+                        left.object,
+                        left.computed ? left.property : t.stringLiteral(left.property.name),
+                        right,
+                    ]));
+                }
+            },
+        });
+        if (actions.size) {
+            throw program.buildCodeFrameError('A field with "@action" was not compiled to an assignment.');
+        }
     };
 
     return {
         name: 'mobx-decorators',
         visitor: {
-            // all classes have to be finished before the plugins for decorators and class properties see them
-            Program(program, {filename}) {
-                if (/[/\\]tests[/\\]/.test(filename || '')) {
-                    return;
-                }
+            Program: {
+                // all classes have to be finished before the plugins for decorators and class properties see them
+                enter(program, state) {
+                    if (/[/\\]tests[/\\]/.test(state.filename || '')) {
+                        return;
+                    }
 
-                let helper;
-                const getHelper = () => t.cloneNode(helper = helper || program.scope.generateUidIdentifier('decorate'));
-                program.traverse({
-                    Class: {
-                        exit(path) {
-                            if (isSupported(path)) {
-                                transformClass(path, getHelper);
-                            }
+                    const helpers = {};
+                    const getHelper = (name) => {
+                        helpers[name] = helpers[name] || program.scope.generateUidIdentifier(name);
+
+                        return t.cloneNode(helpers[name]);
+                    };
+                    const actions = state.actions = new Set();
+                    program.traverse({
+                        Class: {
+                            exit(path) {
+                                if (isSupported(path) && transformClass(path, () => getHelper('decorate'), actions)) {
+                                    getHelper('defineAction');
+                                }
+                            },
                         },
-                    },
-                });
-                if (helper) {
-                    const specifier = t.importSpecifier(helper, t.identifier('decorate'));
-                    program.unshiftContainer('body', t.importDeclaration([specifier], t.stringLiteral('mobx')));
-                    program.scope.crawl();
-                }
+                    });
+                    const names = Object.keys(helpers);
+                    if (names.length) {
+                        const specifiers = names.map((name) => t.importSpecifier(helpers[name], t.identifier(name)));
+                        program.unshiftContainer('body', t.importDeclaration(specifiers, t.stringLiteral('mobx')));
+                        program.scope.crawl();
+                    }
+                    state.defineAction = helpers.defineAction;
+                },
+                exit(program, {actions, defineAction}) {
+                    defineAction && transformActions(program, actions, defineAction);
+                },
             },
         },
     };
