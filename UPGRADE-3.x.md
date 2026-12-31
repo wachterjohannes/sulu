@@ -34,6 +34,12 @@ Custom JavaScript has to be checked in the following cases:
 * Drag handles of `MultiItemSelection.Item.createDragHandle` have to pass their `className` on to the element, the
   `SortableHandle` of `react-sortable-hoc` has no effect there.
 
+Two details change for editors:
+
+* Times with AM and PM can be typed and changed. Previously `11:59 PM` became `11:59 PMM` while typing.
+* Changes in the overlay of the `location` field are discarded when it is closed without confirming. Previously the
+  discarded text was shown again when the overlay was reopened, and was stored if it was confirmed then.
+
 The following API is stable and also available in future major versions:
 
 * All registries, and everything which is exported by `sulu-admin-bundle/components`, `/containers`, `/services`,
