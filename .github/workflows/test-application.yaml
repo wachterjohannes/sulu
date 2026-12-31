@@ -123,8 +123,8 @@ jobs:
             - name: Lint SCSS
               run: npm run lint:scss
 
-            - name: Flow
-              run: npm run flow -- check
+            - name: Typecheck
+              run: npm run typecheck
 
             - name: Depcruise
               run: npm run depcruise

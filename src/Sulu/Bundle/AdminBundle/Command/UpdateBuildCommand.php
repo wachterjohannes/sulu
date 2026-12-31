@@ -333,6 +333,7 @@ class UpdateBuildCommand extends Command
     {
         $filesToCleanup = [
             'package-lock.json',
+            'bun.lock',
             'bun.lockb',
             'yarn.lock',
             'pnpm-lock.yaml',

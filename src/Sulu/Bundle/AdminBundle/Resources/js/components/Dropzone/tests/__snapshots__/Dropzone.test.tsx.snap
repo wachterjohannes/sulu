@@ -1,0 +1,20 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Render the attributes of the root and the input 1`] = `
+<div
+  class="root"
+  role="presentation"
+  tabindex="0"
+>
+  <span>
+    child
+  </span>
+  <input
+    accept="image/*,.png"
+    data-testid="input"
+    style="border: 0px; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(50%); height: 1px; margin: 0px -1px -1px 0px; overflow: hidden; padding: 0px; position: absolute; width: 1px; white-space: nowrap;"
+    tabindex="-1"
+    type="file"
+  />
+</div>
+`;

@@ -1,0 +1,740 @@
+import {action, autorun, computed, intercept, isArrayLike, observable, untracked} from 'mobx';
+import equals from 'fast-deep-equal';
+import log from 'loglevel';
+import ResourceRequester, {RequestPromise} from '../../../services/ResourceRequester';
+import {transformUrlToDate} from '../../../utils/Date';
+import userStore from '../../../stores/userStore';
+import metadataStore from './metadataStore';
+import type {
+    LoadingStrategyInterface,
+    ObservableOptions,
+    Schema,
+    SortOrder,
+    StructureStrategyInterface,
+} from '../types';
+import type {IObservableValue, IValueWillChange} from 'mobx';
+
+const USER_SETTING_PREFIX = 'sulu_admin.list_store';
+
+const USER_SETTING_ACTIVE = 'active';
+const USER_SETTING_SORT_COLUMN = 'sort_column';
+const USER_SETTING_SORT_ORDER = 'sort_order';
+const USER_SETTING_FILTER = 'filter';
+const USER_SETTING_LIMIT = 'limit';
+const USER_SETTING_SCHEMA = 'schema';
+
+function getSetting(listKey: string, userSettingsKey: string, setting: string) {
+    return userStore.getPersistentSetting([USER_SETTING_PREFIX, listKey, userSettingsKey, setting].join('.'));
+}
+
+function setSetting(listKey: string, userSettingsKey: string, setting: string, value: any) {
+    userStore.setPersistentSetting([USER_SETTING_PREFIX, listKey, userSettingsKey, setting].join('.'), value);
+}
+
+function removeUndefinedValues(object?: Record<string, any>): Record<string, any> {
+    return Object.fromEntries(Object.entries(object || {}).filter(([, value]) => value !== undefined));
+}
+
+function transformFilterValue(value) {
+    if (typeof value === 'string') {
+        return transformUrlToDate(value) || value;
+    }
+
+    if (isArrayLike(value)) {
+        return value.map(transformFilterValue);
+    }
+
+    if (value instanceof Object) {
+        return transformFilterObject(value);
+    }
+
+    return value;
+}
+
+function transformFilterObject(value) {
+    return Object.keys(value).reduce((transformedValue, key) => {
+        transformedValue[key] = transformFilterValue(value[key]);
+
+        return transformedValue;
+    }, {});
+}
+
+export default class ListStore {
+    @observable pageCount: number | null | undefined = 0;
+    @observable selections: Array<Record<string, any>> = [];
+    @observable dataLoading: boolean = true;
+    @observable deleting: boolean = false;
+    @observable deletingSelection: boolean = false;
+    @observable moving: boolean = false;
+    @observable movingSelection: boolean = false;
+    @observable copying: boolean = false;
+    @observable ordering: boolean = false;
+    @observable schemaLoading: boolean = true;
+    @observable shouldReload: boolean = false;
+    @observable loadingStrategy: LoadingStrategyInterface;
+    @observable structureStrategy: StructureStrategyInterface;
+    @observable options: Record<string, any>;
+    @observable schema: Schema;
+    @observable forbidden: boolean;
+    active: IObservableValue<string | null | undefined | number> = observable.box();
+    filterOptions: IObservableValue<{[key: string]: unknown}> = observable.box({});
+    sortColumn: IObservableValue<string> = observable.box() as IObservableValue<string>;
+    sortOrder: IObservableValue<SortOrder> = observable.box() as IObservableValue<SortOrder>;
+    searchTerm: IObservableValue<string | null | undefined> = observable.box();
+    limit: IObservableValue<number> = observable.box(10);
+    resourceKey: string;
+    listKey: string;
+    userSettingsKey: string;
+    observableOptions: ObservableOptions;
+    localeDisposer: (() => void) | null | undefined;
+    searchDisposer: () => void;
+    filterDisposer: () => void;
+    sortColumnDisposer: () => void;
+    sortOrderDisposer: () => void;
+    limitDisposer: () => void;
+    activeSettingDisposer: () => void;
+    sendRequestDisposer: () => void;
+    initialSelectionIds: Array<string | number> | null | undefined;
+    pendingRequest: RequestPromise<any> | null | undefined;
+    metadataOptions: Record<string, any> | null | undefined;
+
+    static getActiveSetting(listKey: string, userSettingsKey: string): string {
+        return getSetting(listKey, userSettingsKey, USER_SETTING_ACTIVE);
+    }
+
+    static setActiveSetting(listKey: string, userSettingsKey: string, value?: any) {
+        setSetting(listKey, userSettingsKey, USER_SETTING_ACTIVE, value);
+    }
+
+    static getFilterSetting(listKey: string, userSettingsKey: string): Record<string, any> {
+        return transformFilterValue(getSetting(listKey, userSettingsKey, USER_SETTING_FILTER));
+    }
+
+    static setFilterSetting(listKey: string, userSettingsKey: string, value?: any) {
+        setSetting(listKey, userSettingsKey, USER_SETTING_FILTER, value);
+    }
+
+    static getSortColumnSetting(listKey: string, userSettingsKey: string): string {
+        return getSetting(listKey, userSettingsKey, USER_SETTING_SORT_COLUMN);
+    }
+
+    static setSortColumnSetting(listKey: string, userSettingsKey: string, value?: any) {
+        setSetting(listKey, userSettingsKey, USER_SETTING_SORT_COLUMN, value);
+    }
+
+    static getSortOrderSetting(listKey: string, userSettingsKey: string): string {
+        return getSetting(listKey, userSettingsKey, USER_SETTING_SORT_ORDER);
+    }
+
+    static setSortOrderSetting(listKey: string, userSettingsKey: string, value?: any) {
+        setSetting(listKey, userSettingsKey, USER_SETTING_SORT_ORDER, value);
+    }
+
+    static getLimitSetting(listKey: string, userSettingsKey: string): number | undefined {
+        return getSetting(listKey, userSettingsKey, USER_SETTING_LIMIT);
+    }
+
+    static setLimitSetting(listKey: string, userSettingsKey: string, value?: any) {
+        setSetting(listKey, userSettingsKey, USER_SETTING_LIMIT, value);
+    }
+
+    static getSchemaSetting(listKey: string, userSettingsKey: string): Array<Record<string, any>> {
+        return getSetting(listKey, userSettingsKey, USER_SETTING_SCHEMA);
+    }
+
+    static setSchemaSetting(listKey: string, userSettingsKey: string, value?: any) {
+        setSetting(listKey, userSettingsKey, USER_SETTING_SCHEMA, value);
+    }
+
+    constructor(
+        resourceKey: string,
+        listKey: string,
+        userSettingsKey: string,
+        observableOptions: ObservableOptions,
+        options: Record<string, any> = {},
+        metadataOptions?: Record<string, any> | null | undefined,
+        selectionIds?: Array<string | number> | null | undefined
+    ) {
+        this.resourceKey = resourceKey;
+        this.listKey = listKey;
+        this.userSettingsKey = userSettingsKey;
+        this.observableOptions = observableOptions;
+        this.options = options;
+        this.metadataOptions = metadataOptions;
+        this.initialSelectionIds = selectionIds;
+
+        this.sendRequestDisposer = autorun(() => {
+            if (this.shouldReload) {
+                // changing the value of the reload flag will retrigger this autorun and send the request
+                this.setShouldReload(false);
+            } else {
+                this.sendRequest();
+            }
+        });
+
+        const callResetForChangedObservable = (change: IValueWillChange<any>) => {
+            if (this.initialized && change.object.get() !== change.newValue) {
+                this.reset();
+            }
+        };
+
+        const interceptChange = (
+            value: IObservableValue<any>,
+            handleChange: (change: IValueWillChange<any>) => void = callResetForChangedObservable
+        ) => intercept(value, (change) => {
+            handleChange(change);
+            return change;
+        });
+
+        const {locale} = this.observableOptions;
+        if (locale) {
+            this.localeDisposer = interceptChange(locale);
+        }
+
+        this.searchDisposer = interceptChange(this.searchTerm);
+
+        this.filterDisposer = interceptChange(this.filterOptions, (change) => {
+            const oldValue = change.object.get();
+            const newValue = change.newValue;
+
+            if (!equals(removeUndefinedValues(oldValue), removeUndefinedValues(newValue))) {
+                callResetForChangedObservable(change);
+            }
+
+            if (!equals(oldValue, newValue)) {
+                ListStore.setFilterSetting(this.listKey, this.userSettingsKey, change.newValue);
+            }
+        });
+
+        this.sortColumnDisposer = interceptChange(this.sortColumn, (change) => {
+            ListStore.setSortColumnSetting(this.listKey, this.userSettingsKey, change.newValue);
+            callResetForChangedObservable(change);
+        });
+
+        this.sortOrderDisposer = interceptChange(this.sortOrder, (change) => {
+            ListStore.setSortOrderSetting(this.listKey, this.userSettingsKey, change.newValue);
+            callResetForChangedObservable(change);
+        });
+
+        this.limitDisposer = interceptChange(this.limit, (change) => {
+            ListStore.setLimitSetting(this.listKey, this.userSettingsKey, change.newValue);
+            callResetForChangedObservable(change);
+        });
+
+        this.activeSettingDisposer = interceptChange(this.active, (change) => {
+            ListStore.setActiveSetting(this.listKey, this.userSettingsKey, change.newValue);
+        });
+
+        metadataStore.getSchema(this.listKey, this.metadataOptions)
+            .then(action((schema) => {
+                this.schema = schema;
+                this.schemaLoading = false;
+            }));
+    }
+
+    @computed get initialized(): boolean {
+        return !!this.loadingStrategy && !!this.structureStrategy && !!this.schema;
+    }
+
+    @computed get loading(): boolean {
+        return this.dataLoading || this.schemaLoading;
+    }
+
+    @computed get data(): Array<any> {
+        return this.structureStrategy.data;
+    }
+
+    @computed get visibleItems(): Array<any> {
+        return this.structureStrategy.visibleItems;
+    }
+
+    @computed get activeItems(): Array<any> | null | undefined {
+        return this.structureStrategy.activeItems;
+    }
+
+    @computed get queryOptions(): Record<string, any> {
+        const queryOptions = {...this.options};
+
+        const {locale} = this.observableOptions;
+        if (locale) {
+            queryOptions.locale = locale.get();
+        }
+
+        return queryOptions;
+    }
+
+    @computed.struct get filterQueryOption() {
+        return removeUndefinedValues(this.filterOptions.get());
+    }
+
+    @computed get userSchema(): Schema {
+        if (!this.initialized) {
+            return {};
+        }
+
+        const schemaSettings = ListStore.getSchemaSetting(this.listKey, this.userSettingsKey) || [];
+        const userSchema = {};
+
+        for (const schemaSettingsEntry of schemaSettings) {
+            if (!this.schema.hasOwnProperty(schemaSettingsEntry.schemaKey)) {
+                continue;
+            }
+
+            userSchema[schemaSettingsEntry.schemaKey] = {
+                ...this.schema[schemaSettingsEntry.schemaKey],
+                visibility: schemaSettingsEntry.visibility,
+            };
+        }
+
+        for (const schemaKey of Object.keys(this.schema)) {
+            if (!userSchema.hasOwnProperty(schemaKey)) {
+                userSchema[schemaKey] = this.schema[schemaKey];
+            }
+        }
+
+        return userSchema;
+    }
+
+    changeUserSchema = (schema: Schema) => {
+        ListStore.setSchemaSetting(
+            this.listKey,
+            this.userSettingsKey,
+            Object.keys(schema).map((schemaKey) => ({schemaKey, visibility: schema[schemaKey].visibility}))
+        );
+    };
+
+    @computed get filterableFields(): Schema | null | undefined {
+        if (!this.schema) {
+            return undefined;
+        }
+
+        return Object.fromEntries(Object.entries(this.schema).filter(([, {filterType}]) => filterType));
+    }
+
+    @computed get fields(): Array<string> {
+        const {userSchema} = this;
+        const fields = Object.keys(userSchema)
+            .filter((schemaKey) => ['yes', 'always'].includes(userSchema[schemaKey].visibility));
+
+        // TODO do not hardcode id but use metdata instead
+        if (!fields.includes('id')) {
+            fields.push('id');
+        }
+
+        return fields;
+    }
+
+    @action updateLoadingStrategy = (loadingStrategy: LoadingStrategyInterface) => {
+        if (this.loadingStrategy === loadingStrategy) {
+            return;
+        }
+
+        if (this.loadingStrategy) {
+            this.reset();
+        }
+
+        if (this.structureStrategy) {
+            loadingStrategy.setStructureStrategy(this.structureStrategy);
+            this.structureStrategy.clear();
+        }
+
+        this.loadingStrategy = loadingStrategy;
+    };
+
+    @action updateStructureStrategy = (structureStrategy: StructureStrategyInterface) => {
+        if (this.structureStrategy === structureStrategy) {
+            return;
+        }
+
+        if (this.loadingStrategy) {
+            this.loadingStrategy.setStructureStrategy(structureStrategy);
+        }
+
+        const hadStructureStrategy = !!this.structureStrategy;
+        this.structureStrategy = structureStrategy;
+
+        if (hadStructureStrategy) {
+            // force a reload to match new structure
+            this.reload();
+        }
+    };
+
+    @action clear = () => {
+        this.structureStrategy?.clear();
+    };
+
+    @action reset() {
+        const page = this.getPage();
+
+        this.clear();
+
+        this.pageCount = 0;
+
+        if (page && page > 1) {
+            this.setPage(1);
+        }
+    }
+
+    @action reload() {
+        this.setShouldReload(true);
+    }
+
+    findById(id: string | number): Record<string, any> | null | undefined {
+        return this.structureStrategy.findById(id);
+    }
+
+    delete = (id: string | number, options?: Record<string, any>): Promise<Record<string, any>> => {
+        this.deleting = true;
+
+        return ResourceRequester.delete(this.resourceKey, {...this.queryOptions, ...options, id})
+            .then(action(() => {
+                this.deleting = false;
+                this.deselectById(id);
+                this.remove(id);
+            }))
+            .catch(action((error) => {
+                this.deleting = false;
+                throw error;
+            }));
+    };
+
+    requestMove(id: string | number, parentId: string | number) {
+        return this.requestAction('move', id, parentId);
+    }
+
+    requestAction(action: string, id: string | number, destination: string | number) {
+        const queryOptions: Record<string, any> = {...this.options, action, destination};
+
+        const {locale} = this.observableOptions;
+        if (locale) {
+            queryOptions.locale = locale.get();
+        }
+
+        return ResourceRequester.post(this.resourceKey, undefined, {...queryOptions, id});
+    }
+
+    move = (id: string | number, parentId: string | number) => {
+        this.moving = true;
+
+        return this.requestMove(id, parentId)
+            .then(action(() => {
+                this.moving = false;
+                this.activate(id);
+                this.clear();
+            }));
+    };
+
+    @action moveSelection = (parentId: string | number) => {
+        const {selectionIds} = this;
+        this.movingSelection = true;
+
+        return Promise.all(selectionIds.map((selectionId: string | number) => this.requestMove(selectionId, parentId)))
+            .then(action(() => {
+                this.movingSelection = false;
+                this.clear();
+                this.activate(parentId);
+            }));
+    };
+
+    copy = (
+        id: string | number,
+        parentId: string | number,
+        callback?: ((response: Record<string, any>) => void) | null | undefined
+    ) => {
+        this.copying = true;
+
+        return this.requestAction('copy', id, parentId)
+            .then(action((response) => {
+                this.copying = false;
+                callback?.(response);
+                // TODO do not hardcode "id", but use some metadata instead
+                this.activate(response.id);
+                this.clear();
+            }))
+            .catch(action((error) => {
+                this.copying = false;
+                throw error;
+            }));
+    };
+
+    @action deleteSelection = (options: Record<string, any> = {}): Promise<void> => {
+        return this.deleteSelectionSettled(options)
+            .then((errors) => {
+                if (errors.length > 0) {
+                    return Promise.reject(errors[0]);
+                }
+            });
+    };
+
+    /**
+     * Resolves with the error responses of the failed deletions, their items stay selected.
+     */
+    @action deleteSelectionSettled = (options: Record<string, any> = {}): Promise<Array<Record<string, any>>> => {
+        this.deletingSelection = true;
+
+        const deletePromises = this.selectionIds.map((id) =>
+            ResourceRequester.delete(this.resourceKey, {...this.queryOptions, ...options, id})
+                .then(() => ({id}))
+                .catch((error) => ({id, error}))
+        );
+
+        return Promise.all(deletePromises)
+            .then(action((results) => {
+                const errors: Array<Record<string, any>> = [];
+
+                results.forEach(({id, error}) => {
+                    if (error && error.status !== 404) {
+                        errors.push(error);
+
+                        return;
+                    }
+
+                    this.remove(id);
+                    this.deselectById(id);
+                });
+
+                this.reload();
+                this.deletingSelection = false;
+
+                return errors;
+            }));
+    };
+
+    remove = (identifier: string | number): void => {
+        this.structureStrategy.remove(identifier);
+    };
+
+    sendRequest = () => {
+        if (!this.initialized) {
+            return;
+        }
+
+        const observableOptions: Record<string, any> = {};
+
+        for (const key in this.observableOptions) {
+            observableOptions[key] = this.observableOptions[key]!.get();
+        }
+
+        this.setDataLoading(true);
+        this.setForbidden(false);
+
+        const active = this.active.get();
+        const options: Record<string, any> = {...observableOptions, ...this.options};
+
+        if (this.initialSelectionIds) {
+            options.selectedIds = this.initialSelectionIds.join(',');
+        }
+
+        if (!options.selectedIds) {
+            if (active && untracked(() => !this.structureStrategy.findById(active))) {
+                this.structureStrategy.clear();
+                options.expandedIds = active;
+            }
+
+            if (!options.expandedIds && active) {
+                options.parentId = active;
+            }
+        }
+
+        options.sortBy = this.sortColumn.get();
+        options.sortOrder = this.sortOrder.get();
+        options.limit = this.limit.get();
+        // "fields" can also arrive through the request options, e.g. a selection field asking for
+        // a property its list does not display. Both sets are requested instead of one winning.
+        const requestedFields = typeof options.fields === 'string'
+            ? options.fields.split(',')
+            : (options.fields || []);
+        options.fields = [...new Set([...this.fields, ...requestedFields])];
+        if (Object.keys(this.filterQueryOption).length > 0) {
+            options.filter = this.filterQueryOption;
+        }
+
+        if (this.searchTerm.get()) {
+            options.search = this.searchTerm.get();
+        }
+
+        log.info('List loads "' + this.resourceKey + '" data with the following options:', options);
+
+        this.pendingRequest?.abort();
+
+        this.pendingRequest = this.loadingStrategy.load(
+            this.resourceKey,
+            options,
+            (options.selectedIds || options.expandedIds) ? undefined : active
+        ).then(action((response) => {
+            this.pendingRequest = undefined;
+            this.pageCount = response.pages;
+            this.setDataLoading(false);
+
+            if (this.initialSelectionIds) {
+                this.initialSelectionIds
+                    .map((selectionId) => this.findById(selectionId))
+                    .forEach((selectionRow) => selectionRow && this.select(selectionRow));
+                this.initialSelectionIds = undefined;
+            }
+        })).catch((response) => {
+            if (response.name === 'AbortError') {
+                return;
+            }
+
+            this.pendingRequest = undefined;
+            if (this.active.get() && response.status === 404) {
+                // need to set the user setting to null manually, because the autorun runs too late
+                ListStore.setActiveSetting(this.listKey, this.userSettingsKey, undefined);
+                this.setActive(undefined);
+                return;
+            }
+
+            if (response.status === 403) {
+                this.setForbidden(true);
+            }
+
+            this.setDataLoading(false);
+        });
+    };
+
+    @action setDataLoading(dataLoading: boolean) {
+        this.dataLoading = dataLoading;
+    }
+
+    @action setForbidden(forbidden: boolean) {
+        this.forbidden = forbidden;
+    }
+
+    @action setShouldReload(shouldReload: boolean) {
+        this.shouldReload = shouldReload;
+    }
+
+    getPage() {
+        return this.observableOptions.page.get();
+    }
+
+    @action setPage(page: number) {
+        this.observableOptions.page.set(page);
+    }
+
+    @action setLimit(limit: number) {
+        this.limit.set(limit);
+    }
+
+    @action setActive(active?: string | null | undefined | number) {
+        this.active.set(active);
+    }
+
+    @action activate(id?: string | null | undefined | number) {
+        // force reload by changing the active item to undefined before actually setting it
+        this.setActive(undefined);
+        this.setActive(id);
+
+        this.structureStrategy.activate?.(id);
+    }
+
+    @action deactivate(id?: string | null | undefined | number) {
+        this.structureStrategy.deactivate?.(id);
+    }
+
+    @action sort(column: string, order: SortOrder) {
+        this.sortColumn.set(column);
+        this.sortOrder.set(order);
+    }
+
+    @action order(id: string | number, order: number) {
+        this.ordering = true;
+
+        return ResourceRequester.post(
+            this.resourceKey,
+            {position: order},
+            {...this.queryOptions, action: 'order', id}
+        ).then(action(() => {
+            this.ordering = false;
+            this.structureStrategy.order(id, order);
+        }));
+    }
+
+    @action search(searchTerm?: string | null | undefined) {
+        if (searchTerm === this.searchTerm.get()) {
+            return;
+        }
+
+        this.searchTerm.set(searchTerm);
+    }
+
+    @action filter(filter: {[key: string]: unknown}) {
+        this.filterOptions.set(filter);
+    }
+
+    @action select(row: Record<string, any>) {
+        // TODO do not hardcode id but use metdata instead
+        if (this.selections.some((item) => item.id === row.id)) {
+            return;
+        }
+
+        this.selections.push(row);
+    }
+
+    /**
+     * @deprecated
+     */
+    @action selectVisibleItems() {
+        log.warn(
+            'The "selectVisibleItems" method will select disabled rows. ' +
+            'Therefore the method is deprecated since version 2.0. ' +
+            'Use the "visibleItems" property and the "select" method instead.'
+        );
+
+        this.visibleItems.forEach((item) => {
+            this.select(item);
+        });
+    }
+
+    @action deselect(row: Record<string, any>) {
+        // TODO do not hardcode id but use metdata instead
+        this.deselectById(row.id);
+    }
+
+    @action deselectById(id: string | number) {
+        // TODO do not hardcode id but use metdata instead
+        const index = this.selections.findIndex((item) => item.id === id);
+        if (index === -1) {
+            return;
+        }
+
+        this.selections.splice(index, 1);
+    }
+
+    /**
+     * @deprecated
+     */
+    @action deselectVisibleItems() {
+        log.warn(
+            'The "deselectVisibleItems" method will deselect disabled rows. ' +
+            'Therefore the method is deprecated since version 2.0. ' +
+            'Use the "visibleItems" property and the "deselect" method instead.'
+        );
+
+        this.visibleItems.forEach((item) => {
+            this.deselect(item);
+        });
+    }
+
+    @computed get selectionIds(): Array<string | number> {
+        // TODO do not hardcode id but use metdata instead
+        return this.selections.map((item) => item.id);
+    }
+
+    @action clearSelection() {
+        this.selections = [];
+    }
+
+    destroy() {
+        this.sendRequestDisposer();
+        this.searchDisposer();
+        this.filterDisposer();
+        this.sortColumnDisposer();
+        this.sortOrderDisposer();
+        this.limitDisposer();
+
+        this.activeSettingDisposer();
+        this.localeDisposer?.();
+    }
+}

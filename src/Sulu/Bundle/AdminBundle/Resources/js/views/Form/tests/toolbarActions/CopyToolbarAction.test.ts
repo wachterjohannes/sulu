@@ -1,0 +1,241 @@
+import {ResourceFormStore} from '../../../../containers/Form';
+import ResourceRequester from '../../../../services/ResourceRequester';
+import ResourceStore from '../../../../stores/ResourceStore';
+import Router from '../../../../services/Router';
+import Form from '../../../../views/Form';
+import CopyToolbarAction from '../../toolbarActions/CopyToolbarAction';
+import conditionDataProviderRegistry from '../../../../containers/Form/registries/conditionDataProviderRegistry';
+
+jest.mock('../../../../utils/Translator');
+
+jest.mock('../../../../stores/ResourceStore', () => jest.fn(function(resourceKey, id, observableOptions) {
+    this.id = id;
+    this.data = {};
+    this.observableOptions = observableOptions;
+    this.locale = {
+        get: jest.fn(),
+    };
+}));
+
+jest.mock('../../../../services/ResourceRequester', () => ({
+    post: jest.fn(),
+}));
+
+jest.mock('../../../../containers/Form/stores/ResourceFormStore', () => (
+    class {
+        resourceStore;
+        options = {};
+
+        constructor(resourceStore) {
+            this.resourceStore = resourceStore;
+        }
+
+        get id() {
+            return this.resourceStore.id;
+        }
+
+        get locale() {
+            return this.resourceStore.locale;
+        }
+
+        get data() {
+            return this.resourceStore.data;
+        }
+
+        delete = jest.fn();
+        changeMultiple = jest.fn();
+    })
+);
+
+jest.mock('../../../../services/Router', () => jest.fn(function() {
+    this.navigate = jest.fn();
+    this.route = {
+        name: 'current_route_name',
+        options: {},
+    };
+}));
+
+jest.mock('../../../../views/Form', () => jest.fn(function() {
+    this.showSuccessSnackbar = jest.fn();
+}));
+
+function createCopyToolbarAction(options = {}) {
+    const resourceStore = new ResourceStore('test');
+    const formStore = new ResourceFormStore(resourceStore, 'test');
+    const router = new Router({});
+    const form = new Form({
+        locales: [],
+        resourceStore,
+        route: router.route,
+        router,
+    });
+
+    return new CopyToolbarAction(formStore, form, router, [], options, resourceStore);
+}
+
+function getDialogProps(copyToolbarAction?: any): Record<string, any> {
+    const node = copyToolbarAction.getNode();
+
+    if (!node) {
+        throw new Error('The copy dialog node should be rendered.');
+    }
+
+    return node.props;
+}
+
+test('Return item config with correct disabled, type and label', () => {
+    const copyToolbarAction = createCopyToolbarAction();
+
+    expect(copyToolbarAction.getToolbarItemConfig()).toEqual(expect.objectContaining({
+        disabled: true,
+        label: 'sulu_admin.create_copy',
+        type: 'button',
+    }));
+});
+
+test('Return  item config with enabled button if form store contains an id', () => {
+    const copyToolbarAction = createCopyToolbarAction();
+    copyToolbarAction.resourceFormStore.resourceStore.id = 123;
+
+    expect(copyToolbarAction.getToolbarItemConfig()).toEqual(expect.objectContaining({
+        disabled: false,
+    }));
+});
+
+test('Return item config if passed visible_condition is met', () => {
+    const copyToolbarAction = createCopyToolbarAction({visible_condition: '_permission.edit'});
+    copyToolbarAction.resourceFormStore.resourceStore.data._permission = {edit: true};
+
+    expect(copyToolbarAction.getToolbarItemConfig()).toEqual(expect.objectContaining({
+        label: 'sulu_admin.create_copy',
+    }));
+});
+
+test('Return empty item config if passed visible_condition is not met', () => {
+    const copyToolbarAction = createCopyToolbarAction({visible_condition: '_permission.edit'});
+    copyToolbarAction.resourceFormStore.resourceStore.data._permission = {edit: false};
+
+    expect(copyToolbarAction.getToolbarItemConfig()).toEqual(undefined);
+});
+
+test('Include data of conditionDataProviderRegistry when evaluating passed visible_condition', () => {
+    const copyToolbarAction = createCopyToolbarAction({visible_condition: '__conditionDataProviderValue'});
+    expect(copyToolbarAction.getToolbarItemConfig()).toBeUndefined();
+
+    conditionDataProviderRegistry.add(() => ({__conditionDataProviderValue: true}));
+    expect(copyToolbarAction.getToolbarItemConfig()).toBeDefined();
+
+    conditionDataProviderRegistry.clear();
+    conditionDataProviderRegistry.add(() => ({__conditionDataProviderValue: false}));
+    expect(copyToolbarAction.getToolbarItemConfig()).toBeUndefined();
+});
+
+test('Display confirmation dialog when button is clicked', () => {
+    const copyToolbarAction = createCopyToolbarAction();
+    copyToolbarAction.resourceFormStore.resourceStore.id = 3;
+    (copyToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
+    copyToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
+
+    const toolbarItemConfig = copyToolbarAction.getToolbarItemConfig();
+    if (!toolbarItemConfig) {
+        throw new Error('The toolbarItemConfig should be a value!');
+    }
+
+    const onClickCallback = toolbarItemConfig.onClick;
+    if (!onClickCallback) {
+        throw new Error('A onClick callback should be registered on the unpublish option');
+    }
+
+    let dialogProps = getDialogProps(copyToolbarAction);
+    expect(dialogProps).toEqual(expect.objectContaining({
+        open: false,
+    }));
+
+    onClickCallback();
+    dialogProps = getDialogProps(copyToolbarAction);
+    expect(dialogProps).toEqual(expect.objectContaining({
+        cancelText: 'sulu_admin.cancel',
+        children: 'sulu_admin.copy_dialog_description',
+        confirmText: 'sulu_admin.ok',
+        open: true,
+        title: 'sulu_admin.create_copy',
+    }));
+});
+
+test('Close confirmation dialog when onCancel callback is fired', () => {
+    const copyToolbarAction = createCopyToolbarAction();
+    copyToolbarAction.resourceFormStore.resourceStore.id = 3;
+    (copyToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
+    copyToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
+
+    const toolbarItemConfig = copyToolbarAction.getToolbarItemConfig();
+    if (!toolbarItemConfig) {
+        throw new Error('The toolbarItemConfig should be a value!');
+    }
+
+    const onClickCallback = toolbarItemConfig.onClick;
+    if (!onClickCallback) {
+        throw new Error('A onClick callback should be registered on the unpublish option');
+    }
+
+    let dialogProps = getDialogProps(copyToolbarAction);
+    expect(dialogProps).toEqual(expect.objectContaining({
+        open: false,
+    }));
+
+    onClickCallback();
+    dialogProps = getDialogProps(copyToolbarAction);
+    expect(dialogProps).toEqual(expect.objectContaining({
+        open: true,
+    }));
+
+    dialogProps.onCancel();
+    dialogProps = getDialogProps(copyToolbarAction);
+    expect(dialogProps).toEqual(expect.objectContaining({
+        open: false,
+    }));
+});
+
+test('Copy resource when confirmation dialog is confirmed', () => {
+    const copyPromise = Promise.resolve({id: 'copied-id', webspace: 'copied-webspace'});
+    (ResourceRequester.post as jest.Mock).mockReturnValue(copyPromise);
+
+    const copyToolbarAction = createCopyToolbarAction();
+    copyToolbarAction.resourceFormStore.resourceStore.id = 3;
+    (copyToolbarAction.resourceFormStore as any).resourceKey = 'pages';
+    (copyToolbarAction.resourceFormStore.resourceStore.locale!.get as jest.Mock).mockReturnValue('en');
+    copyToolbarAction.resourceFormStore.options.webspace = 'sulu_io';
+
+    const toolbarItemConfig = copyToolbarAction.getToolbarItemConfig();
+    if (!toolbarItemConfig) {
+        throw new Error('The toolbarItemConfig should be a value!');
+    }
+
+    const clickHandler = toolbarItemConfig.onClick;
+    if (!clickHandler) {
+        throw new Error('A onClick callback should be registered on the unpublish option');
+    }
+
+    let dialogProps = getDialogProps(copyToolbarAction);
+    clickHandler();
+
+    expect(dialogProps.confirmLoading).toEqual(false);
+    dialogProps.onConfirm();
+    dialogProps = getDialogProps(copyToolbarAction);
+    expect(dialogProps.confirmLoading).toEqual(true);
+    expect(ResourceRequester.post).toHaveBeenCalledWith(
+        'pages',
+        undefined,
+        {action: 'copy', id: 3, locale: copyToolbarAction.resourceFormStore.locale, webspace: 'sulu_io'}
+    );
+
+    return copyPromise.then(() => {
+        dialogProps = getDialogProps(copyToolbarAction);
+        expect(copyToolbarAction.form.showSuccessSnackbar).toHaveBeenCalledWith();
+        expect(dialogProps.confirmLoading).toEqual(false);
+        expect(copyToolbarAction.router.navigate).toHaveBeenCalledWith(
+            'current_route_name',
+            {id: 'copied-id', webspace: 'copied-webspace'}
+        );
+    });
+});

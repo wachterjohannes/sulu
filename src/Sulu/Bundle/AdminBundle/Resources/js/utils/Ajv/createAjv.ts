@@ -1,0 +1,18 @@
+import Ajv from 'ajv';
+import applyAjvFormats from 'ajv-formats';
+import customFormats from './formats';
+import type {Options} from 'ajv';
+
+const createAjv = (options: Options = {allErrors: true, allowUnionTypes: true, verbose: true}) => {
+    const ajv = new Ajv(options);
+
+    applyAjvFormats(ajv);
+
+    Object.entries(customFormats).forEach(([name, format]) => {
+        ajv.addFormat(name, format);
+    });
+
+    return ajv;
+};
+
+export default createAjv;
