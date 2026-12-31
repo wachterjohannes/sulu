@@ -199,3 +199,70 @@ test('DatePicker should set class correctly when overlay was opened/closed', asy
     const input = screen.queryByPlaceholderText('My placeholder');
     expect(input).toHaveValue('03/26/2017');
 });
+
+test.each([
+    ['11:59 PM', '11:59 PM', 23],
+    ['11:59 pm', '11:59 PM', 23],
+    ['11:59 p.m.', '11:59 PM', 23],
+    ['11:59 AM', '11:59 AM', 11],
+])('DatePicker should not duplicate characters when typing "%s"', async(text, expectedText, expectedHours) => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const options = {dateFormat: false, timeFormat: 'h:mm A'};
+    render(<DatePicker onChange={onChange} options={options} placeholder="My placeholder" value={undefined} />);
+
+    const input = screen.queryByPlaceholderText('My placeholder');
+    await user.type(input, text);
+
+    expect(input).toHaveValue(expectedText);
+    expect(moment(onChange.mock.calls[onChange.mock.calls.length - 1][0]).hours()).toBe(expectedHours);
+});
+
+test('DatePicker should complete "P" to "PM" on blur', async() => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const options = {dateFormat: false, timeFormat: 'h:mm A'};
+    render(<DatePicker onChange={onChange} options={options} placeholder="My placeholder" value={undefined} />);
+
+    const input = screen.queryByPlaceholderText('My placeholder');
+    await user.type(input, '11:59 P');
+    expect(input).toHaveValue('11:59 P');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.tab();
+    expect(input).toHaveValue('11:59 PM');
+    expect(moment(onChange.mock.calls[0][0]).hours()).toBe(23);
+});
+
+test('DatePicker should allow to change an existing value from "PM" to "AM"', async() => {
+    const user = userEvent.setup();
+    const Field = () => {
+        const [value, setValue] = React.useState(new Date(Date.UTC(2020, 1, 1, 22, 59)));
+
+        return (
+            <DatePicker
+                onChange={setValue}
+                options={{dateFormat: false, timeFormat: 'h:mm A'}}
+                placeholder="My placeholder"
+                value={value}
+            />
+        );
+    };
+    render(<Field />);
+
+    const input = screen.queryByPlaceholderText('My placeholder');
+    expect(input).toHaveValue('11:59 PM');
+
+    await user.type(input, '{Backspace}{Backspace}');
+    expect(input).toHaveValue('11:59 ');
+
+    await user.type(input, 'AM');
+    await user.tab();
+    expect(input).toHaveValue('11:59 AM');
+
+    // the same value is entered again
+    await user.type(input, '{Backspace}');
+    expect(input).toHaveValue('11:59 A');
+    await user.tab();
+    expect(input).toHaveValue('11:59 AM');
+});
