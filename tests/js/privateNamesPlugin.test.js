@@ -21,6 +21,9 @@ afterEach(() => {
     fs.rmSync(directory, {force: true, recursive: true});
 });
 
+// every test runs a real build, which takes some seconds if all other tests run at the same time
+jest.setTimeout(60000);
+
 const build = (files, terserOptions = {}, minimizerOptions = terserOptions) => {
     for (const file in files) {
         fs.mkdirSync(path.dirname(path.join(directory, file)), {recursive: true});

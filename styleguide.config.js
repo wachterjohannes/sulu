@@ -127,6 +127,8 @@ module.exports = { // eslint-disable-line
     webpackConfig: (env, argv) => {
         const config = webpackConfig(env, argv);
 
+        // the styleguide uses its own minimizer, which would not get the short names
+        config.plugins = config.plugins.filter((plugin) => plugin.constructor.name !== 'PrivateNamesPlugin');
         config.plugins.push(
             new webpack.DefinePlugin({
                 SULU_CONFIG: {},
